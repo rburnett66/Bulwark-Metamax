@@ -318,7 +318,7 @@
 </div>
 
 <div class="brand">
-  <b>Walker viewer <span class="build" title="Build stamp: if this is older than the one you were told about, your browser has an old copy">build 28 Nov · weapons page</span></b>
+  <b>Walker viewer <span class="build" title="Build stamp: if this is older than the one you were told about, your browser has an old copy">build 28 Nov · run flight</span></b>
   <div class="rig">
     <div class="legs" role="group" aria-label="Legs">
       <button data-legs="2" aria-pressed="false" title="Two legs, reverse knees">2</button>
@@ -2278,6 +2278,23 @@ function pose(dt) {
     if (u > 0.55) { const k = (u - 0.55) / 0.45; yawAdd = 0.55 * Math.sin(2 * Math.PI * k) * bump(k); }
   }
   if (b?.name !== 'jump') S.jet = 0;
+  // run flight: each step the stance leg takes the landing, the body dips as it loads, then the leg drives up onto the
+  // toe and launches it; in the air it follows a ballistic arc under g and comes down on the other foot. Continuous in
+  // height and speed: the dip is a half sine whose speed at take-off and landing matches the flight's. Pairs of legs
+  // (biped, trot) only; zero flight leaves the body level.
+  if (S.loop === 'run' && !S.amble && S.gw < 0.5 && b?.name !== 'jump' && !S.dead && !S.tuning && S.p.stride > 0.05) {
+    const d = clamp(S.p.duty, 0.05, 0.5), F = 0.5 - d, f = Math.max(0.05, S.p.freq), G = 9.81;
+    if (F > 0.004) {
+      const Tf = F / f, Ts = d / f, v0 = G * Tf / 2, apex = G * Tf * Tf / 8, A = v0 * Ts / Math.PI;
+      const u = ((S.phase + legOff(LEGS[0], S.gw)) % 1 + 1) % 0.5;
+      // the stance leg also gives like a spring as it takes the landing (a runner's knee flexes), so the push-off reads
+      const D = 0.06 * S.runFly * legK() * (UPPER + LOWER) * M_PER_UNIT * sc;
+      let yM = u < d ? -A * Math.sin(Math.PI * u / d) - D * Math.sin(Math.PI * u / d) ** 2 : (() => { const t = (u - d) / f; return v0 * t - 0.5 * G * t * t; })();
+      yM -= 0.5 * apex;                                          // centred, so the legs are no longer at the top than they are compressed
+      rootY += yM / (M_PER_UNIT * sc);
+      S.runAir = u >= d; S.runQ = S.runAir ? (u - d) / F : 0;
+    } else S.runAir = false;
+  } else S.runAir = false;
   if (b?.name === 'jump' && b.j) {
     // load, push to full extension, ballistic flight under g, absorb through the full leg travel, rise back
     const J = b.j, t = b.t, h0 = S.p.height;
@@ -2380,6 +2397,8 @@ function pose(dt) {
       if (stance) target.z += stride * (0.5 - s);
       else { h = lift; target.z += stride * (-0.5 + smooth(s)); target.y = h * swingY(s, hw); if (s < 0.05) L.maxY = 0; }
     }
+    // run flight: both feet are off the ground; the one that pushed off kicks up behind, the other stays up until it lands
+    if (!stance && S.runAir) target.y = Math.max(target.y, 0.16 * S.runFly * legK() * Math.sin(Math.PI * S.runQ) * (target.z < L.rest.z ? 1.6 : 1));
     // toes: curl under at lift-off, reach forward before touchdown, flat on the ground
     let curl = 0;
     if (!stance && h > 0.01) {
@@ -2667,7 +2686,17 @@ function updFx(dt) {
 }
 
 const RELIFT_MIN = 0.75;
-const RUN_DUTY_MAX = 0.42;                                       // a run has a flight phase: each foot down less than half the stride
+// a run's flight phase depends on the walker (owner, 2026-11-28: "pushing off the toes like a human and moving briefly
+// through the air. This would only be possible with lighter mechs"). S.runFly (0–1) is how much flight it can make:
+// full at 35 t and below, none from 100 t, and only with leg strength to spare. Each foot is down RUN_DUTY_HEAVY of the
+// stride with no flight (always one foot down), down to RUN_DUTY_LIGHT for a light walker, which is in the air for 40%
+// of each step, like a human runner.
+const RUN_DUTY_HEAVY = 0.5, RUN_DUTY_LIGHT = 0.3, FLY_TONS = [35, 100];
+function runFlyOf() {
+  const tonK = 1 - smooth(clamp((S.weight * TONS - FLY_TONS[0]) / (FLY_TONS[1] - FLY_TONS[0]), 0, 1));
+  const strK = clamp((S.strength * designGeom() / S.sc - 2.4) / 1.6, 0, 1);   // power to push off: 2.4 only ambles; 4 flies
+  return tonK * strK;
+}
 function step(dt) {
   S.time += dt;
   const w = S.weight, hw = heavyOf(w);
@@ -2678,14 +2707,16 @@ function step(dt) {
   // ambles instead, like an elephant: a faster walk that never has fewer feet down than walking
   S.amble = running && S.sim && (S.oneAtATime || (LEGS.length === 2 && S.strength * designGeom() / S.sc < 2.4));
   const tgt = LOOP[isDown() || bracing() ? 'idle' : S.amble ? 'walk' : S.loop];
+  S.runFly = running && !S.amble ? runFlyOf() : 0;
   const heavyDuty = LEGS.length === 2 ? 0.7 : running && !S.amble ? 0.68 : LEGS.length === 6 ? 0.86 : 0.8;
   const g = {
     ...tgt,
     freq: tgt.freq / Math.sqrt(S.sc) * (S.amble ? 1.35 : 1),   // Froude scaling: a pendulum twice as long swings √2 slower
     // walk and run strides are set separately (owner: the run should lengthen the stride, not just quicken the walk)
-    stride: tgt.stride * (1 - 0.2 * hw) * (S.amble ? 1.15 : 1) * (running && !S.amble ? S.runStride : tgt.stride ? S.walkStride : 1),
+    // a flying run covers part of each step in the air, so the foot sweeps less on the ground (and stays within reach)
+    stride: tgt.stride * (1 - 0.2 * hw) * (S.amble ? 1.15 : 1) * (running && !S.amble ? S.runStride * (1 - 0.2 * S.runFly) : tgt.stride ? S.walkStride : 1),
     lift: tgt.lift * Math.pow(w, -0.35),                      // heavies barely clear the ground
-    duty: clamp(tgt.duty + 0.06 * (w - 1), 0.4, running && !S.amble ? RUN_DUTY_MAX : 0.78) * (1 - S.gw) + heavyDuty * S.gw,   // one leg at a time keeps the rest down
+    duty: (running && !S.amble ? RUN_DUTY_HEAVY - (RUN_DUTY_HEAVY - RUN_DUTY_LIGHT) * S.runFly : clamp(tgt.duty + 0.06 * (w - 1), 0.4, 0.78)) * (1 - S.gw) + heavyDuty * S.gw,   // one leg at a time keeps the rest down
     height: (tgt.height - 0.04 * clamp(w - 1, -0.5, 3) + PILLAR_RAISE * S.stance) * legK() * RIDE.k,
   };
   for (const k in g) S.p[k] = damp(S.p[k], g[k], 3 / Math.sqrt(w), dt);   // momentum: heavies take longer to get going and to stop
@@ -3081,7 +3112,7 @@ function updateUI() {
     keyEls[id].disabled = down;
     const fit = fittedFor(id); if (keyEls[id].hidden === fit) keyEls[id].hidden = !fit;   // only what this walker carries
   }
-  let html = S.dead ? '<span class="chip dead">Down</span>' : S.braced && !S.body ? '<span class="chip w">Deployed</span>' : `<span class="chip">${S.amble ? 'Run · amble, too heavy to run' : LABEL[S.loop]}</span>`;
+  let html = S.dead ? '<span class="chip dead">Down</span>' : S.braced && !S.body ? '<span class="chip w">Deployed</span>' : `<span class="chip">${S.amble ? 'Run · amble, too heavy to run' : S.loop === 'run' && S.gw < 0.5 ? (S.runFly > 0.15 ? 'Run · pushes off its toes and flies' : 'Run · too heavy to fly, one foot always down') : LABEL[S.loop]}</span>`;
   if (S.body && !S.dead) html += `<span class="chip">${LABEL[S.body.name]}</span>`;
   if (S.overloaded) html += '<span class="chip dead">Overloaded</span>';
   if (S.hit) html += '<span class="chip">Take hit</span>';
