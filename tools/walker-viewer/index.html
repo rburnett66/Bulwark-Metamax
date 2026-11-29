@@ -192,6 +192,15 @@
   .swatches{display:flex;gap:6px;flex-wrap:wrap}
   .swatches button{width:32px;height:30px;border-radius:8px;border:1px solid var(--line);cursor:pointer;padding:0}
   .swatches button[aria-pressed="true"]{outline:2px solid var(--text);outline-offset:1px}
+  /* W54 crowd */
+  .crstats{display:grid;grid-template-columns:1fr 1fr;gap:4px 12px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:rgba(0,0,0,.18);font-size:12.5px;color:var(--muted)}
+  .crstats b{color:var(--text);font-variant-numeric:tabular-nums}
+  .crstats .big{grid-column:1/-1;font-size:13px}
+  .crstats .big b{font-size:30px;font-weight:600}
+  .crstats .good b{color:#7ee08a}.crstats .ok b{color:#ffd27a}.crstats .bad b{color:#ff7a6a}
+  #crowd .chips{display:flex;flex-wrap:wrap;gap:5px}
+  #crowd .chip{font-size:11.5px;padding:3px 8px;border-radius:999px;border:1px solid var(--line-soft);color:var(--muted)}
+  #crGo{width:100%}
   /* W53 damage and range */
   .wmsg{margin:-2px 0 0;padding:7px 10px;border-radius:8px;background:rgba(255,179,92,.1);border:1px solid rgba(255,179,92,.35);color:#ffd2a0;font-size:12.5px;line-height:1.4}
   .rbar{position:relative;margin:2px 4px 4px}
@@ -319,8 +328,8 @@
     .brand{top:calc(10px + env(safe-area-inset-top));left:12px;right:12px}
     .brand b{height:40px;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;font-size:17px}
     .brand .build{margin:3px 0 0;font-size:10.5px}
-    .tools{top:calc(10px + env(safe-area-inset-top));right:10px;gap:4px}
-    .tool{height:40px;width:36px;padding:0;justify-content:center}
+    .tools{top:calc(10px + env(safe-area-inset-top));right:8px;gap:3px}
+    .tool{height:40px;width:33px;padding:0;justify-content:center}
     .tools .tool span{display:none}
     .views{top:calc(58px + env(safe-area-inset-top));left:12px;right:12px;transform:none}
     .views button{flex:1;width:auto;height:40px}
@@ -377,7 +386,7 @@
 </div>
 
 <div class="brand">
-  <b>Walker viewer <span class="build" title="Build stamp: if this is older than the one you were told about, your browser has an old copy">build 29 Nov · damage and range</span></b>
+  <b>Walker viewer <span class="build" title="Build stamp: if this is older than the one you were told about, your browser has an old copy">build 29 Nov · crowd</span></b>
   <div class="rig">
     <div class="legs" role="group" aria-label="Legs">
       <button data-legs="2" aria-pressed="false" title="Two legs, reverse knees">2</button>
@@ -425,6 +434,9 @@
   </button>
   <button class="tool" id="wfxBtn" aria-expanded="false" title="Weapon FX: damage levels, colours and a target range (W)">
     <svg viewBox="0 0 24 24"><path d="M12 2.5l1.6 4.6 4.7-1.4-2.6 4.1 3.8 3-4.8.5.4 4.9-3.1-3.7-3.1 3.7.4-4.9-4.8-.5 3.8-3-2.6-4.1 4.7 1.4z"/></svg><span>Weapon FX</span><span class="newdot" data-new-dot="wfxBtn" hidden></span>
+  </button>
+  <button class="tool" id="crowdBtn" aria-expanded="false" title="Crowd test: many walkers, recorded animation, one draw call per type (K)">
+    <svg viewBox="0 0 24 24"><circle cx="6" cy="7" r="2.2"/><circle cx="12" cy="7" r="2.2"/><circle cx="18" cy="7" r="2.2"/><circle cx="6" cy="15" r="2.2"/><circle cx="12" cy="15" r="2.2"/><circle cx="18" cy="15" r="2.2"/></svg><span>Crowd</span><span class="newdot" data-new-dot="crowdBtn" hidden></span>
   </button>
   <button class="tool" id="adv" aria-expanded="false" title="Speed, turret aim, overlays">
     <svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg><span>Advanced</span><span class="newdot" data-new-dot="adv" hidden></span>
@@ -659,6 +671,35 @@
     <button class="reset" id="wdResetAll" style="margin-top:10px">Reset the table and targets</button>
   </div></details>
 </aside>
+<aside class="drawer" id="crowd" aria-label="Crowd test">
+  <header><b>Crowd test</b><button class="x" id="crClose" aria-label="Close">✕</button></header>
+  <div class="body-in">
+    <div class="crstats" id="crStats" data-new="crowd-2026-11-29" data-new-btn="crowdBtn"><div class="big"><b>–</b> fps</div></div>
+    <button class="primary" id="crGo">Record and start</button>
+    <label class="field"><div class="top"><span>Walkers <span class="newtag" hidden>New</span></span><output id="crNOut"></output></div>
+      <input type="range" id="crN" min="1" max="2000" step="1" aria-label="Number of walkers">
+      <input type="number" id="crNum" class="num-in" min="1" max="4000" step="1" style="margin-top:6px;width:110px" aria-label="Exact number of walkers"></label>
+    <div class="field"><div class="top"><span>What they do</span></div>
+      <div class="wxpre" id="crMode"><button data-v="battle">Battle</button><button data-v="walk">Walk</button><button data-v="run">Run</button><button data-v="fire">Fire</button><button data-v="hit">Hit</button><button data-v="die">Death</button></div></div>
+    <div class="field"><div class="top"><span>Walker types</span></div>
+      <div class="seg" id="crMix"><button data-v="1">1, yours</button><button data-v="8">8 types</button></div>
+      <div class="chips" id="crTypes" style="margin-top:8px"></div></div>
+    <label class="tog">Effects <input type="checkbox" id="crFx"></label>
+    <label class="tog">Shadows <input type="checkbox" id="crShadows"></label>
+  </div>
+  <details><summary>Draw method and detail</summary><div class="body-in">
+    <div class="field"><div class="top"><span>Draw method</span></div>
+      <div class="seg" id="crDraw"><button data-v="gpu">One call per type</button><button data-v="cpu">Separate meshes</button></div></div>
+    <p class="note" id="crCpuNote" style="margin:0" hidden>The viewer's normal way: a mesh per part per walker, posed by the CPU from the same recording (up to 400 walkers). Compare its frame rate with one call per type.</p>
+    <div class="field"><div class="top"><span>Detail</span></div>
+      <div class="seg" id="crDetail"><button data-v="full">Full</button><button data-v="low">Low: plain boxes</button></div></div>
+    <p class="note" style="margin:0">One call per type: each type's parts are one mesh posed in the vertex shader from a shared animation texture, and every walker of that type is an instance of it. Effects are GPU particles: two draw calls for all of them.</p>
+  </div></details>
+  <details><summary>Recording</summary><div class="body-in">
+    <p class="note" id="crStatus" style="margin:0 0 8px"></p>
+    <button class="reset" id="crRebake">Record again from the walker as it is now</button>
+  </div></details>
+</aside>
 <aside class="drawer" id="drawer" aria-label="Advanced settings">
   <header><b>Advanced</b><button class="x" id="close" aria-label="Close">✕</button></header>
   <details open>
@@ -780,6 +821,7 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 /* ---------- helpers ---------- */
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
@@ -3784,29 +3826,31 @@ function followHeight(dt) {
   camAir = damp(camAir, root.position.y, 4, dt);
   if (tween) return;
   const ty = 0.95 * S.sc * (S.p.height / LOOP.idle.height) * 0.85 + camAir * 0.6;   // follows the real body height, long legs included
-  const ty_ = typeof RANGE !== 'undefined' ? ty * (1 - 0.6 * RANGE.zoom) : ty;   // on the range, look lower: the targets are on the ground
+  const ty_ = typeof RANGE !== 'undefined' ? ty * (1 - 0.6 * Math.max(RANGE.zoom, CROWD.zoom)) : ty;   // on the range, look lower: the targets are on the ground
   const dy = (ty_ - controls.target.y) * (1 - Math.exp(-6 * dt));
   controls.target.y += dy; cam.position.y += dy;
-  const tz = (typeof RANGE !== 'undefined' ? RANGE.zoom * RANGE.cz : 0), dz = (tz - controls.target.z) * (1 - Math.exp(-4 * dt));   // on the range, look ahead toward the targets
+  const FR = typeof CROWD !== 'undefined' && CROWD.zoom > RANGE.zoom ? CROWD : RANGE;
+  const tz = (typeof RANGE !== 'undefined' ? FR.zoom * FR.cz : 0), dz = (tz - controls.target.z) * (1 - Math.exp(-4 * dt));   // on the range, look ahead toward the targets
   controls.target.z += dz; cam.position.z += dz;
-  const tx = (typeof RANGE !== 'undefined' ? RANGE.zoom * RANGE.cx : 0), dx = (tx - controls.target.x) * (1 - Math.exp(-4 * dt));   // and centre across the targets
+  const tx = (typeof RANGE !== 'undefined' ? FR.zoom * FR.cx : 0), dx = (tx - controls.target.x) * (1 - Math.exp(-4 * dt));   // and centre across the targets
   controls.target.x += dx; cam.position.x += dx;
 }
 function frameCamera() {
   const w = innerWidth, h = innerHeight;
   // centre the rig between the controls at the top and the deck at the bottom
   // on a phone an open drawer is a bottom sheet, so the rig is framed in the space above it instead of above the deck
-  const sheet = w <= 640 && [tuneEl, drawer, libEl, document.getElementById('wx'), document.getElementById('wfx')].find(d => d.classList.contains('open'));
+  const sheet = w <= 640 && [tuneEl, drawer, libEl, document.getElementById('wx'), document.getElementById('wfx'), document.getElementById('crowd')].find(d => d.classList.contains('open'));
   const topUI = Math.max(viewsEl.getBoundingClientRect().bottom, w <= 640 ? document.getElementById('rigLabel').getBoundingClientRect().bottom + 40 : 0) + 6;   // phones stack the rig line and the move chips under the views
   const deckH = sheet ? h - sheet.getBoundingClientRect().top + 8 : deck.classList.contains('dim') && w <= 640 ? 0 : deck.getBoundingClientRect().height + 18;
   const lift = Math.max(0, deckH - topUI);
   const fullH = h + lift;
   const base0 = half * Math.max(1, 0.3 + 0.75 * S.sc) * (1 + 0.25 * S.stance) + camAir * 0.55;   // the range pulls the view back to show the targets   // pull back while airborne; zoom out less than the walker grows
-  const fit = RANGE.zoom * (RANGE.far * 0.82 + 1.2);                  // the range pulls the view back to take in the farthest target
+  const FR = CROWD.zoom > RANGE.zoom ? CROWD : RANGE, fit = FR.zoom * (FR.far * 0.82 + 1.2);                  // the range pulls the view back to take in the farthest target
   const base = Math.max(base0, base0 * (1 - RANGE.zoom) + fit);
   // a tall, narrow (phone) screen widens the view until the walker's footprint fits across it
   const avail = Math.max(120, h - topUI - deckH);                     // the band the rig is framed in
   const top = Math.max(base * fullH / h, base * 0.8 * fullH / w, w <= 640 ? base * 0.75 * fullH / avail : 0);
+  cam.near = CROWD.zoom > 0.01 ? -(CROWD.ext * 3 + 60) : 0.1;          // a wide crowd field reaches in front of the camera's near plane
   cam.left = -top * w / fullH; cam.right = top * w / fullH; cam.top = top; cam.bottom = -top;
   const jx = Math.sin(S.time * 47) * S.shake * 20, jy = Math.sin(S.time * 61 + 1.3) * S.shake * 20;   // a smooth shudder, not per-frame noise
   cam.setViewOffset(w, fullH, jx, lift + jy, w, h);
@@ -3882,6 +3926,7 @@ addEventListener('keydown', e => {
   if (k === 't') { setTuning(!S.tuning); return; }
   if (k === 'u') { openLib(); return; }
   if (k === 'w') { openWfx(); return; }
+  if (k === 'k') { openCrowd(); return; }
   if (k === 'escape' && libEl.classList.contains('open')) { openLib(false); return; }
   if (k === 'escape' && S.tuning) { setTuning(false); return; }
   if (S.tuning && KEYMAP[k]) return;
@@ -4007,7 +4052,7 @@ pauseBtn.addEventListener('click', togglePause);
 
 const drawer = document.getElementById('drawer'), advBtn = document.getElementById('adv');
 function openDrawer(open = !drawer.classList.contains('open')) {
-  if (open && S.tuning) setTuning(false); if (open) { openLib(false); wxEl?.classList.remove('open'); wfxEl?.classList.remove('open'); } drawer.classList.toggle('open', open); advBtn.setAttribute('aria-expanded', open);
+  if (open && S.tuning) setTuning(false); if (open) { openLib(false); wxEl?.classList.remove('open'); wfxEl?.classList.remove('open'); crEl?.classList.remove('open'); } drawer.classList.toggle('open', open); advBtn.setAttribute('aria-expanded', open);
   if (open && seenNew) revealNew('adv'); }
 advBtn.addEventListener('click', () => openDrawer());
 document.getElementById('close').addEventListener('click', () => openDrawer(false));
@@ -4762,7 +4807,7 @@ libFile.addEventListener('change', async () => {
   } catch (err) { document.getElementById('libCurrent').innerHTML = `<b>Could not import</b><br>${err.message}. Pick a file saved with Export library.`; }
 });
 function openLib(open = !libEl.classList.contains('open')) {
-  if (open) { if (S.tuning) setTuning(false); drawer.classList.remove('open'); advBtn.setAttribute('aria-expanded', false); wxEl?.classList.remove('open'); wfxEl?.classList.remove('open'); renderLib(); }
+  if (open) { if (S.tuning) setTuning(false); drawer.classList.remove('open'); advBtn.setAttribute('aria-expanded', false); wxEl?.classList.remove('open'); wfxEl?.classList.remove('open'); crEl?.classList.remove('open'); renderLib(); }
   libEl.classList.toggle('open', open); libBtn.setAttribute('aria-expanded', open);
 }
 libBtn.addEventListener('click', () => openLib());
@@ -4782,7 +4827,7 @@ function layoutTop() {
 }
 addEventListener('resize', layoutTop); layoutTop(); document.fonts?.ready.then(layoutTop);
 function openWx(open = !wxEl.classList.contains('open')) {
-  if (open) { if (S.tuning) setTuning(false); openLib(false); openDrawer(false); openWfx(false); }
+  if (open) { if (S.tuning) setTuning(false); openLib(false); openDrawer(false); openWfx(false); crEl?.classList.remove('open'); }
   wxEl.classList.toggle('open', open); wxBtn.setAttribute('aria-expanded', open);
   if (open && seenNew) revealNew('wxBtn');
 }
@@ -4813,7 +4858,7 @@ const WUI = { cur: 'laser', repeat: false, next: 0, tour: null, wasBusy: false }
 const saveWfx = () => { try { localStorage.setItem(WFX_KEY, JSON.stringify(WFX)); } catch {} };
 function setRange(on, user) { RANGE.on = on; if (user) RANGE.touched = true; document.getElementById('wfxRange').checked = on; if (typeof showDamage === 'function' && document.getElementById('wdTable')) showDamage(); }
 function openWfx(open = !wfxEl.classList.contains('open')) {
-  if (open) { if (S.tuning) setTuning(false); openLib(false); openDrawer(false); openWx(false); if (!RANGE.touched) setRange(true); showWfx(); }
+  if (open) { if (S.tuning) setTuning(false); openLib(false); openDrawer(false); openWx(false); crEl?.classList.remove('open'); if (!RANGE.touched && !CROWD.on) setRange(true); showWfx(); }
   wfxEl.classList.toggle('open', open); wfxBtn.setAttribute('aria-expanded', open);
   if (open && seenNew) revealNew('wfxBtn');
 }
@@ -5209,6 +5254,537 @@ function twinCannonBiped() {
 }
 document.getElementById('exTwin').addEventListener('click', twinCannonBiped);
 
+
+/* ---------- crowd test (W54, owner 2026-11-29: "The animation should be prerecorded for walk, run, weapon fire, hit and
+   death. Implement skinning, instancing, and GPU effects" … "a scene might have 8 walker types").
+   1. Recording. Each walker type is posed by the live simulation and its idle, walk, run, fire, hit and death are
+      sampled at 30 frames a second: every opaque part's matrix, packed as three texels into one float texture shared by
+      all types (a row per frame; walk, run and idle trimmed to their best loop). Muzzle flashes during the fire clip are
+      kept as events (where, which way, when). Ground speed is kept for walk and run.
+   2. Skinning. Each type's parts are merged into one mesh. Every vertex carries the index of its part, its colour,
+      glow, roughness and metalness; the vertex shader poses it from the texture (blending the two nearest frames, and
+      the last clip into the next over 0.25 s). One material, so one draw call per type.
+   3. Instancing. Every walker of a type is an instance of that mesh with its own position, heading, clips and tint, so
+      a type costs one draw call (and one for shadows) however many there are: eight types, sixteen calls.
+   4. GPU effects. Muzzle flashes, tracers, explosions, sparks and smoke are particles in two ring buffers (additive
+      fire and blended smoke). The CPU writes a particle once when it is born; the vertex shader moves, grows, spins,
+      fades and billboards it from its age, so all effects are two draw calls.
+   The "separate meshes" draw method poses one mesh per part per walker on the CPU from the same recording: the
+   viewer's normal way of drawing, kept for comparison. */
+const CR_FPS = 30, CR_CLIPS = ['idle', 'walk', 'run', 'fire', 'hit', 'die'];
+const CROWD = { on: false, zoom: 0, far: 8, cx: 0, cz: 0, n: 64, mode: 'battle', draw: 'gpu', detail: 'full', fx: true, shadows: true, mix: 8,
+                types: [], baking: false, units: [], t: 0, ext: 20, bakeMs: 0, meshes: [], cpuGroups: [], tex: null };
+const crU = { uBones: { value: null }, uTime: { value: 0 }, uFps: { value: CR_FPS }, uMap: { value: softTex } };
+
+/* 1. recording */
+const crVis = o => { for (let p = o; p && p !== scene; p = p.parent) if (!p.visible) return false; return true; };   // the legs hang off legRoot, beside root
+function crBones() {
+  const list = []; root.updateMatrixWorld(true); legRoot.updateMatrixWorld(true);
+  for (const top of [root, legRoot]) top.traverse(o => {
+    if (!o.isMesh || o.isInstancedMesh || o.isSkinnedMesh || !o.geometry?.attributes?.position) return;
+    const m = Array.isArray(o.material) ? o.material[0] : o.material;
+    if (!m || m.transparent || m.blending === THREE.AdditiveBlending || m.isShadowMaterial) return;
+    list.push(o);
+  });
+  return list;
+}
+function crRow(bones, vis) {
+  root.updateMatrixWorld(true); legRoot.updateMatrixWorld(true);
+  const a = new Float32Array(bones.length * 12);
+  bones.forEach((o, i) => {
+    if (!crVis(o)) return; vis[i] = 1;
+    const e = o.matrixWorld.elements, j = i * 12;
+    a[j] = e[0]; a[j + 1] = e[4]; a[j + 2] = e[8]; a[j + 3] = e[12];
+    a[j + 4] = e[1]; a[j + 5] = e[5]; a[j + 6] = e[9]; a[j + 7] = e[13];
+    a[j + 8] = e[2]; a[j + 9] = e[6]; a[j + 10] = e[10]; a[j + 11] = e[14];
+  });
+  return a;
+}
+function crLoop(rows, minF) {                                       // the frame most like the first: where the loop closes
+  const d = (a, b) => { let s = 0; for (let i = 0; i < a.length; i++) { const x = a[i] - b[i]; s += x * x; } return s; };
+  let best = rows.length, bd = Infinity;
+  for (let f = minF; f < rows.length - 1; f++) { const v = d(rows[f], rows[0]) + d(rows[f + 1], rows[1]); if (v < bd) { bd = v; best = f; } }
+  return Math.max(2, best);
+}
+const CR_WEAPONS = ['cannon', 'guns', 'mg', 'laser', 'salvo', 'grenade', 'arc', 'flame'];
+function crBakeType(label) {
+  const save = { aim: S.aim, rangeOn: RANGE.on };
+  S.aim = 'center'; RANGE.on = false;
+  S.weap = {}; S.hit = null; S.dead = false; S.body = null; S.loop = 'idle'; S.sc = sizeFor(S.weight);
+  if (typeof strengthNeeded === 'function') setStrength(Math.max(S.strength, strengthNeeded().walk * 1.25));   // every variation must be able to run
+  settleStand();
+  const bones = crBones(), vis = new Uint8Array(bones.length), clips = {};
+  const sim = (sec, rec, evs) => {
+    const n = Math.round(sec * 60), rows = []; let gv = 0;
+    for (let i = 0; i < n; i++) {
+      step(1 / 60);
+      if (evs) for (const f of flashes) if (f.t > 0 && f.t > f.dur - 1 / 60 - 1e-6 && crVis(f.g) && !f._seen) {
+        f._seen = true; f.g.updateMatrixWorld(true);
+        evs.push({ t: i / 60, p: f.g.getWorldPosition(V()), d: V(0, 0, 1).transformDirection(f.g.matrixWorld) });
+      } else if (evs) for (const f of flashes) if (f.t <= 0) f._seen = false;
+      if (rec && i % 2 === 1) { rows.push(crRow(bones, vis)); gv += S.groundV; }
+    }
+    return { rows, speed: rows.length ? gv / rows.length : 0 };
+  };
+  sim(1.2);
+  let r = sim(2, true); clips.idle = { rows: r.rows.slice(0, crLoop(r.rows, 15)), loop: 1, speed: 0 };
+  // walk and run: one whole gait cycle, from where the gait phase wraps to where it wraps again
+  const cycle = () => {
+    let last = S.phase, n = 0; while (n++ < 600) { step(1 / 60); if (S.phase < last - 0.5) break; last = S.phase; }
+    const rows = []; let gv = 0; last = S.phase; n = 0;
+    while (n++ < 900) { step(1 / 60); if (n % 2 === 0) { rows.push(crRow(bones, vis)); gv += S.groundV; } if (S.phase < last - 0.5) break; last = S.phase; }
+    return { rows, speed: gv / Math.max(1, rows.length) };
+  };
+  act('walk'); sim(3);
+  r = cycle(); clips.walk = { rows: r.rows, loop: 1, speed: r.speed };
+  act('run'); sim(2.5);
+  r = cycle(); clips.run = { rows: r.rows, loop: 1, speed: r.speed };
+  act('idle'); sim(3);
+  const w = CR_WEAPONS.find(k => WEAPON[k] != null && fittedFor(k)), evs = [];
+  flashes.forEach(f => { f._seen = f.t > 0; });
+  if (w) act(w);
+  r = sim(w ? Math.min(3.5, weaponDur(w) + 0.7) : 1.5, true, evs); clips.fire = { rows: r.rows, loop: 0, speed: 0, events: evs, weapon: w || null };
+  S.weap = {}; sim(0.6);
+  act('hit'); r = sim(1.1, true); clips.hit = { rows: r.rows, loop: 0, speed: 0 };
+  sim(0.6);
+  act('die'); r = sim(BODY_ONESHOT.die + 0.8, true); clips.die = { rows: r.rows, loop: 0, speed: 0 };
+  S.weap = {}; S.hit = null; S.dead = false; S.body = null; S.loop = 'idle'; S.aim = save.aim; RANGE.on = save.rangeOn;
+  // keep only parts seen at least once, and pack their rows
+  const used = []; vis.forEach((v, i) => { if (v) used.push(i); });
+  for (const c of Object.values(clips)) c.rows = c.rows.map(a => { const b = new Float32Array(used.length * 12); used.forEach((i, k) => b.set(a.subarray(i * 12, i * 12 + 12), k * 12)); return b; });
+  // the parts themselves: geometry in part space, colour, glow, roughness, metalness
+  const parts = used.map(i => {
+    const o = bones[i], m = Array.isArray(o.material) ? o.material[0] : o.material;
+    const g = o.geometry.clone(); for (const k of Object.keys(g.attributes)) if (k !== 'position' && k !== 'normal') g.deleteAttribute(k);
+    g.morphAttributes = {}; g.clearGroups(); if (!g.attributes.normal) g.computeVertexNormals();
+    if (!g.index) g.setIndex(Array.from({ length: g.attributes.position.count }, (_, k) => k));
+    const basic = !!m.isMeshBasicMaterial, col = m.color ? m.color.clone() : new THREE.Color(1, 1, 1);
+    const emis = basic ? col.clone() : (m.emissive ? m.emissive.clone().multiplyScalar(m.emissiveIntensity ?? 1) : new THREE.Color(0, 0, 0));
+    return { g, rounded: o.geometry instanceof RoundedBoxGeometry, col: basic ? col.multiplyScalar(0.2) : col, emis, rm: [m.roughness ?? 0.8, m.metalness ?? 0], mat: m.clone() };
+  });
+  // footprint and height from the idle pose
+  const r0 = clips.idle.rows[0]; let rad = 0.5, top = 1;
+  used.forEach((_, k) => { const j = k * 12; parts[k].g.computeBoundingSphere(); const bs = parts[k].g.boundingSphere.radius;
+    rad = Math.max(rad, Math.hypot(r0[j + 3], r0[j + 11]) + bs * 0.6); top = Math.max(top, r0[j + 7] + bs * 0.5); });
+  return { label, parts, clips, rad, top, nb: used.length, sc: S.sc };
+}
+// the types: your walker, then saved units from the library, then variations on your walker
+const CR_VARIANTS = [
+  ['Twin-cannon biped, 90 t', () => twinCannonBiped()],
+  ['Scout biped, 15 t', () => { setLegs(2); setWeight(15 / TONS, true); }],
+  ['Hexapod, 60 t', () => { setLegs(6); setWeight(60 / TONS, true); }],
+  ['Heavy quad, 160 t', () => { setLegs(4); setWeight(160 / TONS, true); }],
+  ['Light quad, 20 t', () => { setLegs(4); setWeight(20 / TONS, true); }],
+  ['Heavy hexapod, 300 t', () => { setLegs(6); setWeight(300 / TONS, true); }],
+  ['Biped, 45 t', () => { setLegs(2); setWeight(45 / TONS, true); }],
+  ['Quad, 70 t', () => { setLegs(4); setWeight(70 / TONS, true); }],
+];
+async function crBakeAll(n) {
+  if (CROWD.baking) return; CROWD.baking = true;
+  const t0 = performance.now(), saved = captureRig(false), savedUndo = undoStack.length, realAdd = scene.add, sink = new THREE.Group();
+  const lib = (LIB.units || []).filter(u => u.rig).slice(0, n - 1).map(u => [u.name, () => applyRig(u.rig, { refs: false })]);
+  const plan = [['Your walker', null], ...lib, ...CR_VARIANTS].slice(0, n), types = [];
+  try {
+    for (let i = 0; i < plan.length; i++) {
+      crSay(`Recording ${plan[i][0]} (${i + 1} of ${plan.length})…`);
+      await new Promise(r => setTimeout(r, 30));
+      await applyRig(saved, { refs: false });
+      if (plan[i][1]) await plan[i][1]();
+      scene.add = (...o) => sink.add(...o);                        // effects fired while recording go nowhere
+      try { types.push(crBakeType(plan[i][0])); } finally { scene.add = realAdd; }
+    }
+  } catch (e) { window.__note?.(e, 'crowd recording'); crSay(`Could not record: ${e.message}`); }
+  finally {
+    scene.add = realAdd; await applyRig(saved, { refs: false }); undoStack.length = savedUndo;
+    S.weap = {}; S.hit = null; S.dead = false; S.body = null; S.loop = 'idle'; settleStand();
+    CROWD.baking = false;
+  }
+  if (types.length) { crPack(types); CROWD.bakeMs = performance.now() - t0; }
+  showCrowd();
+}
+// one texture for every type: 3 texels per part across, one row per frame
+function crPack(types) {
+  let rows = 0; const nb = Math.max(...types.map(T => T.nb));
+  for (const T of types) for (const c of CR_CLIPS) { const k = T.clips[c]; k.row = rows; k.n = k.rows.length; k.len = k.n / CR_FPS; rows += k.n; }
+  const W = nb * 3, data = new Float32Array(W * rows * 4);
+  for (const T of types) for (const c of CR_CLIPS) { const k = T.clips[c]; k.rows.forEach((a, f) => data.set(a, (k.row + f) * W * 4)); }
+  CROWD.tex?.dispose();
+  const tex = new THREE.DataTexture(data, W, rows, THREE.RGBAFormat, THREE.FloatType);
+  tex.minFilter = tex.magFilter = THREE.NearestFilter; tex.needsUpdate = true;
+  CROWD.tex = tex; crU.uBones.value = tex; CROWD.texSize = [W, rows];
+  CROWD.types.forEach(T => { T.mesh && scene.remove(T.mesh); T.geoFull?.dispose(); T.geoLow?.dispose(); });
+  CROWD.types = types;
+  crBuildMeshes(); crLayout();
+}
+
+/* 2 and 3. one skinned, instanced mesh per type */
+const CR_HEAD = `
+uniform sampler2D uBones; uniform float uTime; uniform float uFps;
+attribute float aBone; attribute vec3 aEmis; attribute vec2 aRM;
+attribute vec4 iPose; attribute vec4 iClip; attribute vec4 iPrev; attribute vec4 iTint;
+mat4 WM;
+vec4 crT(float row, int k) { return texelFetch(uBones, ivec2(int(aBone + 0.5) * 3 + k, int(row + 0.5)), 0); }
+mat4 crClip(vec4 c) {
+  float f = (uTime - c.z) * uFps;
+  f = c.w > 0.5 ? mod(max(f, 0.0), c.y) : clamp(f, 0.0, c.y - 1.0);
+  float f0 = floor(f), f1 = c.w > 0.5 ? mod(f0 + 1.0, c.y) : min(f0 + 1.0, c.y - 1.0), u = f - f0;
+  vec4 a = mix(crT(c.x + f0, 0), crT(c.x + f1, 0), u), b = mix(crT(c.x + f0, 1), crT(c.x + f1, 1), u), d = mix(crT(c.x + f0, 2), crT(c.x + f1, 2), u);
+  return mat4(a.x, b.x, d.x, 0.0, a.y, b.y, d.y, 0.0, a.z, b.z, d.z, 0.0, a.w, b.w, d.w, 1.0);
+}
+mat4 walkerMat() {
+  mat4 m = crClip(iClip);
+  float w = clamp((uTime - iPose.w) / 0.25, 0.0, 1.0);
+  if (w < 1.0) { mat4 p = crClip(iPrev); m = mat4(mix(p[0], m[0], w), mix(p[1], m[1], w), mix(p[2], m[2], w), mix(p[3], m[3], w)); }
+  float c = cos(iPose.z), s = sin(iPose.z);
+  return mat4(c, 0.0, -s, 0.0, 0.0, 1.0, 0.0, 0.0, s, 0.0, c, 0.0, iPose.x, 0.0, iPose.y, 1.0) * m;
+}
+`;
+function crInject(shader, depth) {
+  Object.assign(shader.uniforms, { uBones: crU.uBones, uTime: crU.uTime, uFps: crU.uFps });
+  let v = shader.vertexShader.replace('#include <common>', '#include <common>\n' + CR_HEAD + (depth ? '' : 'varying vec3 vEmis; varying vec2 vRM;\n'));
+  if (depth) v = v.replace('#include <begin_vertex>', 'WM = walkerMat();\nvec3 transformed = (WM * vec4(position, 1.0)).xyz;');
+  else {
+    v = v.replace('#include <beginnormal_vertex>', 'WM = walkerMat();\nvec3 objectNormal = normalize(mat3(WM) * normal);\n#ifdef USE_TANGENT\nvec3 objectTangent = vec3(tangent.xyz);\n#endif')
+         .replace('#include <begin_vertex>', 'vec3 transformed = (WM * vec4(position, 1.0)).xyz;')
+         .replace('#include <color_vertex>', '#include <color_vertex>\nvColor.rgb *= iTint.rgb; vEmis = aEmis; vRM = aRM;');
+    shader.fragmentShader = shader.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vEmis; varying vec2 vRM;')
+      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = vRM.x;')
+      .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nmetalnessFactor = vRM.y;')
+      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += vEmis;');
+  }
+  shader.vertexShader = v;
+}
+const crMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.8, metalness: 0.1 });
+crMat.onBeforeCompile = s => crInject(s, false); crMat.customProgramCacheKey = () => 'crowd-skin-1';
+const crDepth = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking });
+crDepth.onBeforeCompile = s => crInject(s, true); crDepth.customProgramCacheKey = () => 'crowd-depth-1';
+function crGeo(T, low) {
+  const list = T.parts.map((P, i) => {
+    let g = P.g;
+    if (low && P.rounded) { g.computeBoundingBox(); const s = g.boundingBox.getSize(V()), c = g.boundingBox.getCenter(V()); g = new THREE.BoxGeometry(s.x, s.y, s.z).translate(c.x, c.y, c.z); for (const k of Object.keys(g.attributes)) if (k !== 'position' && k !== 'normal') g.deleteAttribute(k); }
+    else g = g.clone();
+    const n = g.attributes.position.count, col = new Float32Array(n * 3), em = new Float32Array(n * 3), rm = new Float32Array(n * 2), b = new Float32Array(n).fill(i);
+    for (let k = 0; k < n; k++) { col.set([P.col.r, P.col.g, P.col.b], k * 3); em.set([P.emis.r, P.emis.g, P.emis.b], k * 3); rm.set(P.rm, k * 2); }
+    g.setAttribute('color', new THREE.BufferAttribute(col, 3)); g.setAttribute('aEmis', new THREE.BufferAttribute(em, 3));
+    g.setAttribute('aRM', new THREE.BufferAttribute(rm, 2)); g.setAttribute('aBone', new THREE.BufferAttribute(b, 1));
+    return g;
+  });
+  const merged = mergeGeometries(list, false); list.forEach(g => g.dispose());
+  const ig = new THREE.InstancedBufferGeometry(); ig.index = merged.index;
+  for (const k in merged.attributes) ig.setAttribute(k, merged.attributes[k]);
+  ig.userData.tris = merged.index.count / 3;
+  return ig;
+}
+function crBuildMeshes() {
+  for (const T of CROWD.types) {
+    T.geoFull = crGeo(T, false); T.geoLow = null;
+    T.inst = { cap: 0 };
+    T.mesh = new THREE.Mesh(T.geoFull, crMat); T.mesh.customDepthMaterial = crDepth; T.mesh.frustumCulled = false;
+    T.mesh.castShadow = true; T.mesh.receiveShadow = true; T.mesh.visible = false; scene.add(T.mesh);
+  }
+}
+function crEnsure(T, n) {                                          // per-instance buffers, grown as needed
+  const g = CROWD.detail === 'low' ? (T.geoLow ||= crGeo(T, true)) : T.geoFull;
+  if (T.mesh.geometry !== g) { T.mesh.geometry = g; T.inst.cap = 0; }
+  if (T.inst.cap < n || !g.attributes.iPose) {
+    const cap = Math.max(16, 1 << Math.ceil(Math.log2(n)));
+    for (const k of ['iPose', 'iClip', 'iPrev', 'iTint']) { const a = new THREE.InstancedBufferAttribute(new Float32Array(cap * 4), 4); a.setUsage(THREE.DynamicDrawUsage); g.setAttribute(k, a); }
+    T.inst.cap = cap;
+  }
+  g.instanceCount = n;
+  return g;
+}
+
+/* 4. GPU particles */
+const CRP_VERT = `
+attribute vec4 pP; attribute vec4 pV; attribute vec4 pS; attribute vec4 pC0; attribute vec4 pC1;
+uniform float uTime; varying vec4 vC; varying vec2 vUv;
+void main() {
+  float age = uTime - pP.w, k = age / pV.w; vUv = uv;
+  if (k < 0.0 || k > 1.0) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); vC = vec4(0.0); return; }
+  float m = pS.z > 0.001 ? (1.0 - exp(-pS.z * age)) / pS.z : age;
+  vec3 p = pP.xyz + pV.xyz * m; p.y = max(p.y + 0.5 * pS.w * age * age, 0.02);
+  vec4 mv = modelViewMatrix * vec4(p, 1.0);
+  float sz = mix(pS.x, pS.y, sqrt(k)), a = pC1.w * age + pP.w * 17.0, c = cos(a), s = sin(a);
+  mv.xy += mat2(c, s, -s, c) * position.xy * sz;
+  gl_Position = projectionMatrix * mv;
+  vC = vec4(mix(pC0.rgb, pC1.rgb, k), pC0.a * pow(1.0 - k, 1.3) * min(1.0, age * 30.0));
+}`;
+const CRP_FRAG = `
+uniform sampler2D uMap; varying vec4 vC; varying vec2 vUv;
+void main() { float a = texture2D(uMap, vUv).a * vC.a; if (a < 0.004) discard;
+#ifdef ADD
+  gl_FragColor = vec4(vC.rgb * a * 1.6, a);                       // added straight on (ONE, ONE): glows
+#else
+  gl_FragColor = vec4(vC.rgb, a);
+#endif
+}`;
+function crPool(max, add) {
+  const q = new THREE.PlaneGeometry(1, 1), g = new THREE.InstancedBufferGeometry();
+  g.index = q.index; g.setAttribute('position', q.attributes.position); g.setAttribute('uv', q.attributes.uv);
+  const P = { max, i: 0, lo: Infinity, hi: -1, a: {} };
+  for (const k of ['pP', 'pV', 'pS', 'pC0', 'pC1']) { const a = new THREE.InstancedBufferAttribute(new Float32Array(max * 4), 4); a.setUsage(THREE.DynamicDrawUsage); g.setAttribute(k, a); P.a[k] = a; }
+  for (let i = 0; i < max; i++) { P.a.pP.array[i * 4 + 3] = -1e6; P.a.pV.array[i * 4 + 3] = 1; }
+  g.instanceCount = max;
+  const mat = new THREE.ShaderMaterial({ uniforms: { uTime: crU.uTime, uMap: crU.uMap }, vertexShader: CRP_VERT, fragmentShader: CRP_FRAG, defines: add ? { ADD: 1 } : {},
+    transparent: true, depthWrite: false, blending: add ? THREE.CustomBlending : THREE.NormalBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor });
+  P.mesh = new THREE.Mesh(g, mat); P.mesh.frustumCulled = false; P.mesh.renderOrder = add ? 7 : 6; P.mesh.visible = false; scene.add(P.mesh);
+  return P;
+}
+const crAdd = crPool(24000, true), crSmoke = crPool(12000, false);
+// one particle: position, velocity, life, size from/to, drag, gravity (+ rises), colour from/to with alpha, spin
+function crEmit(P, p, v, life, s0, s1, drag, grav, c0, a0, c1, spin = 0) {
+  const i = P.i; P.i = (i + 1) % P.max; P.lo = Math.min(P.lo, i); P.hi = Math.max(P.hi, i);
+  const j = i * 4, A = P.a, t = crU.uTime.value;
+  A.pP.array.set([p.x, p.y, p.z, t], j); A.pV.array.set([v.x, v.y, v.z, life], j); A.pS.array.set([s0, s1, drag, grav], j);
+  A.pC0.array.set([c0[0], c0[1], c0[2], a0], j); A.pC1.array.set([c1[0], c1[1], c1[2], spin], j);
+}
+function crFlush(P) {
+  if (P.hi < 0) return;
+  for (const a of Object.values(P.a)) { a.clearUpdateRanges(); a.addUpdateRange(P.lo * 4, (P.hi - P.lo + 1) * 4); a.needsUpdate = true; }
+  P.lo = Infinity; P.hi = -1;
+}
+const CRC = { white: [1, 0.95, 0.85], flash: [1, 0.8, 0.4], fire: [1, 0.55, 0.15], ember: [0.45, 0.06, 0.02], spark: [1, 0.85, 0.5], smoke: [0.16, 0.15, 0.14], smoke2: [0.32, 0.31, 0.3], dust: [0.45, 0.4, 0.33] };
+const crV = V(), crR = (s = 1) => (Math.random() * 2 - 1) * s;
+function gMuzzle(p, d, s) {
+  if (!CROWD.fx) return;
+  crEmit(crAdd, p, crV.set(0, 0, 0), 0.07, 0.5 * s, 0.9 * s, 0, 0, CRC.white, 1, CRC.flash);
+  for (let i = 0; i < 4; i++) crEmit(crAdd, p, V(d.x * 7 * s + crR(s), d.y * 7 * s + crR(s), d.z * 7 * s + crR(s)), 0.12, 0.18 * s, 0.05 * s, 6, 0, CRC.flash, 0.9, CRC.fire);
+  for (let i = 0; i < 2; i++) crEmit(crSmoke, p, V(d.x * 1.2 * s + crR(0.3), 0.4 + crR(0.2), d.z * 1.2 * s + crR(0.3)), 1.3, 0.15 * s, 0.9 * s, 2, 0.3, CRC.smoke2, 0.35, CRC.smoke2, crR(1));
+}
+function gTracer(p, q, T, s) { if (CROWD.fx) crEmit(crAdd, p, V((q.x - p.x) / T, (q.y - p.y) / T, (q.z - p.z) / T), T, 0.22 * s, 0.22 * s, 0, 0, CRC.white, 1, CRC.flash); }
+function gBoom(p, s, big = false) {
+  if (!CROWD.fx) return;
+  const k = big ? 2.2 : 1.3;
+  crEmit(crAdd, p, crV.set(0, 0, 0), 0.14, 0.8 * s * k, 2.2 * s * k, 0, 0, CRC.white, 1, CRC.fire);
+  for (let i = 0; i < (big ? 14 : 8); i++) crEmit(crAdd, V(p.x, p.y + 0.1 * s, p.z), V(crR(1.6 * s * k), 0.6 * s * k + crR(0.8 * s), crR(1.6 * s * k)), 0.45 + Math.random() * 0.35, 0.5 * s * k, 1.4 * s * k, 3, 1, CRC.fire, 0.9, CRC.ember, crR(2));
+  for (let i = 0; i < (big ? 18 : 10); i++) crEmit(crAdd, p, V(crR(6 * s), 3 * s + Math.random() * 4 * s, crR(6 * s)), 0.5 + Math.random() * 0.3, 0.09 * s, 0.03 * s, 0.6, -9.8, CRC.spark, 1, CRC.fire);
+  for (let i = 0; i < (big ? 10 : 5); i++) crEmit(crSmoke, V(p.x + crR(0.3 * s), p.y + 0.2 * s, p.z + crR(0.3 * s)), V(crR(0.6), 0.8 + Math.random() * 0.8, crR(0.6)), 2.2 + Math.random() * 1.2, 0.6 * s * k, 2.4 * s * k, 1.2, 0.4, CRC.smoke, 0.45, CRC.smoke2, crR(0.6));
+  if (p.y < 0.6 * s) for (let i = 0; i < 6; i++) crEmit(crSmoke, V(p.x, 0.1, p.z), V(crR(3 * s), 0.2, crR(3 * s)), 1.4, 0.3 * s, 1.2 * s, 2.5, 0, CRC.dust, 0.35, CRC.dust, crR(1));
+}
+function gSparks(p, s) { if (!CROWD.fx) return; for (let i = 0; i < 8; i++) crEmit(crAdd, p, V(crR(4 * s), 2 * s + Math.random() * 3 * s, crR(4 * s)), 0.4, 0.08 * s, 0.03 * s, 0.6, -9.8, CRC.spark, 1, CRC.fire); }
+function gWreckSmoke(p, s) { if (CROWD.fx) crEmit(crSmoke, p, V(crR(0.2), 0.7, crR(0.2)), 3, 0.4 * s, 1.8 * s, 0.6, 0.3, CRC.smoke, 0.35, CRC.smoke2, crR(0.4)); }
+
+/* the crowd: two sides that run in, halt, trade fire, flinch, die and come back; or everyone playing one clip */
+const crEvents = [];
+const crLater = (dt, fn) => crEvents.push({ t: CROWD.t + dt, fn });
+function crPlay(u, name, phase = 0) {
+  const T = CROWD.types[u.ti], c = T.clips[name];
+  u.prev = u.cur || c; u.prevT0 = u.t0 ?? CROWD.t;                // the outgoing clip keeps its own clock while it blends out
+  u.cur = c; u.clip = name; u.t0 = CROWD.t - phase; u.tSw = CROWD.t; u.evI = 0;
+}
+function crLayout() {
+  crEvents.length = 0;
+  const types = CROWD.types; if (!types.length) return;
+  const n = CROWD.n, nt = types.length, sp = Math.max(...types.map(T => T.rad)) * 2.3, units = [];
+  const battle = CROWD.mode === 'battle', perTeam = Math.ceil(n / 2), cols = Math.max(1, Math.ceil(Math.sqrt(battle ? perTeam * 2.2 : n * 1.2)));
+  for (let i = 0; i < n; i++) {
+    const team = battle ? i % 2 : 0, k = battle ? i >> 1 : i, col = k % cols, row = Math.floor(k / cols);
+    const x = (col - (cols - 1) / 2) * sp + (row % 2) * sp * 0.25, gap = sp * 1.6;
+    const u = { ti: i % nt, team, x, z: 0, yaw: team ? Math.PI : 0, hits: 0, dead: -1, next: 0, row, col };
+    if (battle) { const zz = gap + row * sp; u.stop = team ? zz : -zz; u.home = team ? zz + 28 : -zz - 28; u.z = u.home + (team ? 1 : -1) * Math.random() * 6; crPlay(u, Math.abs(u.z - u.stop) > 12 ? 'run' : 'walk', Math.random() * 2); u.state = 'advance'; }
+    else { u.z = (row - Math.ceil(n / cols) / 2) * sp; u.home = u.z; crPlay(u, CROWD.mode, Math.random() * types[u.ti].clips[CROWD.mode].len); u.state = 'show'; }
+    units.push(u);
+  }
+  CROWD.units = units;
+  const rows = Math.ceil((battle ? perTeam : n) / cols), w = cols * sp, d = battle ? 2 * (sp * 1.6 + rows * sp + 34) : rows * sp + (CROWD.mode === 'walk' || CROWD.mode === 'run' ? 30 : 0);
+  CROWD.ext = Math.max(w, d) / 2 + sp; CROWD.cx = 0; CROWD.cz = 0; CROWD.far = Math.hypot(w, d) / 2; CROWD.fieldW = w; CROWD.fieldD = d;
+  crCpuBuild();
+}
+function crWorld(u, p, out = V()) {                                 // a point in the walker's recorded space to the world
+  const c = Math.cos(u.yaw), s = Math.sin(u.yaw);
+  return out.set(c * p.x + s * p.z + u.x, p.y, -s * p.x + c * p.z + u.z);
+}
+function crShoot(u) {
+  const T = CROWD.types[u.ti], foes = CROWD.units.filter(v => v.team !== u.team && v.dead < 0);
+  const tgt = foes.length ? foes[Math.floor(Math.random() * foes.length)] : null;
+  u.tgt = tgt; crPlay(u, 'fire');
+}
+function crFireEvent(u, e) {
+  const T = CROWD.types[u.ti], p = crWorld(u, e.p), d = V(Math.cos(u.yaw) * e.d.x + Math.sin(u.yaw) * e.d.z, e.d.y, -Math.sin(u.yaw) * e.d.x + Math.cos(u.yaw) * e.d.z);
+  gMuzzle(p, d, T.sc);
+  let q, tgt = u.tgt;
+  if (tgt && tgt.dead < 0) { const TT = CROWD.types[tgt.ti]; q = V(tgt.x + crR(TT.rad * 0.4), TT.top * (0.35 + Math.random() * 0.3), tgt.z + crR(TT.rad * 0.4)); }
+  else { tgt = null; q = p.clone().addScaledVector(V(d.x, 0, d.z).normalize(), 30 * T.sc); q.y = 0; }
+  const dist = p.distanceTo(q), tt = Math.max(0.08, dist / (60 * Math.sqrt(T.sc)));
+  gTracer(p, q, tt, T.sc);
+  crLater(tt, () => {
+    gBoom(q, 0.55 * T.sc);
+    if (tgt && tgt.dead < 0 && CROWD.mode === 'battle') crHit(tgt, q);
+  });
+}
+function crHit(u, q) {
+  const T = CROWD.types[u.ti]; u.hits++;
+  gSparks(q, T.sc);
+  if (u.hits >= 3) { u.dead = CROWD.t; u.state = 'dead'; crPlay(u, 'die'); crLater(0.5, () => gBoom(V(u.x, T.top * 0.5, u.z), T.sc * 0.9, true)); }
+  else if (u.clip !== 'fire' && u.state !== 'advance') { crPlay(u, 'hit'); u.next = Math.max(u.next, CROWD.t + T.clips.hit.len); }
+}
+function crTick(dt) {
+  if (!CROWD.on || !CROWD.types.length) return;
+  CROWD.t += dt; crU.uTime.value = CROWD.t;
+  for (let i = crEvents.length - 1; i >= 0; i--) if (crEvents[i].t <= CROWD.t) { const e = crEvents[i]; crEvents.splice(i, 1); e.fn(); }
+  const battle = CROWD.mode === 'battle';
+  for (const u of CROWD.units) {
+    const T = CROWD.types[u.ti], c = u.cur, at = CROWD.t - u.t0;
+    // fire events in the recorded clip
+    if (u.clip === 'fire') {
+      const ev = c.events || [];
+      while (u.evI < ev.length && ev[u.evI].t <= at) crFireEvent(u, ev[u.evI++]);
+      if (!ev.length && u.evI === 0 && at > c.len * 0.4) { u.evI = 1; crFireEvent(u, { p: V(0, T.top * 0.75, T.rad * 0.6), d: V(0, 0, 1) }); }
+    }
+    if (battle) {
+      if (u.state === 'advance') {
+        const dir = Math.sign(u.stop - u.z), left = Math.abs(u.stop - u.z);
+        u.z += dir * Math.min(left, c.speed * dt);
+        if (u.clip === 'run' && left < 10) crPlay(u, 'walk', Math.random());
+        if (left < 1e-3) { u.state = 'hold'; crPlay(u, 'idle', Math.random()); u.next = CROWD.t + 0.5 + Math.random() * 3; }
+      } else if (u.state === 'hold') {
+        if ((u.clip === 'fire' || u.clip === 'hit') && at >= c.len) crPlay(u, 'idle', Math.random());
+        if (u.clip === 'idle' && CROWD.t >= u.next) { crShoot(u); u.next = CROWD.t + c.len + 1.5 + Math.random() * 3.5; }
+      } else if (u.state === 'dead') {
+        if (Math.random() < dt * 2.5) gWreckSmoke(V(u.x + crR(T.rad * 0.3), T.top * 0.3, u.z + crR(T.rad * 0.3)), T.sc);
+        if (CROWD.t - u.dead > c.len + 4) { u.dead = -1; u.hits = 0; u.z = u.home; u.state = 'advance'; crPlay(u, 'run', Math.random()); }
+      }
+    } else {
+      if (u.clip === 'walk' || u.clip === 'run') { u.z += c.speed * dt; if (u.z > u.home + 30) { u.z -= 30; } }
+      else if (at >= c.len + 1.2) crPlay(u, u.clip);
+    }
+  }
+  // the camera follows the box around the live walkers
+  let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity;
+  for (const u of CROWD.units) { const r = CROWD.types[u.ti].rad; x0 = Math.min(x0, u.x - r); x1 = Math.max(x1, u.x + r); z0 = Math.min(z0, u.z - r); z1 = Math.max(z1, u.z + r); }
+  if (CROWD.units.length) { const k = 1 - Math.exp(-1.5 * dt);
+    CROWD.cx += ((x0 + x1) / 2 - CROWD.cx) * k; CROWD.cz += ((z0 + z1) / 2 - CROWD.cz) * k; CROWD.far += (Math.hypot(x1 - x0, z1 - z0) / 2 + 0.6 * Math.max(...CROWD.types.map(T => T.top)) - CROWD.far) * k; }   // and their height
+  crFlush(crAdd); crFlush(crSmoke);
+  crDraw();
+}
+function crDraw() {
+  const gpu = CROWD.draw === 'gpu';
+  CROWD.types.forEach((T, ti) => {
+    const us = CROWD.units.filter(u => u.ti === ti);
+    T.mesh.visible = gpu && us.length > 0; T.mesh.castShadow = CROWD.shadows;
+    if (!gpu || !us.length) return;
+    const g = crEnsure(T, us.length), P = g.attributes.iPose.array, C = g.attributes.iClip.array, R = g.attributes.iPrev.array, N = g.attributes.iTint.array;
+    us.forEach((u, i) => {
+      const j = i * 4, c = u.cur, p = u.prev, tint = u.team ? [1.12, 0.92, 0.88] : [0.9, 0.98, 1.12];
+      P[j] = u.x; P[j + 1] = u.z; P[j + 2] = u.yaw; P[j + 3] = u.tSw;
+      C[j] = c.row; C[j + 1] = c.n; C[j + 2] = u.t0; C[j + 3] = c.loop;
+      R[j] = p.row; R[j + 1] = p.n; R[j + 2] = u.prevT0; R[j + 3] = p.loop;
+      N[j] = tint[0]; N[j + 1] = tint[1]; N[j + 2] = tint[2]; N[j + 3] = 1;
+    });
+    for (const k of ['iPose', 'iClip', 'iPrev', 'iTint']) g.attributes[k].needsUpdate = true;
+  });
+  if (!gpu) crCpuPose();
+}
+/* the comparison: one mesh per part per walker, posed on the CPU from the same recording */
+const crCpu = new THREE.Group(); scene.add(crCpu);
+function crCpuBuild() {
+  crCpu.clear(); CROWD.cpuGroups = [];
+  if (CROWD.draw !== 'cpu') return;
+  for (const u of CROWD.units.slice(0, 400)) {
+    const T = CROWD.types[u.ti], g = new THREE.Group();
+    T.cpuGeo ||= {};
+    const ms = T.parts.map((P, i) => {
+      const key = CROWD.detail;
+      if (!T.cpuGeo[key]) T.cpuGeo[key] = T.parts.map(Q => { if (key !== 'low' || !Q.rounded) return Q.g; Q.g.computeBoundingBox(); const s = Q.g.boundingBox.getSize(V()), c = Q.g.boundingBox.getCenter(V()); return new THREE.BoxGeometry(s.x, s.y, s.z).translate(c.x, c.y, c.z); });
+      const m = new THREE.Mesh(T.cpuGeo[key][i], P.mat); m.matrixAutoUpdate = false; m.castShadow = CROWD.shadows; m.receiveShadow = true; g.add(m); return m;
+    });
+    crCpu.add(g); CROWD.cpuGroups.push({ u, ms });
+  }
+}
+const crM = new THREE.Matrix4(), crI = new THREE.Matrix4(), crRowA = new Float32Array(12);
+function crCpuPose() {
+  const data = CROWD.tex.image.data, W = CROWD.texSize[0];
+  for (const { u, ms } of CROWD.cpuGroups) {
+    const c = u.cur; let f = (CROWD.t - u.t0) * CR_FPS;
+    f = c.loop ? ((f % c.n) + c.n) % c.n : clamp(f, 0, c.n - 1);
+    const f0 = Math.floor(f), f1 = c.loop ? (f0 + 1) % c.n : Math.min(f0 + 1, c.n - 1), w = f - f0;
+    const o0 = (c.row + f0) * W * 4, o1 = (c.row + f1) * W * 4;
+    crI.makeRotationY(u.yaw).setPosition(u.x, 0, u.z);
+    ms.forEach((m, i) => {
+      const j = i * 12;
+      for (let k = 0; k < 12; k++) crRowA[k] = data[o0 + j + k] * (1 - w) + data[o1 + j + k] * w;
+      if (crRowA[0] === 0 && crRowA[5] === 0 && crRowA[10] === 0 && crRowA[1] === 0) { m.visible = false; return; }
+      m.visible = true;
+      crM.set(crRowA[0], crRowA[1], crRowA[2], crRowA[3], crRowA[4], crRowA[5], crRowA[6], crRowA[7], crRowA[8], crRowA[9], crRowA[10], crRowA[11], 0, 0, 0, 1);
+      m.matrix.multiplyMatrices(crI, crM); m.matrixWorldNeedsUpdate = true;
+    });
+  }
+}
+
+/* starting and stopping, the camera, the ground and the sun's shadow box */
+const CR_SAVE = {};
+function crStart() {
+  if (!CROWD.types.length) { crBakeAll(CROWD.mix).then(() => { if (CROWD.types.length) crStart(); }); return; }
+  CROWD.on = true; CR_SAVE.range = RANGE.on; setRange(false);
+  S.weap = {}; S.loop = 'idle'; root.visible = legRoot.visible = false; TEST.mod && setTest(null);
+  crAdd.mesh.visible = crSmoke.mesh.visible = true; crCpu.visible = true;
+  crLayout(); crShadowBox(true); showCrowd();
+}
+function crStop() {
+  CROWD.on = false; root.visible = legRoot.visible = true; crCpu.visible = false; crCpu.clear(); CROWD.cpuGroups = [];
+  CROWD.types.forEach(T => { T.mesh.visible = false; }); crAdd.mesh.visible = crSmoke.mesh.visible = false;
+  crShadowBox(false); if (CR_SAVE.range) setRange(true); showCrowd();
+}
+function crShadowBox(on) {
+  const e = on ? CROWD.ext + 4 : 7, k = on ? Math.max(1, CROWD.ext / 7) : 1;
+  Object.assign(sun.shadow.camera, { left: -e, right: e, top: e, bottom: -e, near: 1, far: on ? 60 + e * 3 : 30 });
+  sun.shadow.camera.updateProjectionMatrix();
+  sun.position.set(5 * k, 10 * k, 6 * k);
+  const g = on ? Math.max(1, (CROWD.ext * 2.4) / 60) : 1;
+  shadowPlane.scale.setScalar(g); grid.scale.setScalar(g); cover.scale.setScalar(g);
+}
+function crCamera(dt) { CROWD.zoom = damp(CROWD.zoom, CROWD.on ? 1 : 0, 3, dt); }
+
+/* the Crowd panel */
+var crEl = document.getElementById('crowd'), crBtn = document.getElementById('crowdBtn');
+function crSay(t) { const el = document.getElementById('crStatus'); if (el) el.textContent = t; }
+function openCrowd(open = !crEl.classList.contains('open')) {
+  if (open) { if (S.tuning) setTuning(false); openLib(false); openDrawer(false); openWx(false); openWfx(false); showCrowd(); }
+  crEl.classList.toggle('open', open); crBtn.setAttribute('aria-expanded', open);
+  if (open && seenNew) revealNew('crowdBtn');
+}
+crBtn.addEventListener('click', () => openCrowd());
+document.getElementById('crClose').addEventListener('click', () => openCrowd(false));
+function showCrowd() {
+  const go = document.getElementById('crGo');
+  go.textContent = CROWD.baking ? 'Recording…' : CROWD.on ? 'Stop crowd' : CROWD.types.length ? 'Start crowd' : 'Record and start';
+  go.disabled = CROWD.baking;
+  document.getElementById('crN').value = CROWD.n; document.getElementById('crNum').value = CROWD.n; document.getElementById('crNOut').textContent = `${CROWD.n} walkers`;
+  for (const [id, v] of [['crMode', CROWD.mode], ['crDraw', CROWD.draw], ['crDetail', CROWD.detail], ['crMix', String(CROWD.mix)]])
+    document.querySelectorAll(`#${id} button`).forEach(b => b.setAttribute('aria-pressed', b.dataset.v === v));
+  document.getElementById('crFx').checked = CROWD.fx; document.getElementById('crShadows').checked = CROWD.shadows;
+  const T = CROWD.types;
+  document.getElementById('crTypes').innerHTML = T.length ? T.map(t => `<span class="chip">${t.label}</span>`).join('') : '<span class="note">Not recorded yet.</span>';
+  if (!CROWD.baking) crSay(T.length
+    ? `${T.length} type${T.length > 1 ? 's' : ''} × 6 clips, recorded in ${(CROWD.bakeMs / 1000).toFixed(1)} s. Animation texture ${CROWD.texSize[0]} × ${CROWD.texSize[1]}. Walk loop ${T[0].clips.walk.len.toFixed(2)} s, run loop ${T[0].clips.run.len.toFixed(2)} s.`
+    : 'Recording takes a few seconds: each type walks, runs, fires, takes a hit and dies once, and every part is sampled 30 times a second.');
+  document.getElementById('crCpuNote').hidden = CROWD.draw !== 'cpu';
+}
+const crSet = (k, v) => { CROWD[k] = v; if (CROWD.on && (k === 'n' || k === 'mode')) crLayout(); if (CROWD.on && (k === 'draw' || k === 'detail' || k === 'shadows')) crCpuBuild(); if (CROWD.on && k === 'n') crShadowBox(true); showCrowd(); };
+document.getElementById('crGo').addEventListener('click', () => { if (CROWD.on) crStop(); else crStart(); });
+document.getElementById('crRebake').addEventListener('click', async () => { const was = CROWD.on; if (was) crStop(); await crBakeAll(CROWD.mix); if (was && CROWD.types.length) crStart(); });
+document.getElementById('crN').addEventListener('input', e => crSet('n', +e.target.value));
+document.getElementById('crNum').addEventListener('change', e => crSet('n', clamp(Math.round(+e.target.value || 1), 1, 4000)));
+for (const [id, k] of [['crMode', 'mode'], ['crDraw', 'draw'], ['crDetail', 'detail']])
+  document.querySelectorAll(`#${id} button`).forEach(b => b.addEventListener('click', () => crSet(k, b.dataset.v)));
+document.querySelectorAll('#crMix button').forEach(b => b.addEventListener('click', async () => {
+  CROWD.mix = +b.dataset.v; showCrowd(); const was = CROWD.on; if (was) crStop(); await crBakeAll(CROWD.mix); if (was && CROWD.types.length) crStart();
+}));
+document.getElementById('crFx').addEventListener('change', e => crSet('fx', e.target.checked));
+document.getElementById('crShadows').addEventListener('change', e => crSet('shadows', e.target.checked));
+// the meter: frames a second, frame time, the time this page spends per frame, draw calls and triangles
+const CRS = { n: 0, acc: 0, cpu: 0, calls: 0, tris: 0, next: 0 };
+function crStats(rdt, cpuMs) {
+  CRS.n++; CRS.acc += rdt; CRS.cpu += cpuMs; CRS.calls = renderer.info.render.calls; CRS.tris = renderer.info.render.triangles;
+  if (CRS.acc < 0.5 || !crEl.classList.contains('open') && !CROWD.on) return;
+  const fps = CRS.n / CRS.acc, el = document.getElementById('crStats');
+  el.innerHTML = `<div class="big ${fps >= 55 ? 'good' : fps >= 30 ? 'ok' : 'bad'}"><b>${Math.round(fps)}</b> fps</div>`
+    + `<div><b>${(1000 * CRS.acc / CRS.n).toFixed(1)}</b> ms a frame</div><div><b>${(CRS.cpu / CRS.n).toFixed(1)}</b> ms of script</div>`
+    + `<div><b>${CRS.calls}</b> draw calls</div><div><b>${(CRS.tris / 1e6).toFixed(2)}</b> M triangles</div><div><b>${CROWD.on ? CROWD.units.length : 1}</b> walker${CROWD.on && CROWD.units.length === 1 ? '' : 's'}</div>`;
+  CRS.n = 0; CRS.acc = 0; CRS.cpu = 0;
+}
+
 /* a link can open a state: #view=x&act=walk,laser */
 const hash = new URLSearchParams(location.hash.slice(1));
 setView(VIEWS[hash.get('view')] ? hash.get('view') : 'iso');
@@ -5243,6 +5819,7 @@ if (hash.get('dmg')) wdApply(hash.get('dmg'));
 if (hash.get('at')) RANGE.at = clamp(+hash.get('at') || 30, 5, 100);
 if (LAYOUT_NAME[hash.get('layout')]) { RANGE.layout = hash.get('layout'); placeTargets(); }
 if (hash.get('fx')) { if (WFX[hash.get('fx')]) WUI.cur = hash.get('fx'); openWfx(true); }
+if (hash.has('crowd')) { CROWD.n = clamp(+hash.get('crowd') || 64, 1, 4000); if (hash.get('mode')) CROWD.mode = hash.get('mode'); if (hash.get('types')) CROWD.mix = +hash.get('types') === 1 ? 1 : 8; if (hash.get('draw') === 'cpu') CROWD.draw = 'cpu'; openCrowd(true); setTimeout(() => crStart(), 300); }
 if (hash.get('weather')) { const c = {}; for (const part of hash.get('weather').split(',')) { const [k, v] = part.split(':'); if (WX_PRESETS[k] && v == null) Object.assign(c, WX_PRESETS[k]); else c[k] = +v; } setWeather(c); }
 if (hash.get('aim')) { S.aim = hash.get('aim'); document.querySelectorAll('#aim button').forEach(x => x.setAttribute('aria-pressed', x.dataset.aim === S.aim)); }
 if (hash.get('yaw')) { S.aim = 'cursor'; S.cursorYaw = +hash.get('yaw'); }
@@ -5254,6 +5831,7 @@ if (hash.has('paused')) togglePause();
 let last = performance.now();
 function tick(now) {
   requestAnimationFrame(tick);
+  const tk0 = performance.now(), rdt0 = (now - last) / 1000;
   const rdt = clamp((now - last) / 1000, 0, 0.05); last = now;
   const dt = S.paused || S.tuning ? 0 : rdt * S.speed;
   tweenCam(rdt);
@@ -5265,8 +5843,10 @@ function tick(now) {
   frameCamera();
   updateWeather(S.paused ? 0 : rdt * S.speed);
   wfxTick();
+  crCamera(rdt); crTick(S.paused ? 0 : rdt);
   updateUI();
   renderer.render(scene, cam);
+  crStats(clamp(rdt0, 0, 1), performance.now() - tk0);
 }
 requestAnimationFrame(tick);
 </script>
