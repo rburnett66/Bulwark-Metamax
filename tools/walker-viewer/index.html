@@ -129,6 +129,8 @@
   .tool[aria-pressed="true"]{color:var(--weap)}
   /* what's new: a dot on the button that leads to a new feature, a tag on the feature, and a flash when shown */
   .tool{position:relative}
+  .tools.compact .tool{width:44px;padding:0;justify-content:center}
+  .tools.compact .tool > span:not(.newdot){display:none}
   .hplist{display:grid;grid-template-columns:1fr auto;gap:6px 10px;align-items:center;font-size:13.5px;margin-top:6px}
   .hparea{margin-top:10px}.hparea h3{font-size:12.5px;font-weight:600;color:var(--muted);margin:0 0 2px;letter-spacing:0}
   .hparea small{font-weight:400;opacity:.8}
@@ -179,6 +181,9 @@
     background:var(--panel-solid);border:1px solid var(--line);border-radius:var(--radius-panel);
     box-shadow:0 24px 60px -20px rgba(5,10,18,.9);transform:translateX(calc(100% + 30px));transition:transform .28s cubic-bezier(.2,.7,.2,1)}
   .drawer.open{transform:none}
+  .wxpre{display:flex;flex-wrap:wrap;gap:6px}
+  .wxpre button{flex:1 1 30%;height:34px;border:1px solid var(--line);border-radius:8px;background:rgba(255,255,255,.03);color:var(--text);font:500 13px "Barlow",sans-serif;cursor:pointer}
+  .wxpre button[aria-pressed="true"]{background:rgba(143,211,200,.16);border-color:rgba(143,211,200,.5);color:#fff}
   .drawer header{display:flex;justify-content:space-between;align-items:center;padding:10px 16px 6px}
   .drawer header b{font:600 16px "Barlow Semi Condensed",sans-serif}
   .done{height:30px;padding:0 12px;border:0;border-radius:8px;cursor:pointer;background:rgba(143,211,200,.16);color:var(--body);font-weight:600;font-size:13.5px}
@@ -318,7 +323,7 @@
 </div>
 
 <div class="brand">
-  <b>Walker viewer <span class="build" title="Build stamp: if this is older than the one you were told about, your browser has an old copy">build 28 Nov · run flight</span></b>
+  <b>Walker viewer <span class="build" title="Build stamp: if this is older than the one you were told about, your browser has an old copy">build 28 Nov · weather</span></b>
   <div class="rig">
     <div class="legs" role="group" aria-label="Legs">
       <button data-legs="2" aria-pressed="false" title="Two legs, reverse knees">2</button>
@@ -360,6 +365,9 @@
   </button>
   <button class="tool" id="tuneBtn" aria-pressed="false" title="Joints, sizing blocks and parts (T)">
     <svg viewBox="0 0 24 24"><circle cx="6" cy="6" r="2.2"/><circle cx="12" cy="13" r="2.2"/><circle cx="18" cy="19" r="2.2"/><path d="M7.5 7.6l3 3.8M13.5 14.6l3 3"/></svg><span>Build rig</span><span class="newdot" data-new-dot="tuneBtn" hidden></span>
+  </button>
+  <button class="tool" id="wxBtn" aria-expanded="false" title="Weather: fog, rain, snow, dust storm and wind">
+    <svg viewBox="0 0 24 24"><path d="M7 16a4 4 0 1 1 .8-7.9A5 5 0 0 1 17.5 9 3.5 3.5 0 0 1 17 16z"/><path d="M8 19.5l-1 2M12 19.5l-1 2M16 19.5l-1 2"/></svg><span>Weather</span><span class="newdot" data-new-dot="wxBtn" hidden></span>
   </button>
   <button class="tool" id="adv" aria-expanded="false" title="Speed, turret aim, overlays">
     <svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg><span>Advanced</span><span class="newdot" data-new-dot="adv" hidden></span>
@@ -525,6 +533,23 @@
     <div class="row2"><button class="reset" id="libExport">Export library</button><button class="reset" id="libImport">Import library</button></div>
     <p class="note" id="libStore" style="margin:0"></p>
     <input type="file" id="libFile" accept=".json,application/json" hidden>
+  </div>
+</aside>
+<aside class="drawer" id="wx" aria-label="Weather">
+  <header><b>Weather</b><button class="x" id="wxClose" aria-label="Close">✕</button></header>
+  <div class="body-in">
+    <div class="field" data-new="weather-2026-11-28" data-new-btn="wxBtn"><div class="top"><span>Start from <span class="newtag" hidden>New</span></span></div>
+      <div class="seg wxpre" id="wxPre">
+        <button data-wx="clear">Clear</button><button data-wx="fog">Fog</button><button data-wx="rain">Rain</button>
+        <button data-wx="snow">Snow</button><button data-wx="dust">Dust storm</button><button data-wx="wind">Wind</button>
+      </div></div>
+    <p class="note" style="margin:0">Mix them: each slider adds to the others.</p>
+    <label class="field"><div class="top">Fog <output id="wxFogOut">off</output></div><input type="range" id="wxFog" min="0" max="1" step="0.01" value="0"></label>
+    <label class="field"><div class="top">Rain <output id="wxRainOut">off</output></div><input type="range" id="wxRain" min="0" max="1" step="0.01" value="0"></label>
+    <label class="field"><div class="top">Snow <output id="wxSnowOut">off</output></div><input type="range" id="wxSnow" min="0" max="1" step="0.01" value="0"></label>
+    <label class="field"><div class="top">Dust <output id="wxDustOut">off</output></div><input type="range" id="wxDust" min="0" max="1" step="0.01" value="0"></label>
+    <label class="field"><div class="top">Wind speed <output id="wxWindOut">calm</output></div><input type="range" id="wxWind" min="0" max="40" step="0.5" value="0"></label>
+    <label class="field"><div class="top">Wind from <output id="wxFromOut">west</output></div><input type="range" id="wxFrom" min="0" max="345" step="15" value="270"></label>
   </div>
 </aside>
 <aside class="drawer" id="drawer" aria-label="Advanced settings">
@@ -1532,11 +1557,124 @@ function puff(pos, vel, { color = 0xa3abb5, r0 = 0.06, r1 = 0.35, life = 1.5, op
     v.multiplyScalar(Math.exp(-2.4 * dt)); v.y += rise * dt;
     m.position.addScaledVector(v, dt);
     m.position.z -= S.groundV * drift * dt;            // the air streams past a moving walker, so effects trail behind
+    m.position.x += WX.wx * drift * dt; m.position.z += WX.wz * drift * dt;   // and the wind carries them
     m.scale.setScalar(2 * (r0 + (r1 - r0) * smooth(Math.sqrt(k))));
     mat.opacity = opacity * (1 - k) * Math.min(1, t * 12);
     if (k >= 1) { scene.remove(m); mat.dispose(); return false; }
     return true;
   });
+}
+
+/* ---------- weather (owner, 2026-11-28: "experiment with weather - fog, snow, rain, dust storm, wind") ----------
+   Each is a 0–1 amount you can mix; wind is a speed (m/s) and the compass direction it blows from. Rain, snow and dust
+   are particles in a box that follows the camera; they move with the wind and stream past a walking walker (the
+   walker stays put and the world scrolls). Fog is distance haze centred on the walker, so it reads the same in every
+   view and at every size. Overcast weather dims the sun; snow and dust settle on the ground and rain wets it. */
+const WX = { fog: 0, rain: 0, snow: 0, dust: 0, wind: 0, from: 270, wx: 0, wz: 0, cover: 0, wet: 0, gust: 1 };
+const WX_PRESETS = {
+  clear: { fog: 0, rain: 0, snow: 0, dust: 0, wind: 0 },
+  fog:   { fog: 0.75, rain: 0, snow: 0, dust: 0, wind: 1 },
+  rain:  { fog: 0.3, rain: 0.75, snow: 0, dust: 0, wind: 6 },
+  snow:  { fog: 0.35, rain: 0, snow: 0.7, dust: 0, wind: 3 },
+  dust:  { fog: 0.55, rain: 0, snow: 0, dust: 0.85, wind: 18 },
+  wind:  { fog: 0, rain: 0, snow: 0, dust: 0.15, wind: 22 },
+};
+const WX_N = { rain: 4000, snow: 3000, dust: 3500 };
+function wxField(n) { const a = new Float32Array(n * 3); for (let i = 0; i < a.length; i++) a[i] = Math.random(); return a; }   // positions in the unit box
+const wxU = { rain: wxField(WX_N.rain), snow: wxField(WX_N.snow), dust: wxField(WX_N.dust) };
+const wxSeed = Float32Array.from({ length: WX_N.dust }, () => Math.random() * 100);
+const dotTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 32; const g = c.getContext('2d');
+  const r = g.createRadialGradient(16, 16, 0, 16, 16, 16); r.addColorStop(0, 'rgba(255,255,255,1)'); r.addColorStop(0.5, 'rgba(255,255,255,.6)'); r.addColorStop(1, 'rgba(255,255,255,0)');
+  g.fillStyle = r; g.fillRect(0, 0, 32, 32); return new THREE.CanvasTexture(c); })();
+const rainGeo = new THREE.BufferGeometry(); rainGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(WX_N.rain * 6), 3));
+const rainMesh = new THREE.LineSegments(rainGeo, new THREE.LineBasicMaterial({ color: 0xb8c8dc, transparent: true, opacity: 0.55, depthWrite: false }));
+const ptsOf = (n, color, opacity) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 3), 3));
+  return new THREE.Points(g, new THREE.PointsMaterial({ color, map: dotTex, size: 4, sizeAttenuation: false, transparent: true, opacity, depthWrite: false })); };
+const snowMesh = ptsOf(WX_N.snow, 0xffffff, 1), dustMesh = ptsOf(WX_N.dust, 0xd9b27c, 0.7);
+// dust storm billows: big soft clouds rolling through on the wind
+const billows = Array.from({ length: 26 }, () => { const m = new THREE.Sprite(new THREE.SpriteMaterial({ map: softTex, color: 0xb88a55, transparent: true, opacity: 0, depthWrite: false, rotation: Math.random() * 6.28 }));
+  m.userData.u = [Math.random(), Math.random() * 0.5, Math.random()]; m.userData.s = 0.6 + Math.random() * 0.8; scene.add(m); return m; });
+for (const m of [rainMesh, snowMesh, dustMesh]) { m.frustumCulled = false; m.visible = false; m.renderOrder = 5; scene.add(m); }
+// what settles on the ground: snow, dust, or a wet sheen from rain
+const coverMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.9, metalness: 0, transparent: true, opacity: 0, depthWrite: false });
+const cover = new THREE.Mesh(new THREE.PlaneGeometry(80, 80), coverMat); cover.rotation.x = -Math.PI / 2; cover.position.y = -0.003; cover.renderOrder = -1; scene.add(cover);
+// a windsock beside the person: it shows where the wind comes from and how hard (it stands out at about 7 m/s)
+const sock = new THREE.Group(), sockSwing = new THREE.Group(); scene.add(sock); sock.add(sockSwing);
+{ const u = 1 / 2.7, pole =   /* metres to scene units (M_PER_UNIT, defined further down) */ new THREE.Mesh(new THREE.CylinderGeometry(0.03 * u, 0.04 * u, 4 * u, 8).translate(0, 2 * u, 0), new THREE.MeshStandardMaterial({ color: 0xb9c0c8, metalness: 0.6, roughness: 0.4 }));
+  pole.castShadow = true; sock.add(pole); sockSwing.position.y = 4 * u;
+  const cloth = (c) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.8, side: THREE.DoubleSide });
+  for (let i = 0; i < 4; i++) { const r0 = (0.32 - i * 0.05) * u, r1 = (0.27 - i * 0.05) * u, l = 0.55 * u;
+    const ring = new THREE.Mesh(new THREE.CylinderGeometry(r1, r0, l, 14, 1, true).rotateX(-Math.PI / 2).translate(0, 0, (i + 0.5) * l), cloth(i % 2 ? 0xf2f2ee : 0xf07a2c));
+    ring.castShadow = true; sockSwing.add(ring); } }
+const fogCol = new THREE.Color(), WX_FOG = { fog: new THREE.Color(0x8d99a6), rain: new THREE.Color(0x5d6a78), snow: new THREE.Color(0xc4ccd6), dust: new THREE.Color(0xa77d4e) };
+scene.fog = new THREE.Fog(0x8d99a6, 1e4, 2e4);
+const SUN0 = { sun: 2.0, rim: 0.7, col: new THREE.Color(0xfff3e0) }, dustSun = new THREE.Color(0xffb36b);
+let wxT = 0;
+function setWeather(cfg) {
+  for (const k of ['fog', 'rain', 'snow', 'dust', 'wind', 'from']) if (cfg[k] != null) WX[k] = cfg[k];
+  showWeather?.();
+}
+function updateWeather(dt) {
+  wxT += dt;
+  // compass "from": 0 is from the north, which is straight ahead of the walker (+Z); the wind blows the other way
+  const w = WX.wind / M_PER_UNIT; WX.wx = -Math.sin(WX.from * Math.PI / 180) * w; WX.wz = -Math.cos(WX.from * Math.PI / 180) * w;
+  // the particle box follows the view: wide enough to fill it at any zoom
+  const hw = (cam.right - cam.left) / 2 / cam.zoom, hh = (cam.top - cam.bottom) / 2 / cam.zoom;
+  const B = Math.max(hw, hh) * 1.5 + 2, H = Math.max(hh * 2.4, 6) + 2, cx = controls.target.x, cz = controls.target.z;
+  const pxPerUnit = innerHeight / (2 * hh);
+  const air = V(WX.wx, 0, WX.wz - S.groundV);                     // air relative to the scene (the floor scrolls under the walker)
+  const gust = WX.gust = 1 + 0.35 * Math.sin(wxT * 0.9) * Math.sin(wxT * 2.3 + 1) * Math.min(1, WX.wind / 6);   // gusts
+  const adv = (U, n, vx, vy, vz, jit) => { for (let i = 0; i < n; i++) { const j = i * 3;
+      U[j] += (vx + (jit ? jit(i, 0) : 0)) * dt / (2 * B); U[j + 1] += vy * dt / H; U[j + 2] += (vz + (jit ? jit(i, 2) : 0)) * dt / (2 * B);
+      U[j] -= Math.floor(U[j]); U[j + 1] -= Math.floor(U[j + 1]); U[j + 2] -= Math.floor(U[j + 2]); } };
+  const place = (mesh, U, n) => { const P = mesh.geometry.attributes.position.array; for (let i = 0; i < n; i++) { const j = i * 3;
+      P[j] = cx + (U[j] - 0.5) * 2 * B; P[j + 1] = U[j + 1] * H; P[j + 2] = cz + (U[j + 2] - 0.5) * 2 * B; } mesh.geometry.attributes.position.needsUpdate = true; };
+  // rain: streaks along the drop's velocity (9 m/s down, plus the wind)
+  const nR = Math.round(WX_N.rain * WX.rain); rainMesh.visible = nR > 0; rainMesh.geometry.setDrawRange(0, nR * 2);
+  if (nR) { const vy = -9 / M_PER_UNIT, vx = air.x * gust, vz = air.z * gust; adv(wxU.rain, nR, vx, vy, vz);
+    const P = rainGeo.attributes.position.array, U = wxU.rain, L = 0.07;
+    for (let i = 0; i < nR; i++) { const j = i * 3, q = i * 6, x = cx + (U[j] - 0.5) * 2 * B, y = U[j + 1] * H, z = cz + (U[j + 2] - 0.5) * 2 * B;
+      P[q] = x; P[q + 1] = y; P[q + 2] = z; P[q + 3] = x - vx * L; P[q + 4] = y - vy * L; P[q + 5] = z - vz * L; }
+    rainGeo.attributes.position.needsUpdate = true; rainMesh.material.opacity = 0.35 + 0.3 * WX.rain; }
+  // snow: slow flakes that flutter and drift with the wind
+  const nS = Math.round(WX_N.snow * WX.snow); snowMesh.visible = nS > 0; snowMesh.geometry.setDrawRange(0, nS);
+  if (nS) { adv(wxU.snow, nS, air.x * gust, -1.1 / M_PER_UNIT, air.z * gust, (i, c) => 0.25 * Math.sin(wxT * (1.3 + (i % 7) * 0.13) + i * (c ? 1.7 : 2.9)));
+    place(snowMesh, wxU.snow, nS); snowMesh.material.size = Math.max(3, 0.09 * pxPerUnit); }
+  // dust: fine grit low to the ground, hurled along by the wind with turbulence
+  const nD = Math.round(WX_N.dust * WX.dust); dustMesh.visible = nD > 0; dustMesh.geometry.setDrawRange(0, nD);
+  if (nD) { const U = wxU.dust; adv(U, nD, air.x * gust * 1.1, 0, air.z * gust * 1.1, (i, c) => 1.2 * Math.sin(wxT * 3.1 + wxSeed[i] * (c ? 1 : 1.3)) * (0.3 + WX.wind / 30));
+    for (let i = 0; i < nD; i++) { const j = i * 3 + 1; U[j] = 0.45 * Math.pow((wxSeed[i] % 1), 1.8) + 0.04 * Math.sin(wxT * 2 + wxSeed[i]); if (U[j] < 0) U[j] += 1; }   // mostly near the ground
+    place(dustMesh, U, nD); dustMesh.material.size = Math.max(2.5, 0.06 * pxPerUnit); dustMesh.material.opacity = 0.35 + 0.45 * WX.dust; }
+  for (const m of billows) { const u = m.userData.u, on = WX.dust > 0.02;
+    u[0] += air.x * gust * dt / (2 * B); u[2] += air.z * gust * dt / (2 * B); u[0] -= Math.floor(u[0]); u[2] -= Math.floor(u[2]);
+    const edge = Math.min(u[0], 1 - u[0], u[2], 1 - u[2]) * 6;    // fade in and out at the edges of the box, so they don't pop
+    m.position.set(cx + (u[0] - 0.5) * 2 * B, (0.1 + u[1]) * H * 0.6, cz + (u[2] - 0.5) * 2 * B); m.scale.setScalar(m.userData.s * Math.max(4, hh * 1.4));
+    m.material.opacity = on ? 0.42 * WX.dust * Math.min(1, edge) : 0; m.visible = on; m.material.rotation += dt * 0.05; }
+  // the windsock stands by the person, points downwind and lifts as the wind rises
+  sock.position.copy(person.position).add(V(0.9, 0, 0.3)); sock.visible = person.visible;
+  const wsp = Math.hypot(WX.wx, WX.wz) * M_PER_UNIT * gust;
+  sock.rotation.y = Math.atan2(WX.wx, WX.wz) || 0;
+  sockSwing.rotation.x = (1 - Math.min(1, wsp / 7)) * 1.35 + 0.05 * Math.sin(wxT * 7) * Math.min(1, wsp / 4);
+  sockSwing.rotation.z = 0.06 * Math.sin(wxT * 5.3) * Math.min(1, wsp / 4);
+  // fog: linear haze from just in front of the walker; visibility shrinks with the amount (and the dust)
+  const haze = Math.max(WX.fog, 0.8 * WX.dust ** 1.5, WX.rain * 0.35, WX.snow * 0.45);
+  fogCol.copy(WX_FOG.fog);
+  const tot = WX.rain + WX.snow + WX.dust + 1e-6;
+  if (WX.rain + WX.snow + WX.dust > 0.01) { fogCol.lerp(WX_FOG.rain, WX.rain / tot * 0.8); fogCol.lerp(WX_FOG.snow, WX.snow / tot * 0.8); fogCol.lerp(WX_FOG.dust, WX.dust / tot * 0.9); }
+  const dist = cam.position.distanceTo(controls.target), vis = (3 + 60 * Math.pow(1 - haze, 2)) * Math.max(1, S.sc);
+  scene.fog.color.copy(fogCol); scene.fog.near = haze > 0.005 ? dist - 2.2 * Math.max(1, S.sc) : 1e4; scene.fog.far = scene.fog.near + vis;
+  renderer.setClearColor(fogCol, Math.min(0.95, haze * 1.25));     // the sky behind takes the fog colour too
+  // light: overcast dims the sun; a dust storm turns it orange
+  const oc = Math.min(1, Math.max(WX.rain * 0.7, WX.snow * 0.5, 0.8 * WX.dust ** 1.5, WX.fog * 0.45));
+  sun.intensity = SUN0.sun * (1 - 0.6 * oc); rim.intensity = SUN0.rim * (1 - 0.4 * oc);
+  sun.color.copy(SUN0.col).lerp(dustSun, WX.dust * 0.7); shadowPlane.material.opacity = 0.34 * (1 - 0.7 * oc);
+  // ground: snow and dust settle over half a minute and clear when it stops; rain wets the floor
+  const want = Math.max(WX.snow, WX.dust * 0.6);
+  WX.cover = damp(WX.cover, want, want > WX.cover ? 0.08 : 0.15, dt); WX.wet = damp(WX.wet, WX.rain, WX.rain > WX.wet ? 0.3 : 0.05, dt);
+  const sn = WX.snow / (WX.snow + WX.dust + 1e-6);
+  coverMat.color.setRGB(1, 1, 1).lerp(new THREE.Color(0xa98458), 1 - sn); if (WX.wet > WX.cover) coverMat.color.setHex(0x1a2028);
+  coverMat.roughness = WX.wet > WX.cover ? 0.15 : 0.9; coverMat.metalness = WX.wet > WX.cover ? 0.3 : 0;
+  coverMat.opacity = WX.wet > WX.cover ? 0.35 * WX.wet : 0.7 * WX.cover; cover.visible = coverMat.opacity > 0.01;
 }
 const rnd = (a = 1) => (Math.random() - 0.5) * 2 * a;
 const ePos = V();
@@ -2107,6 +2245,11 @@ function physics(dt, sc, wt, heightUnits) {
   S.geomAvg = LEGS.reduce((a, L) => a + (L.geom || 1), 0) / Math.max(1, LEGS.length);
   PH.r = r * S.geomAvg;
   PH.mpu = mpu; PH.cxo = cxo; PH.czo = czo;
+  // wind: drag on the walker's side, ½·ρ·Cd·A·v², at mid-height. A is about a third of height² (legs, body, guns);
+  // it scales with size², the weight it must topple with size³, so light, tall walkers feel the wind most.
+  const Hm = heightM(), wv = Math.hypot(WX.wx, WX.wz) * M_PER_UNIT * WX.gust, wF = 0.5 * 1.2 * 1.2 * 0.33 * Hm * Hm * wv * wv;
+  const wfx = wv > 0.1 ? wF * WX.wx / Math.hypot(WX.wx, WX.wz) : 0, wfz = wv > 0.1 ? wF * WX.wz / Math.hypot(WX.wx, WX.wz) : 0, wh = 0.55 * Hm;
+  PH.windN = wF;
   const hipFloor = Math.max(...LEGS.map(L => Math.abs(L.up - L.lo) + 0.12 - L.hip.y)) * mpu;   // body height at which the shortest-folding leg is fully folded
   const vLeg = S.legSpeed * Math.sqrt(sc);                              // m/s; big legs are only a little faster (Froude)
   const spanX = Math.max(0.5, ...LEGS.map(L => Math.abs(L.rest.x))) * mpu, spanZ = Math.max(0.5, ...LEGS.map(L => Math.abs(L.rest.z))) * mpu;
@@ -2153,6 +2296,7 @@ function physics(dt, sc, wt, heightUnits) {
       Tr += clamp(-K * hw_ * hw_ * 4 * PH.roll - 2 * C * hw_ * hw_ * 4 * PH.wr, -F * hw_, F * hw_);
       Tp += clamp(-K * hl * hl * 4 * PH.pitch - 2 * C * hl * hl * 4 * PH.wp, -F * hl, F * hl);
     }
+    if (wfx || wfz) { Tr -= wfx * wh; Tp += wfz * wh; PH.vsx += 0.5 * wfx / m * h; PH.vsz += 0.5 * wfz / m * h; }   // the wind, like a steady recoil
     for (const kk of PH.kicks) if (kk.t > 0) {                              // gun recoil: force at the muzzle, couple about the feet
       Tr -= kk.fx * kk.h; Tp += kk.fz * kk.h;
       PH.vsx += 0.5 * kk.fx / m * h; PH.vsz += 0.5 * kk.fz / m * h;
@@ -2833,7 +2977,7 @@ function frameCamera() {
   const w = innerWidth, h = innerHeight;
   // centre the rig between the controls at the top and the deck at the bottom
   // on a phone an open drawer is a bottom sheet, so the rig is framed in the space above it instead of above the deck
-  const sheet = w <= 640 && [tuneEl, drawer, libEl].find(d => d.classList.contains('open'));
+  const sheet = w <= 640 && [tuneEl, drawer, libEl, document.getElementById('wx')].find(d => d.classList.contains('open'));
   const topUI = Math.max(viewsEl.getBoundingClientRect().bottom, w <= 640 ? document.getElementById('rigLabel').getBoundingClientRect().bottom + 40 : 0) + 6;   // phones stack the rig line and the move chips under the views
   const deckH = sheet ? h - sheet.getBoundingClientRect().top + 8 : deck.classList.contains('dim') && w <= 640 ? 0 : deck.getBoundingClientRect().height + 18;
   const lift = Math.max(0, deckH - topUI);
@@ -3038,7 +3182,7 @@ pauseBtn.addEventListener('click', togglePause);
 
 const drawer = document.getElementById('drawer'), advBtn = document.getElementById('adv');
 function openDrawer(open = !drawer.classList.contains('open')) {
-  if (open && S.tuning) setTuning(false); if (open) openLib(false); drawer.classList.toggle('open', open); advBtn.setAttribute('aria-expanded', open);
+  if (open && S.tuning) setTuning(false); if (open) { openLib(false); wxEl?.classList.remove('open'); } drawer.classList.toggle('open', open); advBtn.setAttribute('aria-expanded', open);
   if (open && seenNew) revealNew('adv'); }
 advBtn.addEventListener('click', () => openDrawer());
 document.getElementById('close').addEventListener('click', () => openDrawer(false));
@@ -3580,6 +3724,7 @@ document.getElementById('showArt').addEventListener('change', e => { if (S.conve
 function setTuning(on) {
   S.tuning = on;
   tuneBtn.setAttribute('aria-pressed', on); tuneEl.classList.toggle('open', on);
+  if (on && wxEl) { wxEl.classList.remove('open'); wxBtn.setAttribute('aria-expanded', false); }
   if (!on && typeof setTuneMini === 'function') setTuneMini(false);
   document.getElementById('hint').style.visibility = on ? 'hidden' : '';
   deck.classList.toggle('dim', on);
@@ -3791,10 +3936,46 @@ libFile.addEventListener('change', async () => {
   } catch (err) { document.getElementById('libCurrent').innerHTML = `<b>Could not import</b><br>${err.message}. Pick a file saved with Export library.`; }
 });
 function openLib(open = !libEl.classList.contains('open')) {
-  if (open) { if (S.tuning) setTuning(false); drawer.classList.remove('open'); advBtn.setAttribute('aria-expanded', false); renderLib(); }
+  if (open) { if (S.tuning) setTuning(false); drawer.classList.remove('open'); advBtn.setAttribute('aria-expanded', false); wxEl?.classList.remove('open'); renderLib(); }
   libEl.classList.toggle('open', open); libBtn.setAttribute('aria-expanded', open);
 }
 libBtn.addEventListener('click', () => openLib());
+var wxEl = document.getElementById('wx'), wxBtn = document.getElementById('wxBtn');
+// the top bar: five labelled tools and the centred view switcher don't fit side by side on a laptop-width screen. Slide
+// the switcher left of the tools if there is room beside the brand panel, otherwise drop the tool labels to icons.
+function layoutTop() {
+  const tools = document.querySelector('.tools'), views = document.querySelector('.views'), brand = document.querySelector('.brand');
+  tools.classList.remove('compact'); views.style.left = views.style.transform = '';
+  if (innerWidth <= 640) return;
+  const fits = () => views.getBoundingClientRect().right + 10 <= tools.getBoundingClientRect().left;
+  if (fits()) return;
+  const room = l => l >= (brand ? brand.getBoundingClientRect().right + 10 : 10);
+  const tryLeft = () => { const l = tools.getBoundingClientRect().left - 10 - views.offsetWidth; if (room(l)) { views.style.left = l + 'px'; views.style.transform = 'none'; return true; } return false; };
+  if (tryLeft()) return;
+  tools.classList.add('compact'); if (fits()) return; tryLeft();
+}
+addEventListener('resize', layoutTop); layoutTop(); document.fonts?.ready.then(layoutTop);
+function openWx(open = !wxEl.classList.contains('open')) {
+  if (open) { if (S.tuning) setTuning(false); openLib(false); openDrawer(false); }
+  wxEl.classList.toggle('open', open); wxBtn.setAttribute('aria-expanded', open);
+  if (open && seenNew) revealNew('wxBtn');
+}
+wxBtn.addEventListener('click', () => openWx());
+document.getElementById('wxClose').addEventListener('click', () => openWx(false));
+const COMPASS = ['north', 'north-north-east', 'north-east', 'east-north-east', 'east', 'east-south-east', 'south-east', 'south-south-east', 'south', 'south-south-west', 'south-west', 'west-south-west', 'west', 'west-north-west', 'north-west', 'north-north-west'];
+const pct = v => v < 0.005 ? 'off' : Math.round(v * 100) + '%';
+function showWeather() {
+  const set = (id, v, txt) => { document.getElementById(id).value = v; document.getElementById(id + 'Out').textContent = txt; };
+  set('wxFog', WX.fog, pct(WX.fog)); set('wxRain', WX.rain, pct(WX.rain)); set('wxSnow', WX.snow, pct(WX.snow)); set('wxDust', WX.dust, pct(WX.dust));
+  set('wxWind', WX.wind, WX.wind < 0.5 ? 'calm' : `${WX.wind} m/s · ${Math.round(WX.wind * 3.6)} km/h`);
+  set('wxFrom', WX.from, COMPASS[Math.round(WX.from / 22.5) % 16]);
+  const match = Object.entries(WX_PRESETS).find(([, p]) => ['fog', 'rain', 'snow', 'dust', 'wind'].every(k => Math.abs(p[k] - WX[k]) < 1e-3));
+  document.querySelectorAll('#wxPre button').forEach(b => b.setAttribute('aria-pressed', match?.[0] === b.dataset.wx));
+}
+document.querySelectorAll('#wxPre button').forEach(b => b.addEventListener('click', () => setWeather(WX_PRESETS[b.dataset.wx])));
+for (const [id, k] of [['wxFog', 'fog'], ['wxRain', 'rain'], ['wxSnow', 'snow'], ['wxDust', 'dust'], ['wxWind', 'wind'], ['wxFrom', 'from']])
+  document.getElementById(id).addEventListener('input', e => setWeather({ [k]: +e.target.value }));
+showWeather();
 document.getElementById('libClose').addEventListener('click', () => openLib(false));
 
 /* ---------- upper body and loadout ---------- */
@@ -4027,6 +4208,7 @@ if (hash.get('zf')) Z_FOLLOW = +hash.get('zf');
 if (hash.get('recoil')) { S.recoil = +hash.get('recoil'); document.getElementById('recoil').value = S.recoil; }
 if (hash.get('height')) setHeight(+hash.get('height'));
 if (hash.get('example') === 'twin') { twinCannonBiped(); S.sc = sizeFor(S.weight); }
+if (hash.get('weather')) { const c = {}; for (const part of hash.get('weather').split(',')) { const [k, v] = part.split(':'); if (WX_PRESETS[k] && v == null) Object.assign(c, WX_PRESETS[k]); else c[k] = +v; } setWeather(c); }
 if (hash.get('aim')) { S.aim = hash.get('aim'); document.querySelectorAll('#aim button').forEach(x => x.setAttribute('aria-pressed', x.dataset.aim === S.aim)); }
 if (hash.get('yaw')) { S.aim = 'cursor'; S.cursorYaw = +hash.get('yaw'); }
 settleStand();                                                          // stand up before the first frame
@@ -4046,6 +4228,7 @@ function tick(now) {
   if (S.tuning) placeMarkers();
   showRefs();
   frameCamera();
+  updateWeather(S.paused ? 0 : rdt * S.speed);
   updateUI();
   renderer.render(scene, cam);
 }
