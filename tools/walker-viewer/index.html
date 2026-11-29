@@ -184,6 +184,15 @@
   .wxpre{display:flex;flex-wrap:wrap;gap:6px}
   .wxpre button{flex:1 1 30%;height:34px;border:1px solid var(--line);border-radius:8px;background:rgba(255,255,255,.03);color:var(--text);font:500 13px "Barlow",sans-serif;cursor:pointer}
   .wxpre button[aria-pressed="true"]{background:rgba(143,211,200,.16);border-color:rgba(143,211,200,.5);color:#fff}
+  .wfxcols{display:flex;gap:8px}
+  .wfxcols label{flex:1;display:flex;align-items:center;gap:8px;height:38px;padding:0 10px;border:1px solid var(--line);border-radius:8px;color:var(--text);font-size:13px;cursor:pointer}
+  .wfxcols input{width:26px;height:26px;padding:0;border:0;border-radius:6px;background:none;cursor:pointer}
+  .wfxcols input::-webkit-color-swatch-wrapper{padding:0}.wfxcols input::-webkit-color-swatch{border:1px solid rgba(255,255,255,.25);border-radius:6px}
+  .wfxcols input::-moz-color-swatch{border:1px solid rgba(255,255,255,.25);border-radius:6px}
+  .swatches{display:flex;gap:6px;flex-wrap:wrap}
+  .swatches button{width:32px;height:30px;border-radius:8px;border:1px solid var(--line);cursor:pointer;padding:0}
+  .swatches button[aria-pressed="true"]{outline:2px solid var(--text);outline-offset:1px}
+  #wfx .row3 .reset{font-size:12.5px;padding:0 4px}
   .drawer header{display:flex;justify-content:space-between;align-items:center;padding:10px 16px 6px}
   .drawer header b{font:600 16px "Barlow Semi Condensed",sans-serif}
   .done{height:30px;padding:0 12px;border:0;border-radius:8px;cursor:pointer;background:rgba(143,211,200,.16);color:var(--body);font-weight:600;font-size:13.5px}
@@ -265,9 +274,10 @@
   }
   @media (max-width:640px){
     .brand{top:calc(10px + env(safe-area-inset-top));left:12px;right:12px}
-    .brand b{height:40px;display:flex;align-items:center;font-size:17px}
-    .tools{top:calc(10px + env(safe-area-inset-top));right:12px;gap:6px}
-    .tool{height:40px;width:40px;padding:0;justify-content:center}
+    .brand b{height:40px;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;font-size:17px}
+    .brand .build{margin:3px 0 0;font-size:10.5px}
+    .tools{top:calc(10px + env(safe-area-inset-top));right:10px;gap:4px}
+    .tool{height:40px;width:36px;padding:0;justify-content:center}
     .tools .tool span{display:none}
     .views{top:calc(58px + env(safe-area-inset-top));left:12px;right:12px;transform:none}
     .views button{flex:1;width:auto;height:40px}
@@ -323,7 +333,7 @@
 </div>
 
 <div class="brand">
-  <b>Walker viewer <span class="build" title="Build stamp: if this is older than the one you were told about, your browser has an old copy">build 28 Nov · weather</span></b>
+  <b>Walker viewer <span class="build" title="Build stamp: if this is older than the one you were told about, your browser has an old copy">build 29 Nov · weapon FX</span></b>
   <div class="rig">
     <div class="legs" role="group" aria-label="Legs">
       <button data-legs="2" aria-pressed="false" title="Two legs, reverse knees">2</button>
@@ -368,6 +378,9 @@
   </button>
   <button class="tool" id="wxBtn" aria-expanded="false" title="Weather: fog, rain, snow, dust storm and wind">
     <svg viewBox="0 0 24 24"><path d="M7 16a4 4 0 1 1 .8-7.9A5 5 0 0 1 17.5 9 3.5 3.5 0 0 1 17 16z"/><path d="M8 19.5l-1 2M12 19.5l-1 2M16 19.5l-1 2"/></svg><span>Weather</span><span class="newdot" data-new-dot="wxBtn" hidden></span>
+  </button>
+  <button class="tool" id="wfxBtn" aria-expanded="false" title="Weapon FX: damage levels, colours and a target range (W)">
+    <svg viewBox="0 0 24 24"><path d="M12 2.5l1.6 4.6 4.7-1.4-2.6 4.1 3.8 3-4.8.5.4 4.9-3.1-3.7-3.1 3.7.4-4.9-4.8-.5 3.8-3-2.6-4.1 4.7 1.4z"/></svg><span>Weapon FX</span><span class="newdot" data-new-dot="wfxBtn" hidden></span>
   </button>
   <button class="tool" id="adv" aria-expanded="false" title="Speed, turret aim, overlays">
     <svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg><span>Advanced</span><span class="newdot" data-new-dot="adv" hidden></span>
@@ -489,10 +502,10 @@
       <button class="primary" id="makeParts">Make parts</button>
     </div>
   </details>
-  <details class="step" data-step="weapons" data-new="weapons-page-2026-11-28" data-new-btn="tuneBtn" data-new-step="weapons">
+  <details class="step" data-step="weapons" data-new="weapons-page-2026-11-29" data-new-btn="tuneBtn" data-new-step="weapons">
     <summary><span><span class="num">3</span>Weapons <span class="newtag" hidden>New</span></span></summary>
     <div class="body-in">
-      <p class="note" style="margin:0">Choose what each hard point on the body carries. Cannons, lasers and machine guns go on the sides and top. Missiles, grenades and the antenna go anywhere. Arms go on the sides, the cockpit on the front.</p>
+      <p class="note" style="margin:0">Choose what each hard point on the body carries. Cannons, lasers, machine guns, chain lightning and flamethrowers go on the sides and top. Missiles, grenades and the antenna go anywhere. Arms go on the sides, the cockpit on the front.</p>
       <div id="hpList"></div>
       <p class="note" style="margin:0">The dots on the walker are the hard points. Drag one in the X, Y or Z view to move it.</p>
     </div>
@@ -550,6 +563,24 @@
     <label class="field"><div class="top">Dust <output id="wxDustOut">off</output></div><input type="range" id="wxDust" min="0" max="1" step="0.01" value="0"></label>
     <label class="field"><div class="top">Wind speed <output id="wxWindOut">calm</output></div><input type="range" id="wxWind" min="0" max="40" step="0.5" value="0"></label>
     <label class="field"><div class="top">Wind from <output id="wxFromOut">west</output></div><input type="range" id="wxFrom" min="0" max="345" step="15" value="270"></label>
+  </div>
+</aside>
+<aside class="drawer" id="wfx" aria-label="Weapon FX">
+  <header><b>Weapon FX</b><button class="x" id="wfxClose" aria-label="Close">✕</button></header>
+  <div class="body-in">
+    <div class="field" data-new="weapon-fx-2026-11-29" data-new-btn="wfxBtn"><div class="top"><span>Weapon <span class="newtag" hidden>New</span></span></div>
+      <div class="wxpre" id="wfxPick"></div></div>
+    <div class="row2"><button class="primary" id="wfxFire" style="flex:1.2">Fire</button><button class="reset" id="wfxTour" style="flex:1">Fire levels 1 to 5</button></div>
+    <p class="note" id="wfxFit" style="margin:-4px 0 0"></p>
+    <div class="field"><div class="top"><span>Damage level</span><output id="wfxLvOut">3 of 5</output></div>
+      <div class="seg" id="wfxLv"><button data-lv="1">1</button><button data-lv="2">2</button><button data-lv="3">3</button><button data-lv="4">4</button><button data-lv="5">5</button></div>
+      <p class="note" id="wfxLvNote" style="margin:0"></p></div>
+    <div class="field"><div class="top"><span>Colour</span></div>
+      <div class="wfxcols"><label><input type="color" id="wfxC1"><span id="wfxC1L">Core</span></label><label><input type="color" id="wfxC2"><span id="wfxC2L">Glow</span></label></div>
+      <div class="swatches" id="wfxSw" aria-label="Colour sets"></div></div>
+    <label class="tog">Keep firing <input type="checkbox" id="wfxRepeat"></label>
+    <label class="tog">Targets on the range <input type="checkbox" id="wfxRange"></label>
+    <div class="row3"><button class="reset" id="wfxReset" title="This weapon back to level 3 and its own colours">Reset weapon</button><button class="reset" id="wfxClear" title="Remove scorch marks and fires; mend the targets">Clear range</button><button class="reset" id="wfxLink" title="Copy a link that opens these weapon settings">Copy link</button></div>
   </div>
 </aside>
 <aside class="drawer" id="drawer" aria-label="Advanced settings">
@@ -985,6 +1016,7 @@ const beamGlow = new THREE.Mesh(barrelGeo(0.09, 30, 16), additive(0xff3a2a, 0.35
 const chargeOrb = new THREE.Mesh(new THREE.SphereGeometry(1, 16, 12), additive(0xff7a5a, 0.9));
 laserMuzzle.add(beamCore, beamGlow, chargeOrb);
 beamCore.visible = beamGlow.visible = chargeOrb.visible = false;
+const turretBeam = { core: beamCore, glow: beamGlow, orb: chargeOrb };
 
 /* hull machine gun, three spinning barrels */
 const mgMount = holder(body, 0.44, -0.07, 1.14);
@@ -1126,8 +1158,8 @@ const MOUNT_HOME = Object.fromEntries(Object.entries(MOUNTS).map(([k, m]) => [k,
 const FIT_LABEL = { cannon: 'Main cannon', guns: 'Turret guns', laser: 'Laser', racks: 'Missile racks', pod: 'Grenade pod', mg: 'Hull machine gun', stack: 'Exhaust stack', jets: 'Jump jets' };
 const FIT_HOME = { cannon: true, guns: true, laser: true, racks: true, pod: true, mg: true, stack: true, jets: true };
 let FIT = { ...FIT_HOME };
-const WEAPON_NEEDS = { turret: ['guns'], reload: ['guns', 'cannon'], cannon: ['cannon'], mg: ['mg'], laser: ['laser'], grenade: ['pod'], salvo: ['racks'] };
-const HP_NEEDS = { cannon: ['cannon'], salvo: ['missiles'], mg: ['gun', 'arm'], laser: ['laser'], grenade: ['grenades'] };       // hard-point modules that fire with each key
+const WEAPON_NEEDS = { turret: ['guns'], reload: ['guns', 'cannon'], cannon: ['cannon'], mg: ['mg'], laser: ['laser'], grenade: ['pod'], salvo: ['racks'], arc: [], flame: [] };
+const HP_NEEDS = { cannon: ['cannon'], salvo: ['missiles'], mg: ['gun', 'arm'], laser: ['laser'], grenade: ['grenades'], arc: ['tesla'], flame: ['flamer'] };       // hard-point modules that fire with each key
 const fittedFor = id => !WEAPON_NEEDS[id] || WEAPON_NEEDS[id].some(k => FIT[k]) || !!(HP_NEEDS[id] && typeof hpCarries === 'function' && hpCarries(...HP_NEEDS[id]));
 function applyFit() {
   guns.forEach(g => g.slide.visible = FIT.guns);
@@ -1297,25 +1329,53 @@ function partList() {
   return rows;
 }
 
+/* ---------- weapon FX settings (owner, 2026-11-29: "another tab for tuning weapon systems … 5 levels of damage
+   visualization and the ability to tune color", plus chain lightning and a flamethrower). Keyed by the fire action.
+   Level 3 is the standard look; each level scales size, brightness and particle counts (LV_K) and unlocks extras
+   (sparks, debris, scorch, clusters, ground fire). Two colours per weapon: c1 the hot core, c2 the glow or fire. */
+const WFX_DEF = {
+  laser:   { name: 'Laser',            c1: '#ffd9cf', c2: '#ff3b2a', l1: 'Core',   l2: 'Glow',
+             lv: ['A thin cutting beam that throws sparks', 'A hotter beam: smoke and a scorch line', 'The standard beam: a bright melt spot', 'A heavy beam: the ground glows molten where it lands', 'Overload: a blinding beam that ends in a blast'] },
+  cannon:  { name: 'Cannon',           c1: '#fff0c2', c2: '#ff8a2a', l1: 'Tracer', l2: 'Fireball',
+             lv: ['A light shell: a small burst', 'A bigger burst with sparks', 'The standard shell: debris and a smoke column', 'A heavy shell: a shock wave and a knock-back', 'A siege shell: a huge blast that leaves fire'] },
+  salvo:   { name: 'Missiles',         c1: '#ffe2a0', c2: '#ff6a1f', l1: 'Exhaust', l2: 'Blast',
+             lv: ['Light warheads, thin trails', 'Bigger bursts, sparks', 'The standard warheads: debris and smoke', 'Cluster warheads: each splits into three bursts', 'Heavy clusters: five bursts each, and fire'] },
+  grenade: { name: 'Grenades',         c1: '#ffe0a0', c2: '#ff5a14', l1: 'Flash',  l2: 'Fireball',
+             lv: ['A small charge', 'A bigger charge with sparks', 'The standard charge: debris and smoke', 'Fragmentation: a shower of shrapnel', 'Incendiary: a big blast that leaves fire'] },
+  arc:     { name: 'Chain lightning',  c1: '#f2f6ff', c2: '#5a8cff', l1: 'Core',   l2: 'Glow',
+             lv: ['One jump', 'Two jumps', 'Three jumps, with forks', 'Four jumps; each target arcs to the ground', 'Five jumps; every target bursts'] },
+  flame:   { name: 'Flamethrower',     c1: '#fff0a0', c2: '#ff4a10', l1: 'Core',   l2: 'Flame',
+             lv: ['A short flame', 'A longer, hotter flame', 'The standard flame: it sets the ground alight', 'A long, wide flame with thick smoke', 'An inferno: the longest reach, and fire everywhere it lands'] },
+};
+const WFX_ORDER = ['laser', 'cannon', 'salvo', 'grenade', 'arc', 'flame'];
+const WFX_KEY = 'mm-model-forge.walker-wfx';
+const WFX = Object.fromEntries(WFX_ORDER.map(k => [k, { level: 3, c1: WFX_DEF[k].c1, c2: WFX_DEF[k].c2 }]));
+try { const s = JSON.parse(localStorage.getItem(WFX_KEY) || '{}'); for (const k in s) if (WFX[k]) Object.assign(WFX[k], s[k]); } catch {}
+const LV_K = [0, 0.55, 0.78, 1, 1.32, 1.75];
+const wLv = w => clamp(Math.round(WFX[w]?.level || 3), 1, 5), wK = w => LV_K[wLv(w)];
+const wCol = (w, i) => WFX[w][i ? 'c2' : 'c1'];
+const hexN = s => parseInt(String(s).replace('#', ''), 16);
+
 /* ---------- effects ---------- */
 const flashes = [];
 const flashMat = additive(0xffd08f, 0.95);
-function makeFlash(parent, size, power) {
+const cannonFlashMat = additive(0xfff0c2, 0.95);                  // cannon flashes take the cannon's tracer colour
+function makeFlash(parent, size, power, mat = flashMat) {
   const g = holder(parent);
-  const cone = new THREE.Mesh(new THREE.ConeGeometry(size * 0.45, size * 1.7, 10, 1, true), flashMat);
+  const cone = new THREE.Mesh(new THREE.ConeGeometry(size * 0.45, size * 1.7, 10, 1, true), mat);
   cone.rotation.x = -Math.PI / 2; cone.position.z = size * 0.85; g.add(cone);
-  g.add(new THREE.Mesh(new THREE.SphereGeometry(size * 0.36, 12, 8), flashMat));
+  g.add(new THREE.Mesh(new THREE.SphereGeometry(size * 0.36, 12, 8), mat));
   g.visible = false;
   const light = new THREE.PointLight(0xffa860, 0, 6, 2); parent.add(light);
   const f = { g, light, t: 0, dur: 0.06, power };
   flashes.push(f); return f;
 }
-const fire = (f, dur = 0.06) => { f.t = f.dur = dur; };
+const fire = (f, dur = 0.06, k = 1) => { f.t = f.dur = dur; f.k = k; };
 guns.forEach(g => g.flash = makeFlash(g.muzzle, 0.16, 6));
-const cannonFlash = makeFlash(cannonMuzzle, 0.42, 30);
+const cannonFlash = makeFlash(cannonMuzzle, 0.42, 30, cannonFlashMat);
 const mgFlash = makeFlash(mgMuzzle, 0.12, 4);
 const podFlash = makeFlash(podMuzzle, 0.18, 8);
-twins.forEach(t => t.flash = makeFlash(t.muzzle, 0.32, 22));
+twins.forEach(t => t.flash = makeFlash(t.muzzle, 0.32, 22, cannonFlashMat));
 
 /* ---------- hard points (owner, 2026-11-27/28): the body carries everything above the lower chassis. Ten hard points:
    upper and lower on each side, two on top, two on the back and two on the front. What each takes depends on where it
@@ -1335,10 +1395,10 @@ const HP_SLOTS = [
   { id: 'frontL', label: 'Front left',  pos: [0.38, 0.0, 1.02],   side: 0, front: true, area: 'front' },
   { id: 'frontR', label: 'Front right', pos: [-0.38, 0.0, 1.02],  side: 0, front: true, area: 'front' },
 ];
-const HP_TYPES = { none: 'Empty', cannon: 'Cannon', laser: 'Laser', gun: 'Machine gun', missiles: 'Missiles', grenades: 'Grenades', antenna: 'Antenna', arm: 'Arm', cockpit: 'Cockpit' };
+const HP_TYPES = { none: 'Empty', cannon: 'Cannon', laser: 'Laser', gun: 'Machine gun', tesla: 'Chain lightning', flamer: 'Flamethrower', missiles: 'Missiles', grenades: 'Grenades', antenna: 'Antenna', arm: 'Arm', cockpit: 'Cockpit' };
 const HP_ALLOW = {                                                 // which modules each area takes (owner, 2026-11-28)
-  side:  ['cannon', 'laser', 'gun', 'missiles', 'grenades', 'antenna', 'arm'],
-  top:   ['cannon', 'laser', 'gun', 'missiles', 'grenades', 'antenna'],
+  side:  ['cannon', 'laser', 'gun', 'tesla', 'flamer', 'missiles', 'grenades', 'antenna', 'arm'],   // direct-fire weapons
+  top:   ['cannon', 'laser', 'gun', 'tesla', 'flamer', 'missiles', 'grenades', 'antenna'],          // only on sides and top
   back:  ['missiles', 'grenades', 'antenna'],
   front: ['cockpit', 'missiles', 'grenades', 'antenna'],
 };
@@ -1367,7 +1427,7 @@ function hpModule(type, side, back) {
       for (const z of [0.32, 0.72]) mk(barrelGeo(0.075, 0.06), M.joint, sl_).position.z = z;
       mk(barrelGeo(0.082, 0.16), M.joint, sl_).position.z = 1.06;
       const mz = holder(sl_, 0, 0, 1.22);
-      m.slides.push({ g: sl_, shotT: 9 }); m.muzzles.push(mz); m.flashes.push(makeFlash(mz, 0.32, 22));
+      m.slides.push({ g: sl_, shotT: 9 }); m.muzzles.push(mz); m.flashes.push(makeFlash(mz, 0.32, 22, cannonFlashMat));
     }
   } else if (type === 'missiles') {                                // two stacked pods, 2 × 5 tubes each, facing forward
     for (const y of [-0.115, 0.12]) {
@@ -1406,6 +1466,23 @@ function hpModule(type, side, back) {
     rbox(0.34, 0.2, 0.44, M.olive, tilt, 0, 0, -0.05, 0.04);
     for (const x of [-0.1, 0, 0.1]) { mk(barrelGeo(0.04, 0.28, 12), M.dark, tilt).position.set(x, 0.02, 0.1); m.muzzles.push(holder(tilt, x, 0.02, 0.32)); }
     m.muzzles.forEach(mz => m.flashes.push(makeFlash(mz, 0.14, 5)));
+  } else if (type === 'tesla') {                                   // chain lightning: a coil of rings on an insulated post, a ball emitter
+    rbox(0.26, 0.24, 0.42, M.hull, g, 0, 0, -0.1, 0.05);
+    mk(barrelGeo(0.05, 0.42, 14), M.dark, g).position.z = 0.08;
+    for (const z of [0.16, 0.25, 0.34, 0.43]) { const r = mk(new THREE.TorusGeometry(0.085, 0.018, 8, 20), M.joint, g); r.position.z = z; }
+    M.coil ||= new THREE.MeshStandardMaterial({ color: 0xb8c8ff, emissive: 0x5a8cff, emissiveIntensity: 1.4, roughness: 0.3 });
+    const ball = mk(new THREE.SphereGeometry(0.07, 16, 12), M.coil, g); ball.position.z = 0.55;
+    const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: softTex, color: 0x5a8cff, transparent: true, opacity: 0.5, blending: THREE.AdditiveBlending, depthWrite: false }));
+    glow.scale.setScalar(0.3); ball.add(glow);
+    const mz = holder(g, 0, 0, 0.6); m.muzzles.push(mz); m.glow = glow;
+  } else if (type === 'flamer') {                                  // flamethrower: a nozzle with a shroud, a fuel tank under it, a pilot flame
+    rbox(0.24, 0.22, 0.5, M.hull, g, 0, 0.02, -0.08, 0.05);
+    mk(new THREE.CylinderGeometry(0.09, 0.09, 0.5, 16).rotateX(Math.PI / 2), M.olive, g).position.set(0, -0.15, -0.05);
+    mk(barrelGeo(0.045, 0.5, 14), M.dark, g).position.z = 0.12;
+    mk(barrelGeo(0.075, 0.14, 16), M.joint, g).position.z = 0.56;
+    const mz = holder(g, 0, 0, 0.72); m.muzzles.push(mz);
+    const pilot = new THREE.Sprite(new THREE.SpriteMaterial({ map: softTex, color: 0x6aa8ff, transparent: true, opacity: 0.8, blending: THREE.AdditiveBlending, depthWrite: false }));
+    pilot.scale.setScalar(0.07); pilot.position.z = 0.02; mz.add(pilot); m.pilot = pilot;
   } else if (type === 'antenna') {                                 // the sensor ball: a dodecahedral shell on a mast; it weighs nothing
     mk(new THREE.CylinderGeometry(0.022, 0.032, 0.5, 10).translate(0, 0.25, 0), M.dark, g);
     const ball = mk(new THREE.DodecahedronGeometry(0.17), M.shell, g); ball.position.y = 0.62;
@@ -1426,8 +1503,17 @@ function setHardpoint(id, type) {
   h.type = HP_TYPES[type] ? type : 'none';
   if (h.type !== 'none') { h.mod = hpModule(h.type, h.slot.side, h.slot.back); h.node.add(h.mod.root); }
 }
-const hpOf = type => Object.values(HP).filter(h => h.type === type && h.mod);
-const hpCarries = (...types) => types.some(t => hpOf(t).length);
+// the test stand: when the Weapon FX tab fires a weapon this walker doesn't carry, a module of that kind sits on the
+// top of the body for the shot and comes off after. It is not a hard point (not saved, not in the Weapons page).
+const TEST = { slot: { id: 'test', label: 'Test stand', side: 0, area: 'top' }, node: holder(body, 0, 1.0, 0.3), type: 'none', mod: null, k: null, until: 0 };
+function setTest(type, k = null) {
+  if (TEST.mod) { TEST.mod.flashes.forEach(f => flashes.splice(flashes.indexOf(f), 1)); dropPart(TEST.mod.root); TEST.mod = null; }
+  TEST.type = type || 'none'; TEST.k = k;
+  if (type) { TEST.mod = hpModule(type, 0, false); TEST.node.add(TEST.mod.root); }
+}
+const hpAll = () => TEST.mod ? [...Object.values(HP), TEST] : Object.values(HP);
+const hpOf = type => hpAll().filter(h => h.type === type && h.mod);
+const hpCarries = (...types) => types.some(t => Object.values(HP).some(h => h.type === t && h.mod));   // the test stand doesn't count
 function hpConfig() { return Object.fromEntries(Object.entries(HP).map(([k, h]) => [k, h.type])); }
 function setHardpoints(cfg = {}) { for (const k in HP) setHardpoint(k, cfg[k] || 'none'); S.sensorBall = hpCarries('antenna'); showHardpoints?.(); }
 // the sensor ball is the Antenna hard-point module (owner, 2026-11-28: it goes on the back left). Older rigs saved a
@@ -1441,8 +1527,10 @@ function setSensorBall(on) {
 // every frame: aim pitch, recoil, missile pods elevating, gun spin, arms swinging with the walk
 function poseHardpoints(dt, rk) {
   const walk = S.p.stride > 0.05 ? 1 : 0, sw = Math.sin(2 * Math.PI * S.phase);
-  for (const h of Object.values(HP)) {
+  for (const h of hpAll()) {
     const m = h.mod; if (!m) continue;
+    if (m.pilot) m.pilot.scale.setScalar(0.06 + 0.025 * Math.random());          // the pilot flame flickers
+    if (m.glow) { m.glow.material.color.set(wCol('arc', 1)); m.glow.material.opacity = 0.35 + 0.25 * Math.random(); M.coil.emissive.set(wCol('arc', 1)); }
     if (m.type === 'missiles') m.pivot.rotation.x = -0.55 * rk;
     else if (m.type !== 'cockpit' && m.type !== 'arm') m.pivot.rotation.x = -S.pitch;
     for (const sl_ of m.slides) { sl_.shotT += dt; const x = sl_.shotT; sl_.g.position.z = -0.3 * (x < 0.04 ? x / 0.04 : Math.exp(-(x - 0.04) * 3.2)); }
@@ -1481,61 +1569,43 @@ function spawnSmoke(muz, n) {
       dir.clone().multiplyScalar(1.4 + Math.random()).add(V((Math.random() - .5) * .4, 0.35 + Math.random() * .3, (Math.random() - .5) * .4)),
       { color: 0xa3abb5, r0: 0.08, r1: 0.5, life: 1.2 + Math.random() * 0.5, opacity: 0.35, rise: 0.2 });
 }
-function spawnGrenade(from = podMuzzle) {
-  const m = mk(new THREE.SphereGeometry(0.075, 14, 10), M.dark);
-  from.getWorldPosition(m.position); from.getWorldQuaternion(wq);
-  const v = V(0, 0, 1).applyQuaternion(wq).multiplyScalar(8.5);
-  scene.add(m);
-  fx.push(dt => {
-    v.y -= 9.8 * dt; m.position.addScaledVector(v, dt);
-    if (m.position.y <= 0.07) { scene.remove(m); explode(m.position.x, m.position.z); return false; }
-    return true;
-  });
-}
-function explode(x, z, sz = 1) {
-  const mat = additive(0xffa448, 0.95), ringMat = additive(0xffc27a, 0.8);
-  const ball = new THREE.Mesh(puffGeo, mat); ball.position.set(x, 0.3 * sz, z);
-  const ring = new THREE.Mesh(new THREE.RingGeometry(0.8, 1, 48), ringMat); ring.rotation.x = -Math.PI / 2; ring.position.set(x, 0.02, z);
-  scene.add(ball, ring);
-  boomLight.position.set(x, 0.8, z);
-  let t = 0; const dur = 0.6;
-  S.shake = Math.max(S.shake, 0.18 * Math.min(1, sz));
-  fx.push(dt => {
-    t += dt; const k = t / dur;
-    ball.position.z -= S.groundV * dt; ring.position.z -= S.groundV * dt; boomLight.position.z -= S.groundV * dt;
-    ball.scale.setScalar(sz * (0.25 + 1.2 * smooth(k))); mat.opacity = 0.95 * (1 - k);
-    ring.scale.setScalar(sz * (0.3 + 2.4 * k)); ringMat.opacity = 0.8 * (1 - k);
-    boomLight.intensity = 40 * Math.max(0, 1 - k * 1.6);
-    if (k >= 1) { scene.remove(ball, ring); mat.dispose(); ringMat.dispose(); boomLight.intensity = 0; return false; }
-    return true;
-  });
-}
+// the grenade and explode() live with the weapon FX below (spawnGrenade throws a tumbling can; explode is blast())
+function explode(x, z, sz = 1, w = 'grenade') { blast(V(x, 0, z), sz, w); }
 
 /* missiles: boost off the rail, arc over, come down on a spread of points ahead and burst */
 const missileGeo = new THREE.CylinderGeometry(0.02, 0.02, 0.16, 8).rotateX(Math.PI / 2);
 const missileFlameGeo = new THREE.ConeGeometry(0.025, 0.14, 8, 1, true).rotateX(-Math.PI / 2).translate(0, 0, -0.15);
 const missileFlameMat = additive(0xffb35a, 0.9);
 function spawnMissile(tube, i) {
-  const sc = S.sc, m = mk(missileGeo, M.plate);
+  const sc = S.sc, L = wLv('salvo'), k = wK('salvo'), m = mk(missileGeo, M.plate);
+  missileFlameMat.color.set(wCol('salvo', 0));
   m.add(new THREE.Mesh(missileFlameGeo, missileFlameMat));
   tube.getWorldPosition(m.position); tube.getWorldQuaternion(wq);
-  m.scale.setScalar(sc); scene.add(m);
+  m.scale.setScalar(sc * (0.8 + 0.2 * k)); scene.add(m);
   const p0 = m.position.clone(), dir = V(0, 0, 1).applyQuaternion(wq);
   const aim = V(0, 0, 1).applyAxisAngle(Y_AXIS, S.yaw);                      // where the body faces
   const range = (16 + 8 * Math.random()) * Math.sqrt(sc);
-  const p2 = V(p0.x + aim.x * range + rnd(2.2 * sc), 0.05, p0.z + aim.z * range + rnd(2.2 * sc));
-  const p1 = p0.clone().addScaledVector(dir, 3.5 * sc); p1.y += 3 * sc;
-  const T = (1.2 + 0.35 * Math.random()) * Math.sqrt(sc), prev = V(), q = V();
+  const tl = RANGE.on ? RANGE.list : null, tg = tl ? tl[i % tl.length] : null;  // on the range, the salvo spreads over the targets
+  const p2 = tg ? tgtCenter(tg).add(V(rnd(0.3 * sc), rnd(0.2 * sc), rnd(0.15 * sc)))
+               : V(p0.x + aim.x * range + rnd(2.2 * sc), 0.05, p0.z + aim.z * range + rnd(2.2 * sc));
+  const p1 = p0.clone().addScaledVector(dir, (tg ? 2 : 3.5) * sc); p1.y += 3 * sc;
+  const T = (tg ? 0.9 : 1.2 + 0.35 * Math.random()) * Math.sqrt(sc) * (tg ? 1 + 0.25 * Math.random() : 1), prev = V(), q = V();
   let t = 0, trail = 0;
   fx.push(dt => {
-    t += dt; const k = Math.min(1, t / T), u = 1 - k;
-    p2.z -= S.groundV * dt;                                                     // the target point rides the floor
+    t += dt; const k_ = Math.min(1, t / T), u = 1 - k_;
+    if (!tg) p2.z -= S.groundV * dt;                                            // the target point rides the floor
+    else tgtCenter(tg, p2);
     prev.copy(m.position);
-    m.position.set(u * u * p0.x + 2 * u * k * p1.x + k * k * p2.x, u * u * p0.y + 2 * u * k * p1.y + k * k * p2.y, u * u * p0.z + 2 * u * k * p1.z + k * k * p2.z);
+    m.position.set(u * u * p0.x + 2 * u * k_ * p1.x + k_ * k_ * p2.x, u * u * p0.y + 2 * u * k_ * p1.y + k_ * k_ * p2.y, u * u * p0.z + 2 * u * k_ * p1.z + k_ * k_ * p2.z);
     if (m.position.distanceToSquared(prev) > 1e-8) m.lookAt(q.copy(m.position).sub(prev).add(m.position));
     trail += dt;
-    if (trail > 0.035 && OV.smoke) { trail = 0; puff(prev, V(rnd(0.1), 0.1, rnd(0.1)), { color: 0xb9bec5, r0: 0.03 * sc, r1: 0.22 * sc, life: 1.1, opacity: 0.3, rise: 0.1 }); }
-    if (k >= 1) { scene.remove(m); explode(m.position.x, m.position.z, 0.45 * sc); if (i === 15) logEvent('salvo · impacts'); return false; }
+    if (trail > 0.035 && OV.smoke) { trail = 0; puff(prev, V(rnd(0.1), 0.1, rnd(0.1)), { color: 0xb9bec5, r0: 0.03 * sc, r1: 0.22 * sc * (0.6 + 0.15 * L), life: 0.8 + 0.12 * L, opacity: 0.22 + 0.04 * L, rise: 0.1 }); }
+    if (k_ >= 1) {
+      scene.remove(m); const sz = 0.45 * sc * k; blast(m.position, sz, 'salvo');
+      if (tg) hitTarget(tg, 0.3 * k, hexN(wCol('salvo', 1)), 1.5 * k);
+      if (L >= 4) { const at = m.position.clone(); at.y = 0; for (let j = 0; j < (L === 4 ? 3 : 5); j++) later(0.07 + 0.06 * j, () => blast(V(at.x + rnd(sz * 1.1), 0, at.z + rnd(sz * 1.1)), sz * 0.55, 'salvo', { small: true })); }
+      if (i === 15) logEvent('salvo · impacts'); return false;
+    }
     return true;
   });
 }
@@ -1561,6 +1631,439 @@ function puff(pos, vel, { color = 0xa3abb5, r0 = 0.06, r1 = 0.35, life = 1.5, op
     m.scale.setScalar(2 * (r0 + (r1 - r0) * smooth(Math.sqrt(k))));
     mat.opacity = opacity * (1 - k) * Math.min(1, t * 12);
     if (k >= 1) { scene.remove(m); mat.dispose(); return false; }
+    return true;
+  });
+}
+
+/* ---------- weapon FX: impacts, damage levels and the target range (W52) ----------
+   Every hit goes through blast() (cannon shells, missiles, grenades, the overloaded laser, bursting lightning), which
+   scales with the weapon's damage level: level 1 is a flash and a fireball; 2 adds sparks; 3 debris, a smoke column and
+   a hot scorch; 4 a shock wave (and grenade shrapnel); 5 leaves the ground burning. Everything that lands on the ground
+   rides the floor past a walking walker. The range is five steel targets ahead of the walker: they glow with the heat of
+   a hit, char as damage builds, rock back from blasts and smoke when badly burnt. */
+const C3 = new THREE.Color(), C3b = new THREE.Color(), fP = V(), fD = V(), fQ = new THREE.Quaternion(), ZF = V(0, 0, 1), YU = V(0, 1, 0);
+const sprMats = {};
+const sprMat = hex => sprMats[hex] ||= new THREE.SpriteMaterial({ map: softTex, color: hex, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false });
+const addSprite = (hex, op = 1) => new THREE.Sprite(new THREE.SpriteMaterial({ map: softTex, color: hex, transparent: true, opacity: op, blending: THREE.AdditiveBlending, depthWrite: false }));
+const glowSprite = (hex, op = 1) => { const s = addSprite(hex, op); s.material.depthTest = false; s.renderOrder = 5; return s; };   // light that shows through the plate it hits
+function later(t, fn) { fx.push(dt => { t -= dt; if (t > 0) return true; fn(); return false; }); }   // a delay that pauses with the sim
+const ride = (o, dt) => { o.position.z -= S.groundV * dt; };       // impact debris moves with the ground, so it trails a walking walker
+
+function sparks(p, n, hex, spd = 3, sz = 0.05) {
+  const sc = S.sc, mat = sprMat(hex);
+  for (let i = 0; i < n; i++) {
+    const s = new THREE.Sprite(mat), r0 = sz * sc * (0.6 + Math.random() * 0.8);
+    s.position.copy(p); s.scale.setScalar(r0); scene.add(s);
+    const v = V(rnd(1), 0.2 + Math.random() * 0.9, rnd(1)).normalize().multiplyScalar(spd * Math.sqrt(sc) * (0.4 + Math.random()));
+    let t = 0; const life = 0.3 + Math.random() * 0.45;
+    fx.push(dt => {
+      t += dt; v.y -= 9.8 * dt; s.position.addScaledVector(v, dt); ride(s, dt);
+      if (s.position.y < 0.01) { s.position.y = 0.01; v.y *= -0.3; v.x *= 0.6; v.z *= 0.6; }
+      s.scale.setScalar(r0 * Math.max(0, 1 - t / life));
+      if (t >= life) { scene.remove(s); return false; }
+      return true;
+    });
+  }
+}
+const debrisGeo = new THREE.BoxGeometry(1, 1, 1);
+function debris(p, n, sz) {
+  for (let i = 0; i < n; i++) {
+    const m = new THREE.Mesh(debrisGeo, Math.random() < 0.5 ? M.dark : M.joint), s0 = sz * (0.05 + Math.random() * 0.08);
+    m.scale.set(s0 * (0.6 + Math.random()), s0 * (0.5 + Math.random() * 0.6), s0 * (0.6 + Math.random()));
+    m.position.set(p.x, Math.max(p.y, 0.05), p.z); scene.add(m);
+    const v = V(rnd(1), 0.8 + Math.random(), rnd(1)).normalize().multiplyScalar((3 + Math.random() * 3) * Math.sqrt(sz)), w = V(rnd(12), rnd(12), rnd(12));
+    const base = m.scale.clone(), life = 2 + Math.random(); let t = 0;
+    fx.push(dt => {
+      t += dt; v.y -= 9.8 * dt; m.position.addScaledVector(v, dt); ride(m, dt);
+      m.rotation.x += w.x * dt; m.rotation.y += w.y * dt; m.rotation.z += w.z * dt;
+      if (m.position.y < base.y / 2) { m.position.y = base.y / 2; v.y *= -0.3; v.x *= 0.5; v.z *= 0.5; w.multiplyScalar(0.5); }
+      if (t > life - 0.5) m.scale.copy(base).multiplyScalar(Math.max(0, (life - t) / 0.5));
+      if (t >= life) { scene.remove(m); return false; }
+      return true;
+    });
+  }
+}
+// scorch marks: soft dark discs on the ground, optionally glowing hot at first; the oldest go when there are too many
+const decalGeo = new THREE.CircleGeometry(1, 28).rotateX(-Math.PI / 2);
+const scorches = [];
+function scorch(p, r, hot = 0, hex = 0xff7a30) {
+  const m = new THREE.Mesh(decalGeo, new THREE.MeshBasicMaterial({ map: softTex, color: 0x0d0c0b, transparent: true, opacity: 0.62, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }));
+  m.position.set(p.x, 0.004 + (scorches.length % 20) * 0.0004, p.z); m.scale.setScalar(r); m.rotation.y = Math.random() * 6.28; m.renderOrder = 1; scene.add(m);
+  let glow = null;
+  if (hot) { glow = new THREE.Mesh(decalGeo, new THREE.MeshBasicMaterial({ map: softTex, color: hex, transparent: true, opacity: hot, blending: THREE.AdditiveBlending, depthWrite: false })); glow.position.set(p.x, 0.014, p.z); glow.scale.setScalar(r * 0.75); glow.renderOrder = 2; scene.add(glow); }
+  scorches.push({ m, glow, t: 0, life: 14 + Math.random() * 4, hot });
+  if (scorches.length > 80) dropScorch(scorches[0]);
+}
+function dropScorch(d) {
+  scene.remove(d.m); d.m.material.dispose();
+  if (d.glow) { scene.remove(d.glow); d.glow.material.dispose(); }
+  scorches.splice(scorches.indexOf(d), 1);
+}
+// ground fire: flickering flame sprites over a scorch, with smoke rising; it burns down over its life
+const fires = [];
+function groundFire(p, r, life, w) {
+  if (fires.length > 30) return;
+  const n = Math.min(7, 3 + Math.round(r / (0.1 * S.sc))), fl = [];
+  for (let i = 0; i < n; i++) {
+    const s = addSprite(hexN(wCol(w, i % 3 ? 1 : 0)), 0); s.position.set(p.x + rnd(r * 0.7), 0, p.z + rnd(r * 0.7)); scene.add(s);
+    fl.push({ s, ph: Math.random() * 6.28, h: r * (0.6 + Math.random() * 0.6) * (i % 3 ? 1 : 0.6) });
+  }
+  scorch(p, r * 1.3);
+  fires.push({ fl, t: 0, life, r, smokeT: 0, x: p.x, z: p.z });
+}
+function updGroundFx(dt) {
+  for (let i = scorches.length - 1; i >= 0; i--) {
+    const d = scorches[i]; d.t += dt; ride(d.m, dt);
+    if (d.glow) {
+      ride(d.glow, dt); d.glow.material.opacity = d.hot * Math.max(0, 1 - d.t / 2.4) * (0.85 + 0.3 * Math.random());
+      if (d.t > 2.4) { scene.remove(d.glow); d.glow.material.dispose(); d.glow = null; }
+    }
+    d.m.material.opacity = 0.62 * Math.min(1, (d.life - d.t) / 4);
+    if (d.t >= d.life || d.m.position.z < -40 * S.sc) dropScorch(d);
+  }
+  for (let i = fires.length - 1; i >= 0; i--) {
+    const f = fires[i]; f.t += dt; f.z -= S.groundV * dt;
+    const k = Math.min(1, f.t * 4) * Math.max(0, Math.min(1, (f.life - f.t) / 1.2));
+    for (const q of f.fl) {
+      ride(q.s, dt);
+      const h = q.h * k * (0.75 + 0.3 * Math.sin(S.time * 17 + q.ph) + 0.15 * Math.random());
+      q.s.scale.set(h * 0.8, h * 1.5, 1); q.s.position.y = h * 0.6; q.s.material.opacity = 0.8 * k;
+    }
+    f.smokeT += dt;
+    if (OV.smoke && f.smokeT > 0.14 && k > 0.2) { f.smokeT = 0; puff(V(f.x + rnd(f.r * 0.5), f.r, f.z + rnd(f.r * 0.5)), V(rnd(0.2), 0.7, rnd(0.2)), { color: 0x2a2826, r0: 0.3 * f.r, r1: 1.5 * f.r, life: 1.7, opacity: 0.3 * k, rise: 0.6 }); }
+    if (f.t >= f.life) { f.fl.forEach(q => { scene.remove(q.s); q.s.material.dispose(); }); fires.splice(i, 1); }
+  }
+  flameLight.intensity *= Math.exp(-14 * dt); arcLight.intensity *= Math.exp(-20 * dt);
+}
+const flameLight = new THREE.PointLight(0xff7a30, 0, 9, 2), arcLight = new THREE.PointLight(0x8fb0ff, 0, 9, 2); scene.add(flameLight, arcLight);
+
+/* the target range */
+const RANGE = { on: false, list: [], zoom: 0, touched: false };
+const TGT_SPOTS = [[-3.1, 6.2], [-1.5, 7.7], [0.3, 5.6], [1.8, 7.9], [3.3, 6.5]];
+const tgtChar = new THREE.Color(0x1c1a18), tmpT = V();
+for (const [x, z] of TGT_SPOTS) {
+  const g = new THREE.Group(); g.visible = false; scene.add(g);
+  const tilt = holder(g, 0, 0.16, 0), mats = [];
+  const steel = new THREE.MeshStandardMaterial({ color: 0x8a939b, roughness: 0.7, metalness: 0.35 });
+  const white = new THREE.MeshStandardMaterial({ color: 0xd9dde1, roughness: 0.8 }), red = new THREE.MeshStandardMaterial({ color: 0xc4473a, roughness: 0.8 });
+  for (const m of [steel, white, red]) mats.push({ m, base: m.color.clone() });
+  rbox(1.0, 0.16, 0.55, M.dark, g, 0, 0.08, 0, 0.03);
+  for (const sx of [-0.32, 0.32]) rbox(0.08, 0.36, 0.08, M.dark, tilt, sx, 0.18, 0.04, 0.02);
+  rbox(0.9, 0.85, 0.1, steel, tilt, 0, 0.69, 0, 0.03);
+  for (const [r0, r1, m, zz] of [[0.26, 0.36, white, -0.052], [0.14, 0.24, red, -0.053], [0, 0.1, white, -0.054]]) {
+    const ring = new THREE.Mesh(new THREE.RingGeometry(r0, r1, 32), m); ring.rotation.y = Math.PI; ring.position.set(0, 0.69, zz); tilt.add(ring);
+  }
+  RANGE.list.push({ g, tilt, mats, home: [x, z], zr: z, heat: 0, char: 0, hc: new THREE.Color(0xff7a30), ang: 0, av: 0, jolt: 0, smokeT: 0 });
+}
+const tgtCenter = (t, out = V()) => t.tilt.localToWorld(out.set(0, 0.69, 0));
+function hitTarget(t, amt, hex, push = 0) {
+  if (!t) return;
+  t.heat = Math.min(1.4, t.heat + amt); t.char = Math.min(1, t.char + amt * 0.2); t.hc.set(hex);
+  t.av += push; t.jolt = Math.min(0.06, t.jolt + amt * 0.03);
+}
+function pickTarget(P, D, cone = 0.6, skip, keep) {              // keep: stay on this target while it is still in the cone
+  if (!RANGE.on) return null;
+  let best = null, bd = cone; const dh = Math.hypot(D.x, D.z) || 1;
+  for (const t of keep ? [keep, ...RANGE.list] : RANGE.list) {
+    if (best && best === keep) break;
+    if (skip?.includes(t)) continue;
+    const c = tgtCenter(t, tmpT), dx = c.x - P.x, dz = c.z - P.z, L = Math.hypot(dx, dz);
+    if (L < 0.6 * S.sc) continue;
+    const a = Math.acos(clamp((dx * D.x + dz * D.z) / (L * dh), -1, 1));
+    if (a < bd) { bd = a; best = t; }
+  }
+  return best;
+}
+function nearestTarget(p, skip, maxD) {
+  let best = null, bd = maxD;
+  for (const t of RANGE.list) { if (skip.includes(t)) continue; const d = tgtCenter(t, tmpT).distanceTo(p); if (d < bd) { bd = d; best = t; } }
+  return RANGE.on ? best : null;
+}
+function blastTargets(p, r, hex, amt) {
+  if (!RANGE.on) return;
+  for (const t of RANGE.list) { const d = tgtCenter(t, tmpT).distanceTo(p); if (d < r) { const f = 1 - d / r; hitTarget(t, amt * f, hex, amt * f * 5); } }
+}
+function groundHit(P, D, maxD) { if (D.y >= -1e-3) return null; const t = -P.y / D.y; return t <= maxD ? P.clone().addScaledVector(D, t) : null; }
+function clearRange() {
+  while (scorches.length) dropScorch(scorches[0]);
+  fires.forEach(f => f.fl.forEach(q => { scene.remove(q.s); q.s.material.dispose(); })); fires.length = 0;
+  RANGE.list.forEach(t => { t.heat = t.char = 0; t.ang = t.av = 0; t.zr = t.home[1]; });
+}
+function updRange(dt) {
+  RANGE.zoom = damp(RANGE.zoom, RANGE.on ? 1 : 0, 3, dt);
+  const sc = S.sc;
+  for (const t of RANGE.list) {
+    t.g.visible = RANGE.on; if (!RANGE.on) continue;
+    t.zr -= S.groundV * dt / sc;
+    if (t.zr < -5) { t.zr += 13; t.heat = t.char = 0; }                     // walked past: a fresh target comes up ahead
+    t.g.scale.setScalar(sc); t.g.position.set(t.home[0] * sc, 0, t.zr * sc);
+    t.av += (-60 * t.ang - 7 * t.av) * dt; t.ang = clamp(t.ang + t.av * dt, -0.2, 0.6); t.tilt.rotation.x = t.ang;   // rocks back and springs up
+    t.jolt *= Math.exp(-10 * dt); t.tilt.position.x = rnd(t.jolt);
+    t.heat = Math.max(0, t.heat - dt * 0.6);
+    for (const { m, base } of t.mats) { m.color.copy(base).lerp(tgtChar, t.char * 0.92); m.emissive.copy(t.hc).multiplyScalar(Math.min(1, t.heat) * 0.9); }
+    t.smokeT += dt;
+    if (OV.smoke && t.char > 0.45 && t.smokeT > 0.5 - 0.3 * t.char) { t.smokeT = 0; const c = tgtCenter(t, tmpT); puff(V(c.x + rnd(0.3 * sc), c.y + 0.4 * sc, c.z), V(rnd(0.1), 0.5, 0), { color: 0x2d2b29, r0: 0.08 * sc, r1: 0.45 * sc, life: 2, opacity: 0.25 * t.char, rise: 0.4 }); }
+  }
+  updGroundFx(dt);
+}
+
+/* blast: every explosion, sized in world units (sz) and coloured and levelled by its weapon (w) */
+const blastRingGeo = new THREE.RingGeometry(0.8, 1, 48);
+function blast(p, sz, w, opt = {}) {
+  const L = wLv(w), c1 = hexN(wCol(w, 0)), c2 = hexN(wCol(w, 1));
+  const y = Math.max(p.y, 0.25 * sz), low = y < 0.7 * sz, small = !!opt.small;
+  // a fireball of soft billows around a white-hot core, a ground ring, and from level 4 a faint shock dome
+  const core = glowSprite(c1, 1); core.position.set(p.x, y, p.z);
+  const fire = [], col2 = new THREE.Color(c2), dark = col2.clone().multiplyScalar(0.25);
+  for (let i = 0; i < (small ? 3 : 4 + L); i++) {
+    const s = glowSprite(c2, 0.9); s.position.copy(core.position);
+    fire.push({ s, d: V(rnd(1), Math.random() * 0.8, rnd(1)).normalize().multiplyScalar(sz * (0.25 + Math.random() * 0.35)), r: 0.75 + Math.random() * 0.45, rot: rnd(2) });
+  }
+  const ringM = additive(c1, 0.8), domeM = additive(c1, 0.1);
+  const ring = low ? new THREE.Mesh(blastRingGeo, ringM) : null;
+  if (ring) { ring.rotation.x = -Math.PI / 2; ring.position.set(p.x, 0.02, p.z); }
+  const dome = L >= 4 && !small ? new THREE.Mesh(puffGeo, domeM) : null;
+  if (dome) dome.position.copy(core.position);
+  const parts = [core, ...fire.map(f => f.s), ring, dome].filter(Boolean); scene.add(...parts);
+  boomLight.color.set(c2); boomLight.position.set(p.x, y + 0.6 * sz, p.z);
+  const pow = 40 * (0.5 + 0.2 * L) * (small ? 0.5 : 1);
+  S.shake = Math.max(S.shake, Math.min(0.5, 0.16 * Math.min(1.8, sz / S.sc) * (small ? 0.4 : 1)));
+  const dur = 0.55 + 0.12 * L, c0 = core.position.clone(); let t = 0;
+  fx.push(dt => {
+    t += dt; const k = t / dur;
+    c0.z -= S.groundV * dt; if (ring) ride(ring, dt); if (dome) ride(dome, dt); boomLight.position.z -= S.groundV * dt;
+    core.position.copy(c0); core.scale.setScalar(sz * (0.5 + 1.3 * smooth(k * 3))); core.material.opacity = Math.max(0, 1 - k * 2.6);
+    for (const f of fire) {
+      const g = smooth(Math.min(1, k * 1.4));
+      f.s.position.copy(c0).addScaledVector(f.d, g); f.s.position.y += 0.5 * sz * k;
+      f.s.scale.setScalar(sz * f.r * (0.6 + 1.4 * g)); f.s.material.rotation += f.rot * dt;
+      f.s.material.color.copy(col2).lerp(dark, smooth(k * 1.2)); f.s.material.opacity = 0.95 * Math.pow(Math.max(0, 1 - k), 1.3);
+    }
+    if (ring) { ring.scale.setScalar(sz * (0.3 + (2.2 + 0.25 * L) * k)); ringM.opacity = 0.8 * (1 - k); }
+    if (dome) { dome.scale.setScalar(sz * (0.4 + (2.4 + 0.5 * L) * smooth(Math.min(1, k * 1.6)))); domeM.opacity = 0.1 * Math.max(0, 1 - k * 2.2); }
+    boomLight.intensity = pow * Math.max(0, 1 - k * 1.6);
+    if (k >= 1) { scene.remove(...parts); [core, ...fire.map(f => f.s)].forEach(o => o.material.dispose()); ringM.dispose(); domeM.dispose(); boomLight.intensity = 0; return false; }
+    return true;
+  });
+  const at = V(p.x, y, p.z);
+  if (L >= 2) sparks(at, (small ? 3 : 6) * L, c1, 3 + 0.6 * L, 0.05);
+  if (w === 'grenade' && L >= 4) sparks(at, 34, c1, 8, 0.03);                                     // shrapnel
+  if (L >= 3 && !small && low) debris(at, 2 * L, sz);
+  if (OV.smoke) for (let i = 0; i < (small ? 1 : 1 + L); i++)
+    puff(V(p.x + rnd(0.3 * sz), y + 0.3 * sz * i, p.z + rnd(0.3 * sz)), V(rnd(0.3), 0.6 + 0.15 * i, rnd(0.3)),
+      { color: L >= 3 ? 0x3a3836 : 0x6d7075, r0: 0.25 * sz, r1: (0.8 + 0.12 * L) * sz, life: 1.4 + 0.3 * L, opacity: 0.32, rise: 0.45 });
+  if (low) scorch(p, sz * (0.55 + 0.1 * L), L >= 3 ? 0.75 : 0.4, c2);
+  if (L === 5 && low && !small && opt.fire !== false) groundFire(p, 0.5 * sz, 4.5, w);
+  blastTargets(at, 1.5 * sz, c2, (small ? 0.25 : 0.5) * L / 3);
+}
+
+/* cannon shells: a tracer that flies to the target in its line of fire (or the ground) and bursts */
+function spawnShell(muz, w = 'cannon') {
+  const L = wLv(w), k = wK(w), sc = S.sc;
+  const m = new THREE.Mesh(tracerGeo, tmat(hexN(wCol(w, 0))));
+  muz.getWorldPosition(m.position); muz.getWorldQuaternion(m.quaternion);
+  const th = (0.6 + 0.6 * k) * sc; m.scale.set(th, th, (0.6 + 0.2 * L) * sc);
+  const P = m.position.clone(), D = V(0, 0, 1).applyQuaternion(m.quaternion);
+  const tg = pickTarget(P, D, 0.5), hit = tg ? tgtCenter(tg) : groundHit(P, D, 40 * sc);
+  if (hit) { D.copy(hit).sub(P).normalize(); m.lookAt(fP.copy(P).add(D)); }
+  const speed = 55 * Math.sqrt(sc), dist = hit ? hit.distanceTo(P) : Infinity; let s = 0, life = 0.9;
+  scene.add(m);
+  fx.push(dt => {
+    const st = speed * dt; s += st; m.position.addScaledVector(D, st); life -= dt;
+    if (s >= dist) { scene.remove(m); blast(hit, 0.55 * k * sc, w); if (tg) hitTarget(tg, 0.45 * k, hexN(wCol(w, 1)), 2.5 * k); return false; }
+    if (life <= 0) { scene.remove(m); return false; }
+    return true;
+  });
+}
+
+/* grenades (owner, 2026-11-29): a tumbling cylinder can that trails smoke, bounces once and goes off on the second
+   bounce. On the range it is lobbed so the first bounce lands short and the second carries it onto the target. */
+const canGeo = new THREE.CylinderGeometry(0.045, 0.045, 0.14, 14), canBandGeo = new THREE.CylinderGeometry(0.049, 0.049, 0.022, 14), canCapGeo = new THREE.CylinderGeometry(0.014, 0.014, 0.03, 8);
+function spawnGrenade(from = podMuzzle, w = 'grenade') {
+  const sc = S.sc, L = wLv(w), k = wK(w), r = 0.085 * sc, G_ = 9.8;
+  const can = new THREE.Group(); mk(canGeo, M.olive, can);
+  for (const y of [-0.055, 0.055]) mk(canBandGeo, M.dark, can).position.y = y;
+  mk(canCapGeo, M.dark, can).position.y = 0.083;
+  can.scale.setScalar(1.7 * sc);                                   // a launcher can, big enough to follow as it tumbles
+  from.getWorldPosition(can.position); from.getWorldQuaternion(wq);
+  const D = V(0, 0, 1).applyQuaternion(wq), v = D.clone().multiplyScalar(8.5 * Math.sqrt(sc));
+  const tg = pickTarget(can.position, D, 0.8);
+  if (tg) {
+    const c = tgtCenter(tg), dx = c.x - can.position.x, dz = c.z - can.position.z, H = Math.hypot(dx, dz), R1 = H * 0.76, h = can.position.y;
+    const th = Math.max(0.6, Math.asin(clamp(D.y, -1, 1))), cs = Math.cos(th);
+    const v0 = Math.sqrt(G_ * R1 * R1 / (2 * cs * cs * Math.max(0.05, h + R1 * Math.tan(th))));
+    v.set(dx / H * cs * v0, Math.sin(th) * v0, dz / H * cs * v0);
+  }
+  const axis = V(rnd(1), rnd(0.3), rnd(1)).normalize(); let spin = 10 + Math.random() * 6;
+  can.rotation.set(Math.random() * 6, Math.random() * 6, 0); scene.add(can);
+  let t = 0, trail = 0, bounces = 0;
+  fx.push(dt => {
+    t += dt; v.y -= G_ * dt; can.position.addScaledVector(v, dt);
+    can.rotateOnWorldAxis(axis, spin * dt);
+    trail += dt;
+    if (trail > 0.022 && OV.smoke) { trail = 0; puff(can.position, V(rnd(0.15), 0.15, rnd(0.15)), { color: 0x9aa0a6, r0: 0.025 * sc, r1: (0.13 + 0.03 * L) * sc, life: 1.1, opacity: 0.42, rise: 0.15 }); }
+    if (can.position.y <= r && v.y < 0) {
+      bounces++;
+      if (bounces >= 2) { scene.remove(can); can.position.y = 0; blast(can.position, 0.62 * k * sc, w); return false; }
+      can.position.y = r; v.y = -v.y * 0.42; v.x *= 0.62; v.z = -S.groundV + (v.z + S.groundV) * 0.62;   // friction pulls it toward the ground's speed
+      axis.set(rnd(1), rnd(0.3), rnd(1)).normalize(); spin *= 0.6 + Math.random() * 0.5;
+      puff(can.position, V(rnd(0.4), 0.3, rnd(0.4)), { color: 0x8c8274, r0: 0.04 * sc, r1: 0.22 * sc, life: 0.8, opacity: 0.4 });
+    }
+    if (t > 8) { scene.remove(can); return false; }
+    return true;
+  });
+}
+
+/* laser beams: each frame the beam is aimed at the target in its line of fire (or where it meets the ground) and the
+   impact point melts, sparks and scorches; level 5 ends each shot with a blast where it was burning */
+const beamFx = new Map();
+function aimBeam(mz, b, beam, flick, dt) {
+  let st = beamFx.get(b.core);
+  if (!st) { st = { spot: glowSprite(0xffffff), halo: glowSprite(0xffffff, 0.6), sparkT: 0, smokeT: 0, scT: 0, last: V(), had: false }; scene.add(st.spot, st.halo); beamFx.set(b.core, st); }
+  const L = wLv('laser'), k = wK('laser'), sc = S.sc, c1 = wCol('laser', 0), c2 = wCol('laser', 1);
+  b.core.material.color.set(c1); b.glow.material.color.set(c2); b.orb.material.color.set(c1).lerp(C3.set(c2), 0.5);
+  const on = beam > 0.01 && b.core.visible && !!mz.parent;
+  let hit = null, tg = null;
+  if (on) {
+    mz.getWorldPosition(fP); mz.getWorldQuaternion(wq); fD.set(0, 0, 1).applyQuaternion(wq);
+    tg = st.tg = pickTarget(fP, fD, 0.55, null, st.tg); hit = tg ? tgtCenter(tg) : groundHit(fP, fD, 30 * sc);
+  }
+  let len = 30;
+  if (hit) { const loc = mz.worldToLocal(hit.clone()); len = loc.length(); fQ.setFromUnitVectors(ZF, loc.normalize()); b.core.quaternion.copy(fQ); b.glow.quaternion.copy(fQ); }
+  else { b.core.quaternion.identity(); b.glow.quaternion.identity(); }
+  const gk = k * (1 + 0.12 * (L - 1)) * flick;
+  b.core.scale.set(k, k, len / 30); b.glow.scale.set(gk, gk, len / 30);
+  const burning = hit && beam > 0.5;
+  st.spot.visible = st.halo.visible = !!burning;
+  if (burning) {
+    st.spot.material.color.set(c1); st.halo.material.color.set(c2);
+    st.spot.position.copy(hit); st.halo.position.copy(hit);
+    st.spot.scale.setScalar(0.22 * k * sc * (0.8 + 0.4 * Math.random())); st.halo.scale.setScalar(0.75 * k * sc * flick);
+    st.sparkT += dt; while (st.sparkT > 1 / (10 * L)) { st.sparkT -= 1 / (10 * L); sparks(hit, 2, hexN(c1), 2.4 + 0.4 * L, 0.04); }
+    st.smokeT += dt; if (OV.smoke && L >= 2 && st.smokeT > 0.12) { st.smokeT = 0; puff(hit, V(rnd(0.2), 0.6, rnd(0.2)), { color: 0x4a4744, r0: 0.05 * sc, r1: (0.2 + 0.05 * L) * sc, life: 1.2, opacity: 0.3, rise: 0.4 }); }
+    st.scT += dt; if (st.scT > 0.12 && hit.y < 0.2) { st.scT = 0; scorch(hit, 0.1 * k * sc, L >= 4 ? 0.9 : 0.35, hexN(c2)); }
+    if (tg) hitTarget(tg, dt * 1.3 * k, hexN(c2), 0);
+    st.had = true; st.last.copy(hit);
+  } else if (st.had) {                                             // the shot is over
+    if (L === 5) blast(st.last, 0.5 * sc, 'laser');
+    st.had = false;
+  }
+}
+
+/* chain lightning: a jagged bolt from the coil to the target in its line of fire, then on to the nearest target not yet
+   struck, one jump per level; short of targets it crawls across the ground. Forks from level 3, ground arcs at 4, bursts at 5. */
+const boltGeo = new THREE.CylinderGeometry(1, 1, 1, 5, 1, true).translate(0, 0.5, 0);
+const BOLT_N = 9;
+function jag(a, b, amp, out) {
+  const d = C3pt.subVectors(b, a), len = d.length();
+  const u = Math.abs(d.y) < 0.9 * len ? V(0, 1, 0).cross(d).normalize() : V(1, 0, 0).cross(d).normalize(), w2 = d.clone().cross(u).normalize();
+  out.length = 0;
+  for (let i = 0; i <= BOLT_N; i++) {
+    const t = i / BOLT_N, e = Math.sin(Math.PI * t) * amp * len;
+    out.push(a.clone().addScaledVector(d, t).addScaledVector(u, rnd(e)).addScaledVector(w2, rnd(e)));
+  }
+  return out;
+}
+const C3pt = V();
+function chainBolt(mz, w = 'arc') {
+  if (!mz.parent) return;
+  const L = wLv(w), k = wK(w), sc = S.sc, c1 = hexN(wCol(w, 0)), c2 = hexN(wCol(w, 1));
+  const P = mz.getWorldPosition(V()); mz.getWorldQuaternion(wq);
+  const D = V(0, 0, 1).applyQuaternion(wq), Dh = V(D.x, 0, D.z).normalize();
+  const nodes = [], used = [];
+  let t = pickTarget(P, D, 1.0);
+  while (t && nodes.length < L) { used.push(t); nodes.push({ p: tgtCenter(t), t }); t = nearestTarget(nodes.at(-1).p, used, 4.5 * sc); }
+  while (nodes.length < L) {
+    const base = nodes.length ? nodes.at(-1).p : P, far = nodes.length ? 1.2 : 2.0;
+    nodes.push({ p: V(base.x + Dh.x * far * sc + rnd(0.8 * sc), 0.02, base.z + Dh.z * far * sc + rnd(0.8 * sc)), t: null });
+  }
+  // the paths: the chain, then forks, then ground arcs
+  const paths = [];
+  let prev = null;
+  nodes.forEach((n, i) => { paths.push({ a: i ? nodes[i - 1].p : P, b: n.p, start: !i, r: 1 }); });
+  if (L >= 3) for (const pth of paths.slice()) {
+    const m = pth.a.clone().lerp(pth.b, 0.3 + 0.4 * Math.random());
+    paths.push({ a: m, b: m.clone().add(V(rnd(0.6 * sc), -0.3 * sc - Math.random() * 0.5 * sc, rnd(0.6 * sc))), r: 0.6 });
+  }
+  if (L >= 4) for (const n of nodes) if (n.t) for (let j = 0; j < 2; j++) paths.push({ a: n.p, b: V(n.p.x + rnd(0.7 * sc), 0.02, n.p.z + rnd(0.7 * sc)), r: 0.6 });
+  const coreMat = additive(c1, 1), glowMat = additive(c2, 0.45), meshes = [];
+  for (const pth of paths) { pth.pts = []; pth.ms = []; for (let i = 0; i < BOLT_N; i++) { const a = new THREE.Mesh(boltGeo, coreMat), g = new THREE.Mesh(boltGeo, glowMat); pth.ms.push([a, g]); meshes.push(a, g); } }
+  scene.add(...meshes);
+  const rc = 0.012 * k * sc * (L >= 4 ? 1.3 : 1), rg = 0.05 * k * sc;
+  const place = () => {
+    if (mz.parent) mz.getWorldPosition(paths[0].a);
+    for (const pth of paths) {
+      jag(pth.a, pth.b, pth.r < 1 ? 0.18 : 0.12, pth.pts);
+      for (let i = 0; i < BOLT_N; i++) {
+        const p0 = pth.pts[i], p1 = pth.pts[i + 1], d = C3pt.subVectors(p1, p0), len = d.length() || 1e-4;
+        fQ.setFromUnitVectors(YU, d.divideScalar(len));
+        for (const [m, r] of [[pth.ms[i][0], rc * pth.r], [pth.ms[i][1], rg * pth.r]]) { m.position.copy(p0); m.quaternion.copy(fQ); m.scale.set(r, len, r); }
+      }
+    }
+  };
+  place();
+  // the strikes land
+  for (const n of nodes) {
+    sparks(n.p, 5 + 2 * L, c1, 3 + 0.5 * L, 0.04);
+    const h = glowSprite(c2, 0.9); h.position.copy(n.p); h.scale.setScalar(0.6 * k * sc); scene.add(h);
+    let ht = 0; fx.push(dt => { ht += dt; h.material.opacity = 0.9 * Math.max(0, 1 - ht / 0.25); if (ht > 0.25) { scene.remove(h); h.material.dispose(); return false; } return true; });
+    if (n.t) hitTarget(n.t, 0.35 * k, c2, 1.2 * k); else scorch(n.p, 0.16 * k * sc, 0.6, c2);
+    if (L === 5) blast(n.p, 0.3 * sc, w, { small: true });
+  }
+  arcLight.color.set(c2); arcLight.position.copy(nodes.at(-1).p).add(V(0, 0.5 * sc, 0)); arcLight.intensity = 30 * k;
+  let life = 0.3, rt = 0;
+  fx.push(dt => {
+    life -= dt; rt += dt;
+    if (rt > 0.045) { rt = 0; place(); }
+    const f = Math.min(1, life / 0.1) * (0.7 + 0.3 * Math.random());
+    coreMat.opacity = f; glowMat.opacity = 0.45 * f; arcLight.intensity = Math.max(arcLight.intensity, 22 * k * f);
+    if (life <= 0) { scene.remove(...meshes); coreMat.dispose(); glowMat.dispose(); return false; }
+    return true;
+  });
+}
+
+/* flamethrower: burning fuel sprayed from the nozzle; it slows in the air, rises as it burns, pools and spreads on the
+   ground, catches the ground alight from level 3, heats any target it reaches, and leaves smoke */
+function flameEmit(mz, dt, a, w = 'flame') {
+  if (!mz.parent) return;
+  const L = wLv(w), k = wK(w), sc = S.sc;
+  a.acc = (a.acc || 0) + dt * (55 + 20 * L);
+  mz.getWorldPosition(fP); mz.getWorldQuaternion(wq); fD.set(0, 0, 1).applyQuaternion(wq);
+  const tg = a.tg = pickTarget(fP, fD, 0.6, null, a.tg);           // the operator plays the stream onto a target in front of it
+  if (tg) { const c = tgtCenter(tg, tmpT); c.y -= 0.25 * sc; fD.lerp(c.sub(fP).normalize(), 0.85).normalize(); }
+  while (a.acc >= 1) { a.acc--; flameBit(fP, fD, L, k, sc, w); }
+  flameLight.color.set(wCol(w, 1)); flameLight.position.copy(fP).addScaledVector(fD, 1.6 * k * sc);
+  flameLight.intensity = Math.max(flameLight.intensity, 14 * k * (0.75 + 0.5 * Math.random()));
+}
+function flameBit(P, D, L, k, sc, w) {
+  const ca = new THREE.Color(wCol(w, 0)), cb = new THREE.Color(wCol(w, 1));
+  const mat = new THREE.SpriteMaterial({ map: softTex, color: ca, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, rotation: Math.random() * 6.28 });
+  const s = new THREE.Sprite(mat); s.position.copy(P).addScaledVector(D, Math.random() * 0.1 * sc); scene.add(s);
+  const spd = (7 + 2.6 * L) * Math.pow(sc, 0.75) * (0.85 + Math.random() * 0.3), spread = 0.08 + 0.018 * L;
+  const v = D.clone().add(V(rnd(spread), rnd(spread), rnd(spread))).multiplyScalar(spd);
+  const life = 0.5 + 0.09 * L + Math.random() * 0.15, r1 = (0.2 + 0.07 * L) * sc, floor = 0.05 * sc, c2 = cb.getHex();
+  let t = 0, landed = false;
+  fx.push(dt => {
+    t += dt; const q = t / life, dr = Math.exp(-2.6 * dt);
+    v.x *= dr; v.y *= dr; v.z = -S.groundV + (v.z + S.groundV) * dr;       // air drag toward the still air (the ground's frame)
+    v.y += (q < 0.3 ? -2.5 : 1.6) * sc * dt;                               // the fuel falls a little, then the burning gas rises
+    s.position.addScaledVector(v, dt); s.position.x += WX.wx * q * dt; s.position.z += WX.wz * q * dt;
+    if (s.position.y < floor) {
+      s.position.y = floor; if (v.y < 0) v.y = 0;
+      if (!landed) { landed = true;
+        if (L >= 3 && Math.random() < 0.035 * L) groundFire(s.position, (0.1 + 0.03 * L) * sc, 2.2 + 0.6 * L, w);
+        if (Math.random() < 0.2) scorch(s.position, 0.12 * sc, 0.3, c2); }
+    }
+    if (RANGE.on && q > 0.15) for (const tg of RANGE.list) if (tgtCenter(tg, tmpT).distanceToSquared(s.position) < (0.55 * sc) ** 2) hitTarget(tg, 0.01 * k, c2, 0.01);
+    const r = 0.04 * sc + (r1 - 0.04 * sc) * smooth(Math.sqrt(q));
+    s.scale.setScalar(2 * r);
+    if (q < 0.35) mat.color.copy(ca).lerp(cb, q / 0.35); else mat.color.copy(cb).multiplyScalar(1 - 0.65 * (q - 0.35) / 0.65);
+    mat.opacity = 0.85 * Math.pow(Math.max(0, 1 - q), 0.7) * Math.min(1, t * 30);
+    if (q >= 1) {
+      scene.remove(s); mat.dispose();
+      if (OV.smoke && Math.random() < 0.14 + 0.06 * L) puff(s.position, v.clone().multiplyScalar(0.3), { color: 0x2b2a28, r0: 0.5 * r1, r1: 1.5 * r1, life: 1.5, opacity: 0.28, rise: 0.5 });
+      return false;
+    }
     return true;
   });
 }
@@ -1779,7 +2282,7 @@ const LOOP = {
   run:  { stride: 1.5,  lift: 0.38, freq: 1.75, duty: 0.46, height: 1.01, pitch: 0.09 },
 };
 const BODY_ONESHOT = { warmup: 2.4, jump: 1.3, die: 2.2, deploy: 1.9, undeploy: 1.3 };
-const WEAPON = { turret: 1.0, reload: 1.7, cannon: 1.4, mg: 1.25, laser: 1.5, grenade: 1.5, salvo: 2.7 };
+const WEAPON = { turret: 1.0, reload: 1.7, cannon: 1.4, mg: 1.25, laser: 1.5, grenade: 1.5, salvo: 2.7, arc: 1.4, flame: 2.3 };
 const weaponDur = k => {
   const base = k === 'cannon' && S.twin ? 1.75 : WEAPON[k];
   if (k === 'cannon' && typeof hpOf === 'function') { const n = hpOf('cannon').length * 2; if (n) return Math.max(FIT.cannon ? base : 0, 0.12 + n * 0.38 + 0.6); }
@@ -1969,12 +2472,12 @@ function updWeapons(dt) {
       const bs = hpOf('cannon').flatMap(h => h.mod.slides.map((sl_, i) => ({ sl_, mz: h.mod.muzzles[i], fl: h.mod.flashes[i], id: h.slot.label })));
       a.hp ??= 0;
       while (a.hp < bs.length && a.t >= 0.12 + a.hp * 0.38) {
-        const b = bs[a.hp]; b.sl_.shotT = 0; a.shotAt = a.t; fire(b.fl, 0.08);
-        spawnTracer(b.mz, 0xffe2a8, 55); spawnSmoke(b.mz, 5); recoilKick(b.mz);
+        const b = bs[a.hp]; b.sl_.shotT = 0; a.shotAt = a.t; fire(b.fl, 0.08, wK('cannon'));
+        spawnShell(b.mz); spawnSmoke(b.mz, 3 + wLv('cannon')); recoilKick(b.mz);
         S.shake = Math.max(S.shake, Math.min(0.4, 0.22 * Math.sqrt(S.sc)));
         logEvent(`fire · ${b.id} cannon · recoil`); a.hp++;
       }
-      if (!FIT.cannon) { if (a.t >= a.dur) delete S.weap[k]; continue; }
+      if (!FIT.cannon) { if (a.t >= a.dur) endWeapon(k); continue; }
     } else if (k === 'salvo') {
       const tubes = hpOf('missiles').map(h => h.mod.tubes), n = tubes.reduce((x, t) => x + t.length, 0);
       a.hp ??= 0;
@@ -1983,18 +2486,25 @@ function updWeapons(dt) {
         spawnMissile(tube, a.hp); a.hp++;
         if (a.hp === n) logEvent(`salvo · ${n} away from the hard points`);
       }
-      if (!FIT.racks) { if (a.t >= a.dur) delete S.weap[k]; continue; }
+      if (!FIT.racks) { if (a.t >= a.dur) endWeapon(k); continue; }
     } else if (k === 'mg') {
       const ms = [...hpOf('gun'), ...hpOf('arm')].flatMap(h => h.mod.muzzles.map((mz, i) => ({ mz, fl: h.mod.flashes[i] })));
       a.hp ??= 0;
       while (ms.length && a.t >= 0.05 + a.hp * 0.065 && a.t < 1.1) { const g = ms[a.hp % ms.length]; fire(g.fl, 0.035); spawnTracer(g.mz, 0xffd27f, 48, 0.06); a.hp++; }
-      if (!FIT.mg) { if (a.t >= a.dur) delete S.weap[k]; continue; }
+      if (!FIT.mg) { if (a.t >= a.dur) endWeapon(k); continue; }
     } else if (k === 'grenade') {                                  // each launcher lobs its three, tube by tube
       const ts = hpOf('grenades').flatMap(h => h.mod.muzzles.map((mz, i) => ({ mz, fl: h.mod.flashes[i] })));
       a.hp ??= 0;
       while (a.hp < ts.length && a.t >= 0.2 + a.hp * 0.16) { const t_ = ts[a.hp]; fire(t_.fl, 0.05); spawnGrenade(t_.mz); spawnSmoke(t_.mz, 2); a.hp++; }
-      if (!FIT.pod) { if (a.t >= a.dur) delete S.weap[k]; continue; }
-    } else if (k === 'laser' && !FIT.laser) { if (a.t >= a.dur) delete S.weap[k]; continue; }
+      if (!FIT.pod) { if (a.t >= a.dur) endWeapon(k); continue; }
+    } else if (k === 'laser' && !FIT.laser) { if (a.t >= a.dur) endWeapon(k); continue; }
+    else if (k === 'arc') {                                         // three strikes from every coil
+      const em = hpOf('tesla').flatMap(h => h.mod.muzzles);
+      a.hp ??= 0;
+      while (em.length && a.hp < 3 && a.t >= 0.12 + a.hp * 0.38) { em.forEach(mz => chainBolt(mz)); a.hp++; if (a.hp === 1) logEvent(`lightning · ${wLv('arc')} jump${wLv('arc') > 1 ? 's' : ''}`); }
+    } else if (k === 'flame') {                                     // a stream, 0.15 s after the trigger until 0.5 s before the end
+      if (a.t > 0.15 && a.t < a.dur - 0.5) hpOf('flamer').forEach(h => h.mod.muzzles.forEach(mz => flameEmit(mz, dt, a)));
+    }
     if (k === 'turret') {
       while (a.shots < 6 && a.t >= a.shots * 0.14) {
         const g = guns[a.shots % 2]; g.rec = 1; fire(g.flash, 0.05);
@@ -2002,15 +2512,15 @@ function updWeapons(dt) {
       }
     } else if (k === 'cannon' && S.twin) {
       while (a.shots < 4 && a.t >= 0.12 + a.shots * 0.38) {               // left, right, left, right
-        const tw = twins[a.shots % 2]; tw.shotT = 0; a.shotAt = a.t; fire(tw.flash, 0.08);
-        spawnTracer(tw.muzzle, 0xffe2a8, 55); spawnSmoke(tw.muzzle, 5); recoilKick(tw.muzzle);
+        const tw = twins[a.shots % 2]; tw.shotT = 0; a.shotAt = a.t; fire(tw.flash, 0.08, wK('cannon'));
+        spawnShell(tw.muzzle); spawnSmoke(tw.muzzle, 3 + wLv('cannon')); recoilKick(tw.muzzle);
         S.shake = Math.max(S.shake, Math.min(0.4, 0.22 * Math.sqrt(S.sc)));
         logEvent(`fire · cannon ${tw.s < 0 ? 'L' : 'R'} · recoil`); a.shots++;
       }
     } else if (k === 'cannon') {
       if (!a.shots && a.t >= 0.12) {
-        a.shots = 1; a.shotAt = a.t; fire(cannonFlash, 0.09); recoilKick(cannonMuzzle);
-        spawnTracer(cannonMuzzle, 0xffe2a8, 55); spawnSmoke(cannonMuzzle, 6); S.shake = Math.min(0.45, 0.28 * Math.sqrt(S.sc));
+        a.shots = 1; a.shotAt = a.t; fire(cannonFlash, 0.09, wK('cannon')); recoilKick(cannonMuzzle);
+        spawnShell(cannonMuzzle); spawnSmoke(cannonMuzzle, 4 + wLv('cannon')); S.shake = Math.min(0.45, 0.28 * Math.sqrt(S.sc));
       }
     } else if (k === 'salvo') {
       // racks elevate (0 to 0.35 s), then 16 missiles ripple out, alternating racks, every 0.09 s
@@ -2029,9 +2539,11 @@ function updWeapons(dt) {
     } else if (k === 'grenade') {
       if (!a.shots && a.t >= 0.32) { a.shots = 1; fire(podFlash, 0.07); spawnGrenade(); spawnSmoke(podMuzzle, 2); }
     }
-    if (a.t >= a.dur) delete S.weap[k];
+    if (a.t >= a.dur) endWeapon(k);
   }
 }
+// a shot is over; the test stand comes off a little after, once anything it launched is clear
+function endWeapon(k) { delete S.weap[k]; if (TEST.k === k) TEST.until = S.time + 0.6; }
 
 /* ---------- IK ---------- */
 const tA = V(), tB = V(), tN = V();
@@ -2737,11 +3249,13 @@ function pose(dt) {
   beamCore.visible = beamGlow.visible = beam > 0.01;
   const flick = 0.85 + 0.3 * Math.random();
   beamCore.material.opacity = beam; beamGlow.material.opacity = 0.35 * beam * flick;
-  beamGlow.scale.set(flick, flick, 1);
-  laserLight.intensity = (FIT.laser ? 6 * charge + 14 * beam : 0);
+  laserLight.intensity = (FIT.laser ? (6 * charge + 14 * beam) * wK('laser') : 0); laserLight.color.set(wCol('laser', 1));
+  aimBeam(laserMuzzle, turretBeam, FIT.laser ? beam : 0, flick, dt);
+  chargeOrb.scale.multiplyScalar(wK('laser'));
   for (const h of hpOf('laser')) {                                 // hard-point lasers charge and fire with the same key
-    const b = h.mod.beam; b.orb.visible = charge > 0.02; b.orb.scale.setScalar(0.03 + 0.07 * charge * (0.9 + 0.2 * Math.random()));
-    b.core.visible = b.glow.visible = beam > 0.01; b.core.material.opacity = beam; b.glow.material.opacity = 0.35 * beam * flick; b.glow.scale.set(flick, flick, 1);
+    const b = h.mod.beam; b.orb.visible = charge > 0.02; b.orb.scale.setScalar((0.03 + 0.07 * charge * (0.9 + 0.2 * Math.random())) * wK('laser'));
+    b.core.visible = b.glow.visible = beam > 0.01; b.core.material.opacity = beam; b.glow.material.opacity = 0.35 * beam * flick;
+    aimBeam(h.mod.muzzles[0], b, beam, flick, dt);
   }
 
   // grenade pod raises, holds, settles
@@ -2821,10 +3335,11 @@ function updFx(dt) {
   for (const f of flashes) {
     f.t -= dt; const on = f.t > 0;
     f.g.visible = on;
-    if (on) { f.g.scale.setScalar(0.75 + Math.random() * 0.5); f.g.rotation.z = Math.random() * 6.28; }
-    f.light.intensity = on ? f.power * (f.t / f.dur) : 0;
+    if (on) { f.g.scale.setScalar((0.75 + Math.random() * 0.5) * (f.k || 1)); f.g.rotation.z = Math.random() * 6.28; }
+    f.light.intensity = on ? f.power * (f.k || 1) * (f.t / f.dur) : 0;
   }
   for (let i = fx.length - 1; i >= 0; i--) if (!fx[i](dt)) fx.splice(i, 1);
+  updRange(dt);
   updPrints(dt);
   S.shake *= Math.exp(-9 * dt);
 }
@@ -2972,17 +3487,19 @@ function followHeight(dt) {
   const ty = 0.95 * S.sc * (S.p.height / LOOP.idle.height) * 0.85 + camAir * 0.6;   // follows the real body height, long legs included
   const dy = (ty - controls.target.y) * (1 - Math.exp(-6 * dt));
   controls.target.y += dy; cam.position.y += dy;
+  const tz = (typeof RANGE !== 'undefined' ? RANGE.zoom : 0) * 3.4 * S.sc, dz = (tz - controls.target.z) * (1 - Math.exp(-4 * dt));   // on the range, look ahead toward the targets
+  controls.target.z += dz; cam.position.z += dz;
 }
 function frameCamera() {
   const w = innerWidth, h = innerHeight;
   // centre the rig between the controls at the top and the deck at the bottom
   // on a phone an open drawer is a bottom sheet, so the rig is framed in the space above it instead of above the deck
-  const sheet = w <= 640 && [tuneEl, drawer, libEl, document.getElementById('wx')].find(d => d.classList.contains('open'));
+  const sheet = w <= 640 && [tuneEl, drawer, libEl, document.getElementById('wx'), document.getElementById('wfx')].find(d => d.classList.contains('open'));
   const topUI = Math.max(viewsEl.getBoundingClientRect().bottom, w <= 640 ? document.getElementById('rigLabel').getBoundingClientRect().bottom + 40 : 0) + 6;   // phones stack the rig line and the move chips under the views
   const deckH = sheet ? h - sheet.getBoundingClientRect().top + 8 : deck.classList.contains('dim') && w <= 640 ? 0 : deck.getBoundingClientRect().height + 18;
   const lift = Math.max(0, deckH - topUI);
   const fullH = h + lift;
-  const base = half * Math.max(1, 0.3 + 0.75 * S.sc) * (1 + 0.25 * S.stance) + camAir * 0.55;   // pull back while airborne; zoom out less than the walker grows
+  const base = half * Math.max(1, 0.3 + 0.75 * S.sc) * (1 + 0.25 * S.stance) * (1 + 0.65 * RANGE.zoom) + camAir * 0.55;   // the range pulls the view back to show the targets   // pull back while airborne; zoom out less than the walker grows
   // a tall, narrow (phone) screen widens the view until the walker's footprint fits across it
   const avail = Math.max(120, h - topUI - deckH);                     // the band the rig is framed in
   const top = Math.max(base * fullH / h, base * 0.8 * fullH / w, w <= 640 ? base * 0.75 * fullH / avail : 0);
@@ -3023,6 +3540,8 @@ const ICON = {
   laser:  '<circle cx="5.5" cy="12" r="2.5"/><path d="M8.5 12H21M14 7.5l1.8-1.8M14 16.5l1.8 1.8"/>',
   grenade:'<path d="M3.5 19C6 9.5 13.5 6 19 7.5"/><circle cx="19" cy="7.5" r="2.2"/>',
   salvo:  '<path d="M4 20L13 11M8 20l9-9M12 20l8-8"/><path d="M13 7l2-2 2 2M17 7l2-2 2 2"/>',
+  arc:    '<path d="M13 2.5L5.5 13h5.5L9.5 21.5 18.5 10H13z"/>',
+  flame:  '<path d="M12 21.5c-4 0-6.5-2.7-6.5-6.2 0-3.6 3-5.5 3.6-9.8 2.3 1.5 3.4 3.6 3.4 5.8.8-.7 1.3-1.9 1.4-3.2 2.4 2 4.6 4.5 4.6 7.6 0 3.3-2.6 5.8-6.5 5.8z"/>',
 };
 const BODY_KEYS = [
   ['idle', 'Idle', '1', 'Stand and breathe'], ['warmup', 'Warm up', '2', 'Power up from a crouch'],
@@ -3035,6 +3554,7 @@ const WEAP_KEYS = [
   ['cannon', 'Cannon', 'C', 'Main cannon'], ['mg', 'Machine gun', 'M', 'Hull machine gun'],
   ['laser', 'Laser', 'L', 'Charge and fire the laser'], ['grenade', 'Grenade', 'G', 'Grenade launcher'],
   ['salvo', 'Missiles', 'S', 'Missile salvo: 16 tubes rippled from both racks'],
+  ['arc', 'Lightning', 'E', 'Chain lightning: jumps from target to target'], ['flame', 'Flamer', 'F', 'Flamethrower'],
 ];
 const keyEls = {};
 function buildKeys(list, host) {
@@ -3057,6 +3577,7 @@ addEventListener('keydown', e => {
   const k = e.key.toLowerCase();
   if (k === 't') { setTuning(!S.tuning); return; }
   if (k === 'u') { openLib(); return; }
+  if (k === 'w') { openWfx(); return; }
   if (k === 'escape' && libEl.classList.contains('open')) { openLib(false); return; }
   if (k === 'escape' && S.tuning) { setTuning(false); return; }
   if (S.tuning && KEYMAP[k]) return;
@@ -3182,7 +3703,7 @@ pauseBtn.addEventListener('click', togglePause);
 
 const drawer = document.getElementById('drawer'), advBtn = document.getElementById('adv');
 function openDrawer(open = !drawer.classList.contains('open')) {
-  if (open && S.tuning) setTuning(false); if (open) { openLib(false); wxEl?.classList.remove('open'); } drawer.classList.toggle('open', open); advBtn.setAttribute('aria-expanded', open);
+  if (open && S.tuning) setTuning(false); if (open) { openLib(false); wxEl?.classList.remove('open'); wfxEl?.classList.remove('open'); } drawer.classList.toggle('open', open); advBtn.setAttribute('aria-expanded', open);
   if (open && seenNew) revealNew('adv'); }
 advBtn.addEventListener('click', () => openDrawer());
 document.getElementById('close').addEventListener('click', () => openDrawer(false));
@@ -3260,7 +3781,7 @@ function updateUI() {
   if (S.body && !S.dead) html += `<span class="chip">${LABEL[S.body.name]}</span>`;
   if (S.overloaded) html += '<span class="chip dead">Overloaded</span>';
   if (S.hit) html += '<span class="chip">Take hit</span>';
-  for (const id of Object.keys(S.weap)) html += `<span class="chip w">${LABEL[id]}</span>`;
+  for (const id of Object.keys(S.weap)) html += `<span class="chip w">${LABEL[id]}${WFX[id] ? ` · level ${wLv(id)}` : ''}</span>`;
   if (S.paused) html += '<span class="chip w">Paused</span>';
   if (html !== lastNow) { nowEl.innerHTML = html; lastNow = html; }
   if (OV.events) evEl.innerHTML = events.filter(e => S.time - e.t < 2.5)
@@ -3725,6 +4246,7 @@ function setTuning(on) {
   S.tuning = on;
   tuneBtn.setAttribute('aria-pressed', on); tuneEl.classList.toggle('open', on);
   if (on && wxEl) { wxEl.classList.remove('open'); wxBtn.setAttribute('aria-expanded', false); }
+  if (on && wfxEl) { wfxEl.classList.remove('open'); wfxBtn.setAttribute('aria-expanded', false); }
   if (!on && typeof setTuneMini === 'function') setTuneMini(false);
   document.getElementById('hint').style.visibility = on ? 'hidden' : '';
   deck.classList.toggle('dim', on);
@@ -3936,7 +4458,7 @@ libFile.addEventListener('change', async () => {
   } catch (err) { document.getElementById('libCurrent').innerHTML = `<b>Could not import</b><br>${err.message}. Pick a file saved with Export library.`; }
 });
 function openLib(open = !libEl.classList.contains('open')) {
-  if (open) { if (S.tuning) setTuning(false); drawer.classList.remove('open'); advBtn.setAttribute('aria-expanded', false); wxEl?.classList.remove('open'); renderLib(); }
+  if (open) { if (S.tuning) setTuning(false); drawer.classList.remove('open'); advBtn.setAttribute('aria-expanded', false); wxEl?.classList.remove('open'); wfxEl?.classList.remove('open'); renderLib(); }
   libEl.classList.toggle('open', open); libBtn.setAttribute('aria-expanded', open);
 }
 libBtn.addEventListener('click', () => openLib());
@@ -3956,7 +4478,7 @@ function layoutTop() {
 }
 addEventListener('resize', layoutTop); layoutTop(); document.fonts?.ready.then(layoutTop);
 function openWx(open = !wxEl.classList.contains('open')) {
-  if (open) { if (S.tuning) setTuning(false); openLib(false); openDrawer(false); }
+  if (open) { if (S.tuning) setTuning(false); openLib(false); openDrawer(false); openWfx(false); }
   wxEl.classList.toggle('open', open); wxBtn.setAttribute('aria-expanded', open);
   if (open && seenNew) revealNew('wxBtn');
 }
@@ -3977,6 +4499,86 @@ for (const [id, k] of [['wxFog', 'fog'], ['wxRain', 'rain'], ['wxSnow', 'snow'],
   document.getElementById(id).addEventListener('input', e => setWeather({ [k]: +e.target.value }));
 showWeather();
 document.getElementById('libClose').addEventListener('click', () => openLib(false));
+/* ---------- the Weapon FX tab (W52): pick a weapon, fire it, set its damage level 1–5 and its two colours ---------- */
+var wfxEl = document.getElementById('wfx'), wfxBtn = document.getElementById('wfxBtn');
+const WFX_MOD = { laser: 'laser', cannon: 'cannon', salvo: 'missiles', grenade: 'grenades', arc: 'tesla', flame: 'flamer' };
+const WFX_SHORT = { laser: 'Laser', cannon: 'Cannon', salvo: 'Missiles', grenade: 'Grenades', arc: 'Lightning', flame: 'Flamethrower' };
+const WFX_SETS = [[null], ['#e6f2ff', '#2f7bff'], ['#ecffd9', '#35c94a'], ['#f3e6ff', '#9a4dff'], ['#ffe6e1', '#ff2a1a'], ['#fff6d6', '#ffb020'], ['#ffffff', '#a9b8cc']];
+const WFX_SET_NAME = ['Its own colours', 'Blue', 'Green', 'Violet', 'Red', 'Gold', 'White'];
+const WUI = { cur: 'laser', repeat: false, next: 0, tour: null, wasBusy: false };
+const saveWfx = () => { try { localStorage.setItem(WFX_KEY, JSON.stringify(WFX)); } catch {} };
+function setRange(on, user) { RANGE.on = on; if (user) RANGE.touched = true; document.getElementById('wfxRange').checked = on; }
+function openWfx(open = !wfxEl.classList.contains('open')) {
+  if (open) { if (S.tuning) setTuning(false); openLib(false); openDrawer(false); openWx(false); if (!RANGE.touched) setRange(true); showWfx(); }
+  wfxEl.classList.toggle('open', open); wfxBtn.setAttribute('aria-expanded', open);
+  if (open && seenNew) revealNew('wfxBtn');
+}
+wfxBtn.addEventListener('click', () => openWfx());
+document.getElementById('wfxClose').addEventListener('click', () => openWfx(false));
+// fire from the tab: from the walker's own mounts if it carries this weapon, otherwise from the test stand on top
+function fxFire(w) {
+  if (S.tuning || isDown()) return;
+  if (fittedFor(w)) { act(w); return; }
+  if (TEST.type !== WFX_MOD[w]) setTest(WFX_MOD[w], w);
+  TEST.k = w; TEST.until = Infinity;
+  S.weap[w] = { t: 0, dur: weaponDur(w), shots: 0 }; logEvent(`fire · ${LABEL[w]} · test stand`);
+}
+function wfxTick() {
+  if (TEST.mod && !S.weap[TEST.k] && S.time > TEST.until) setTest(null);
+  if (S.paused || S.tuning) return;
+  const w = WUI.cur, busy = !!S.weap[w];
+  if (WUI.wasBusy && !busy) WUI.next = S.time + (WUI.tour ? 1.1 : 0.7);    // a breath between shots
+  WUI.wasBusy = busy;
+  if (busy || S.time < WUI.next || isDown()) return;
+  if (WUI.tour) {
+    if (WUI.tour.lv > 5) { WFX[w].level = WUI.tour.orig; WUI.tour = null; showWfx(); return; }
+    WFX[w].level = WUI.tour.lv++; showWfx(); fxFire(w); WUI.wasBusy = true; return;
+  }
+  if (WUI.repeat) { fxFire(w); WUI.wasBusy = true; }
+}
+function showWfx() {
+  const w = WUI.cur, d = WFX_DEF[w], c = WFX[w], L = wLv(w);
+  document.querySelectorAll('#wfxPick button').forEach(b => b.setAttribute('aria-pressed', b.dataset.w === w));
+  document.querySelectorAll('#wfxLv button').forEach(b => b.setAttribute('aria-pressed', +b.dataset.lv === L));
+  document.getElementById('wfxLvOut').textContent = WUI.tour ? `${L} of 5 · showing each level` : `${L} of 5`;
+  document.getElementById('wfxLvNote').textContent = d.lv[L - 1] + '.';
+  document.getElementById('wfxC1').value = c.c1; document.getElementById('wfxC2').value = c.c2;
+  document.getElementById('wfxC1L').textContent = d.l1; document.getElementById('wfxC2L').textContent = d.l2;
+  document.querySelectorAll('#wfxSw button').forEach((b, i) => { const [a, z] = i ? WFX_SETS[i] : [d.c1, d.c2]; b.style.background = `linear-gradient(135deg, ${a} 0 42%, ${z} 58%)`; b.setAttribute('aria-pressed', a === c.c1 && z === c.c2); });
+  document.getElementById('wfxFire').textContent = `Fire ${WFX_SHORT[w].toLowerCase()}`;
+  document.getElementById('wfxTour').textContent = WUI.tour ? 'Stop' : 'Fire levels 1 to 5';
+  const key = WEAP_KEYS.find(r => r[0] === w)?.[2];
+  const where = Object.values(HP).filter(h => h.type === WFX_MOD[w] && h.mod).map(h => h.slot.label.toLowerCase());
+  const legacy = (WEAPON_NEEDS[w] || []).some(k => FIT[k]);
+  document.getElementById('wfxFit').textContent = fittedFor(w)
+    ? `On this walker${where.length ? `: ${where.join(', ')}` : legacy ? ': the turret' : ''}. Key ${key} fires it too.`
+    : 'Not on this walker, so it fires from a test stand on top. Fit one on the Weapons page in Build rig.';
+}
+document.getElementById('wfxPick').innerHTML = WFX_ORDER.map(k => `<button data-w="${k}">${WFX_SHORT[k]}</button>`).join('');
+document.getElementById('wfxSw').innerHTML = WFX_SETS.map((_, i) => `<button title="${WFX_SET_NAME[i]}" aria-label="${WFX_SET_NAME[i]}"></button>`).join('');
+document.querySelectorAll('#wfxPick button').forEach(b => b.addEventListener('click', () => { WUI.cur = b.dataset.w; if (WUI.tour) { WFX[WUI.tour.w].level = WUI.tour.orig; WUI.tour = null; } showWfx(); }));
+document.querySelectorAll('#wfxLv button').forEach(b => b.addEventListener('click', () => { if (WUI.tour) return; WFX[WUI.cur].level = +b.dataset.lv; saveWfx(); showWfx(); }));
+document.querySelectorAll('#wfxSw button').forEach((b, i) => b.addEventListener('click', () => {
+  const d = WFX_DEF[WUI.cur], [a, z] = i ? WFX_SETS[i] : [d.c1, d.c2]; Object.assign(WFX[WUI.cur], { c1: a, c2: z }); saveWfx(); showWfx();
+}));
+for (const [id, k] of [['wfxC1', 'c1'], ['wfxC2', 'c2']]) document.getElementById(id).addEventListener('input', e => { WFX[WUI.cur][k] = e.target.value; saveWfx(); showWfx(); });
+document.getElementById('wfxFire').addEventListener('click', () => { if (WUI.tour) { WFX[WUI.cur].level = WUI.tour.orig; WUI.tour = null; showWfx(); } fxFire(WUI.cur); });
+document.getElementById('wfxTour').addEventListener('click', () => {
+  if (WUI.tour) { WFX[WUI.cur].level = WUI.tour.orig; WUI.tour = null; showWfx(); return; }
+  WUI.tour = { w: WUI.cur, lv: 1, orig: WFX[WUI.cur].level }; WUI.next = 0; delete S.weap[WUI.cur]; WUI.wasBusy = false; showWfx();
+});
+document.getElementById('wfxRepeat').addEventListener('change', e => { WUI.repeat = e.target.checked; WUI.next = 0; });
+document.getElementById('wfxRange').addEventListener('change', e => setRange(e.target.checked, true));
+document.getElementById('wfxReset').addEventListener('click', () => { const d = WFX_DEF[WUI.cur]; WFX[WUI.cur] = { level: 3, c1: d.c1, c2: d.c2 }; saveWfx(); showWfx(); });
+document.getElementById('wfxClear').addEventListener('click', clearRange);
+const wfxHash = () => WFX_ORDER.map(k => [k, WFX[k].level, WFX[k].c1.slice(1), WFX[k].c2.slice(1)].join('.')).join(',');
+document.getElementById('wfxLink').addEventListener('click', async e => {
+  const url = `${location.href.split('#')[0]}#fx=${WUI.cur}&wfx=${wfxHash()}`, b = e.currentTarget;
+  try { await navigator.clipboard.writeText(url); b.textContent = 'Copied'; } catch { prompt('Copy this link', url); }
+  setTimeout(() => { b.textContent = 'Copy link'; }, 1600);
+});
+showWfx();
+
 
 /* ---------- upper body and loadout ---------- */
 const upperEl = document.getElementById('upper'), upperOut = document.getElementById('upperOut');
@@ -4208,6 +4810,8 @@ if (hash.get('zf')) Z_FOLLOW = +hash.get('zf');
 if (hash.get('recoil')) { S.recoil = +hash.get('recoil'); document.getElementById('recoil').value = S.recoil; }
 if (hash.get('height')) setHeight(+hash.get('height'));
 if (hash.get('example') === 'twin') { twinCannonBiped(); S.sc = sizeFor(S.weight); }
+if (hash.get('wfx')) { for (const part of hash.get('wfx').split(',')) { const [k, lv, c1, c2] = part.split('.'); if (!WFX[k]) continue; if (+lv) WFX[k].level = clamp(+lv, 1, 5); if (/^[0-9a-f]{6}$/i.test(c1)) WFX[k].c1 = '#' + c1; if (/^[0-9a-f]{6}$/i.test(c2)) WFX[k].c2 = '#' + c2; } showWfx(); }
+if (hash.get('fx')) { if (WFX[hash.get('fx')]) WUI.cur = hash.get('fx'); openWfx(true); }
 if (hash.get('weather')) { const c = {}; for (const part of hash.get('weather').split(',')) { const [k, v] = part.split(':'); if (WX_PRESETS[k] && v == null) Object.assign(c, WX_PRESETS[k]); else c[k] = +v; } setWeather(c); }
 if (hash.get('aim')) { S.aim = hash.get('aim'); document.querySelectorAll('#aim button').forEach(x => x.setAttribute('aria-pressed', x.dataset.aim === S.aim)); }
 if (hash.get('yaw')) { S.aim = 'cursor'; S.cursorYaw = +hash.get('yaw'); }
@@ -4229,6 +4833,7 @@ function tick(now) {
   showRefs();
   frameCamera();
   updateWeather(S.paused ? 0 : rdt * S.speed);
+  wfxTick();
   updateUI();
   renderer.render(scene, cam);
 }
