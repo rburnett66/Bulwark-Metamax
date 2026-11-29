@@ -192,6 +192,49 @@
   .swatches{display:flex;gap:6px;flex-wrap:wrap}
   .swatches button{width:32px;height:30px;border-radius:8px;border:1px solid var(--line);cursor:pointer;padding:0}
   .swatches button[aria-pressed="true"]{outline:2px solid var(--text);outline-offset:1px}
+  /* W53 damage and range */
+  .wmsg{margin:-2px 0 0;padding:7px 10px;border-radius:8px;background:rgba(255,179,92,.1);border:1px solid rgba(255,179,92,.35);color:#ffd2a0;font-size:12.5px;line-height:1.4}
+  .rbar{position:relative;margin:2px 4px 4px}
+  .rbar .trk{position:absolute;left:0;right:0;height:10px;border-radius:5px;background:rgba(255,255,255,.06);overflow:hidden}
+  .rbar .band{position:absolute;top:0;bottom:0}
+  .rbar .close{background:repeating-linear-gradient(135deg,rgba(255,255,255,.12) 0 3px,transparent 3px 7px)}
+  .rbar .full{background:#8fd3c8}
+  .rbar .fall{background:linear-gradient(90deg,#8fd3c8,rgba(143,211,200,calc(var(--f) * .9)))}
+  .rbar .tk{position:absolute;font-size:10.5px;color:var(--faint);transform:translateX(-50%);white-space:nowrap}
+  .rbar .tk:first-of-type{transform:none}
+  .rbar .mk{position:absolute;transform:translateX(-50%);font:600 10.5px/14px "Barlow",sans-serif;padding:0 5px;border-radius:7px;background:rgba(10,14,18,.85);border:1px solid currentColor;white-space:nowrap}
+  .rbar .pin{position:absolute;width:1px;background:currentColor;opacity:.7}
+  .strong{color:#7ee08a}.fair{color:#e6ebf0}.weak{color:#ffb35c}.poor{color:#ff7a6a}.off{color:#7d8794}
+  .wdt{width:100%;border-collapse:collapse;font-size:12.5px}
+  .wdt th:first-child{width:40%}
+  .wdt th{font-weight:500;color:var(--faint);font-size:11px;text-align:left;padding:0 4px 4px}
+  .wdt td{padding:6px 4px;border-top:1px solid var(--line-soft);vertical-align:top}
+  .wdt td b{display:block;color:var(--text);font-weight:600}
+  .wdt small{display:block;font-size:11px;color:var(--faint);margin-top:2px}
+  .wdt tr.strong small:last-child,.wdt tr.weak small:last-child,.wdt tr.poor small:last-child{color:inherit}
+  .wdt .n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+  .wdt td.n{font-weight:600;color:var(--text);font-size:14px}
+  .wdt td.n small{font-weight:500;color:var(--faint)}
+  .wdt .eb{display:block;width:64px;height:6px;margin-top:5px;border-radius:3px;background:rgba(255,255,255,.08);overflow:hidden}
+  .wdt .eb i{display:block;height:100%;background:currentColor}
+  .wdgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px 10px}
+  .wdgrid label{display:flex;flex-direction:column;gap:4px;font-size:12.5px;color:var(--muted)}
+  .wdgrid label[hidden]{display:none}
+  .wdgrid .num-in{width:100%;box-sizing:border-box}
+  .wdscroll{overflow-x:auto}
+  .wdm{border-collapse:collapse;font-size:12px;width:100%}
+  .wdm th{font-weight:500;color:var(--faint);font-size:11px;text-align:left;padding:0 3px 4px}
+  .wdm td{padding:2px 3px;color:var(--muted)}
+  .wdm tr.cur td{color:var(--text);background:rgba(143,211,200,.12)}
+  .wdm input{width:52px;height:26px;box-sizing:border-box;border-radius:6px;border:1px solid var(--line);background:rgba(0,0,0,.2);color:var(--text);padding:0 4px;font:500 12.5px "Barlow",sans-serif}
+  #tgtLayer{position:fixed;inset:0;pointer-events:none;overflow:hidden}
+  .tl{position:absolute;left:0;top:0;text-align:center;font:600 11.5px/1.25 "Barlow",sans-serif;color:#f4f6f8;text-shadow:0 1px 2px rgba(0,0,0,.95),0 0 6px rgba(0,0,0,.7);white-space:nowrap}
+  .tl span{display:block;font-weight:600;font-size:11px}
+  .tl .hb{width:58px;height:4px;margin:3px auto 2px;background:rgba(0,0,0,.6);border-radius:2px;overflow:hidden}
+  .tl .hb i{display:block;height:100%;background:#7ee08a}
+  .dn{position:absolute;left:0;top:0;font:700 16px "Barlow",sans-serif;text-shadow:0 1px 3px #000,0 0 8px rgba(0,0,0,.7);white-space:nowrap}
+  .dn.tag{font-size:13px;color:#fff}
+  @media (max-width:640px){ .tl{font-size:10px} .tl span{display:none} .tl .hb{width:40px} .dn{font-size:13px} }   /* phones: name, distance and health only */
   #wfx .row3 .reset{font-size:12.5px;padding:0 4px}
   .drawer header{display:flex;justify-content:space-between;align-items:center;padding:10px 16px 6px}
   .drawer header b{font:600 16px "Barlow Semi Condensed",sans-serif}
@@ -326,6 +369,7 @@
 </head>
 <body>
 <canvas id="c" tabindex="0" aria-label="3D view of the walker"></canvas>
+<div id="tgtLayer" aria-hidden="true"></div>
 <div class="joy" id="joy" hidden data-new="joystick-2026-11-27">
   <div class="joy-top"><span id="joyLabel">Move</span><span class="newtag" hidden>New</span></div>
   <div class="joy-pad" id="joyPad" role="application" aria-label="Joystick: drag to move the selected joint"><div class="joy-knob" id="joyKnob"></div></div>
@@ -333,7 +377,7 @@
 </div>
 
 <div class="brand">
-  <b>Walker viewer <span class="build" title="Build stamp: if this is older than the one you were told about, your browser has an old copy">build 29 Nov · weapon FX</span></b>
+  <b>Walker viewer <span class="build" title="Build stamp: if this is older than the one you were told about, your browser has an old copy">build 29 Nov · damage and range</span></b>
   <div class="rig">
     <div class="legs" role="group" aria-label="Legs">
       <button data-legs="2" aria-pressed="false" title="Two legs, reverse knees">2</button>
@@ -572,6 +616,13 @@
       <div class="wxpre" id="wfxPick"></div></div>
     <div class="row2"><button class="primary" id="wfxFire" style="flex:1.2">Fire</button><button class="reset" id="wfxTour" style="flex:1">Fire levels 1 to 5</button></div>
     <p class="note" id="wfxFit" style="margin:-4px 0 0"></p>
+    <p class="wmsg" id="wfxMsg" role="status" hidden></p>
+    <div class="field" data-new="damage-range-2026-11-29" data-new-btn="wfxBtn"><div class="top"><span>Damage and range <span class="newtag" hidden>New</span></span></div>
+      <p class="note" id="wdRole" style="margin:0 0 6px;color:var(--muted)"></p>
+      <div class="rbar" id="wdBar" aria-label="Range of this weapon, with the targets"></div>
+      <p class="note" id="wdBand" style="margin:0 0 8px"></p>
+      <table class="wdt" id="wdTable"></table>
+      <p class="note" id="wdNote" style="margin:6px 0 0"></p></div>
     <div class="field"><div class="top"><span>Damage level</span><output id="wfxLvOut">3 of 5</output></div>
       <div class="seg" id="wfxLv"><button data-lv="1">1</button><button data-lv="2">2</button><button data-lv="3">3</button><button data-lv="4">4</button><button data-lv="5">5</button></div>
       <p class="note" id="wfxLvNote" style="margin:0"></p></div>
@@ -580,8 +631,33 @@
       <div class="swatches" id="wfxSw" aria-label="Colour sets"></div></div>
     <label class="tog">Keep firing <input type="checkbox" id="wfxRepeat"></label>
     <label class="tog">Targets on the range <input type="checkbox" id="wfxRange"></label>
+    <div class="field" id="wdLayoutF"><div class="top"><span>Target layout</span></div>
+      <div class="wxpre" id="wdLayout"><button data-l="mixed">Mixed</button><button data-l="close">Close assault</button><button data-l="armour">Armour column</button><button data-l="line">Side by side</button></div>
+      <label class="field" id="wdAtF" hidden style="margin-top:8px"><div class="top">All five at <output id="wdAtOut"></output></div><input type="range" id="wdAt" min="5" max="100" step="1"></label></div>
     <div class="row3"><button class="reset" id="wfxReset" title="This weapon back to level 3 and its own colours">Reset weapon</button><button class="reset" id="wfxClear" title="Remove scorch marks and fires; mend the targets">Clear range</button><button class="reset" id="wfxLink" title="Copy a link that opens these weapon settings">Copy link</button></div>
   </div>
+  <details id="wdTune"><summary>Tune this weapon's damage</summary><div class="body-in">
+    <div class="wdgrid">
+      <label>Damage type<select id="wdTypeSel" data-wd="type" class="num-in"></select></label>
+      <label><span id="wdDmgL">Damage per hit</span><input type="number" class="num-in" data-wd="dmg" min="1" max="9999" step="1"></label>
+      <label>Armour piercing, 0–100<input type="number" class="num-in" data-wd="pen" min="0" max="100" step="1"></label>
+      <label>Splash radius, m<input type="number" class="num-in" data-wd="splash" min="0" max="30" step="0.5"></label>
+      <label>Closest shot, m<input type="number" class="num-in" data-wd="min" min="0" max="300" step="1"></label>
+      <label>Full damage to, m<input type="number" class="num-in" data-wd="best" min="0" max="300" step="1"></label>
+      <label>Farthest shot, m<input type="number" class="num-in" data-wd="max" min="1" max="300" step="1"></label>
+      <label>Damage at farthest, %<input type="number" class="num-in" data-wd="floor" min="0" max="100" step="5"></label>
+      <label id="wdJumpL">Each jump keeps, %<input type="number" class="num-in" data-wd="jump" min="0" max="100" step="5"></label>
+      <label id="wdBurnL">Afterburn, % per second<input type="number" class="num-in" data-wd="burn" min="0" max="100" step="5"></label>
+    </div>
+    <p class="note" style="margin:8px 0">These are the level 3 numbers; each damage level scales them like its effects (level 1 ×0.55, level 5 ×1.75). Armour piercing at or above a target's armour does full damage; each point short takes off 1%.</p>
+    <button class="reset" id="wdReset">Reset this weapon's damage</button>
+  </div></details>
+  <details id="wdArmour"><summary>Armour table and targets</summary><div class="body-in">
+    <p class="note" style="margin:0 0 6px">How hard each damage type hits each armour class: Bulwark's table, plus Piercing and Beam. The picked weapon's row is lit.</p>
+    <div class="wdscroll"><table class="wdm" id="wdMatrix"></table></div>
+    <div class="wdscroll" style="margin-top:10px"><table class="wdm" id="wdTargets"></table></div>
+    <button class="reset" id="wdResetAll" style="margin-top:10px">Reset the table and targets</button>
+  </div></details>
 </aside>
 <aside class="drawer" id="drawer" aria-label="Advanced settings">
   <header><b>Advanced</b><button class="x" id="close" aria-label="Close">✕</button></header>
@@ -1356,6 +1432,76 @@ const wLv = w => clamp(Math.round(WFX[w]?.level || 3), 1, 5), wK = w => LV_K[wLv
 const wCol = (w, i) => WFX[w][i ? 'c2' : 'c1'];
 const hexN = s => parseInt(String(s).replace('#', ''), 16);
 
+/* ---------- the damage model (W53, owner 2026-11-29: "tune these weapons for effective damage against armor and apply a
+   concept of range. For example fire against organic at short range, versus artillery against armor at long range").
+   Bulwark's own vocabulary (src/data/tables.js): a damage type × armour class table (its EFFECTIVENESS rows for the
+   ground classes, plus Piercing and Beam, which the walker's cannon and laser need), then an armour rating each hit must
+   pierce, then the range band. One hit's damage =
+     damage × level (LV_K) × type-vs-class × armour factor × range factor
+   armour factor: 1 when piercing ≥ armour, else 1 − (armour − piercing)/100, never under 0.15
+   range factor:  no shot inside min or past max; full damage out to best, falling to `floor` of it at max */
+const DMG_TYPES = ['Kinetic', 'Piercing', 'Concussion', 'Fire', 'Electric', 'Beam', 'Toxic', 'Frost'];
+const ARMOR_CLS = ['Organic', 'Machinery', 'Structure', 'Energy'];
+const EFF_DEF = {
+  Kinetic:    { Organic: 1,   Machinery: 1,   Structure: 1,   Energy: 1.1 },
+  Piercing:   { Organic: 0.5, Machinery: 1.4, Structure: 1,   Energy: 0.8 },
+  Concussion: { Organic: 0.4, Machinery: 1.7, Structure: 1,   Energy: 0.4 },
+  Fire:       { Organic: 1.3, Machinery: 0.8, Structure: 1.1, Energy: 0.8 },
+  Electric:   { Organic: 0.5, Machinery: 1.8, Structure: 0.5, Energy: 0.6 },
+  Beam:       { Organic: 1,   Machinery: 1.1, Structure: 0.6, Energy: 0.5 },
+  Toxic:      { Organic: 1.8, Machinery: 0.1, Structure: 0,   Energy: 0 },
+  Frost:      { Organic: 0.6, Machinery: 0.6, Structure: 0.5, Energy: 0.9 },
+};
+// the targets: r is the hit radius and cy the aim height, in metres
+const TCLS_DEF = {
+  inf:    { name: 'Infantry',         cls: 'Organic',   hp: 120,  armor: 0,  r: 1.6, cy: 1.0 },
+  light:  { name: 'Light vehicle',    cls: 'Machinery', hp: 300,  armor: 20, r: 2.3, cy: 1.2 },
+  heavy:  { name: 'Heavy tank',       cls: 'Machinery', hp: 900,  armor: 70, r: 3.4, cy: 1.6 },
+  bunker: { name: 'Bunker',           cls: 'Structure', hp: 1200, armor: 50, r: 2.9, cy: 1.4 },
+  shield: { name: 'Shield generator', cls: 'Energy',    hp: 500,  armor: 25, r: 2.6, cy: 1.8 },
+};
+const TCLS_ORDER = ['inf', 'light', 'heavy', 'bunker', 'shield'];
+// per weapon: damage type, damage per hit (per second for the laser and the flame), armour piercing 0–100, splash
+// radius (m), the range band (m), and the extras: lightning keeps `jump` of its damage at each jump; fire leaves the
+// target burning for 3 s at `burn` of the flame's damage per second
+const WD_DEF = {
+  laser:   { type: 'Beam',       dmg: 90,  pen: 45, splash: 0, min: 0,  best: 35, max: 70, floor: 0.5,
+             role: 'Mid range, steady: good all round, weak against shields and bunkers.' },
+  cannon:  { type: 'Piercing',   dmg: 140, pen: 80, splash: 3, min: 15, best: 70, max: 90, floor: 0.75,
+             role: 'Artillery: long range, punches through heavy armour, wasted on infantry.' },
+  salvo:   { type: 'Concussion', dmg: 45,  pen: 60, splash: 3, min: 25, best: 80, max: 95, floor: 0.8,
+             role: 'Long range: a salvo that wrecks vehicles. It can’t fire at anything close.' },
+  grenade: { type: 'Kinetic',    dmg: 110, pen: 10, splash: 6, min: 8,  best: 30, max: 40, floor: 0.6,
+             role: 'Mid range splash: clears infantry, bounces off armour.' },
+  arc:     { type: 'Electric',   dmg: 70,  pen: 30, splash: 0, min: 0,  best: 18, max: 30, floor: 0.5, jump: 0.8,
+             role: 'Short range: fries machines and jumps between them.' },
+  flame:   { type: 'Fire',       dmg: 140, pen: 5,  splash: 0, min: 0,  best: 12, max: 20, floor: 0.4, burn: 0.2,
+             role: 'Short range: burns infantry out, little use against armour.' },
+};
+const WD_PER = { laser: 'second', cannon: 'shell', salvo: 'missile', grenade: 'grenade', arc: 'strike', flame: 'second' };
+const clone_ = o => JSON.parse(JSON.stringify(o));
+const WD = clone_(WD_DEF), EFF = clone_(EFF_DEF), TCLS = clone_(TCLS_DEF);
+const WD_KEY = 'mm-model-forge.walker-damage';
+const WD_SAVE = {};                                                // the range layout is saved with the numbers
+try { const s = JSON.parse(localStorage.getItem(WD_KEY) || '{}');
+  for (const k in s.wd || {}) if (WD[k]) { const { role, ...v } = s.wd[k]; Object.assign(WD[k], v); }
+  for (const k in s.eff || {}) if (EFF[k]) Object.assign(EFF[k], s.eff[k]);
+  for (const k in s.tcls || {}) if (TCLS[k]) { const { hp, armor } = s.tcls[k]; Object.assign(TCLS[k], { hp: +hp || TCLS[k].hp, armor: armor ?? TCLS[k].armor }); }
+  Object.assign(WD_SAVE, s.range || {}); } catch {}
+const saveWd = () => { try { localStorage.setItem(WD_KEY, JSON.stringify({ wd: WD, eff: EFF, tcls: TCLS, range: { layout: RANGE.layout, at: RANGE.at } })); } catch {} };
+const armorF = (pen, armor) => pen >= armor ? 1 : Math.max(0.15, 1 - (armor - pen) / 100);
+function rangeF(w, m) {
+  const d = WD[w]; if (m < d.min - 1e-6 || m > d.max + 1e-6) return 0;
+  return m <= d.best ? 1 : 1 - (1 - d.floor) * (m - d.best) / Math.max(1e-3, d.max - d.best);
+}
+function effOf(w, cls, m, anyRange = false) {                    // m: the distance in metres; anyRange skips the band (afterburn)
+  const d = WD[w], c = TCLS[cls], typeM = EFF[d.type]?.[c.cls] ?? 1, armM = armorF(d.pen, c.armor);
+  const rF = anyRange ? 1 : rangeF(w, m), lvK = LV_K[wLv(w)];
+  return { typeM, armM, rF, lvK, mult: typeM * armM, dmg: d.dmg * lvK * typeM * armM * rF };
+}
+const effRate = mult => mult >= 1.25 ? 'strong' : mult >= 0.85 ? 'fair' : mult >= 0.5 ? 'weak' : 'poor';
+const EFF_WORD = { strong: 'Strong', fair: 'Fair', weak: 'Weak', poor: 'Poor' };
+
 /* ---------- effects ---------- */
 const flashes = [];
 const flashMat = additive(0xffd08f, 0.95);
@@ -1585,7 +1731,8 @@ function spawnMissile(tube, i) {
   const p0 = m.position.clone(), dir = V(0, 0, 1).applyQuaternion(wq);
   const aim = V(0, 0, 1).applyAxisAngle(Y_AXIS, S.yaw);                      // where the body faces
   const range = (16 + 8 * Math.random()) * Math.sqrt(sc);
-  const tl = RANGE.on ? RANGE.list : null, tg = tl ? tl[i % tl.length] : null;  // on the range, the salvo spreads over the targets
+  const tl = RANGE.on ? RANGE.list.filter(t => inRange('salvo', t)) : [], tg = tl.length ? tl[i % tl.length] : null;  // on the range, the salvo spreads over the targets it can reach
+  if (!i && RANGE.on && !tg) noTarget('salvo');
   const p2 = tg ? tgtCenter(tg).add(V(rnd(0.3 * sc), rnd(0.2 * sc), rnd(0.15 * sc)))
                : V(p0.x + aim.x * range + rnd(2.2 * sc), 0.05, p0.z + aim.z * range + rnd(2.2 * sc));
   const p1 = p0.clone().addScaledVector(dir, (tg ? 2 : 3.5) * sc); p1.y += 3 * sc;
@@ -1602,8 +1749,7 @@ function spawnMissile(tube, i) {
     if (trail > 0.035 && OV.smoke) { trail = 0; puff(prev, V(rnd(0.1), 0.1, rnd(0.1)), { color: 0xb9bec5, r0: 0.03 * sc, r1: 0.22 * sc * (0.6 + 0.15 * L), life: 0.8 + 0.12 * L, opacity: 0.22 + 0.04 * L, rise: 0.1 }); }
     if (k_ >= 1) {
       scene.remove(m); const sz = 0.45 * sc * k; blast(m.position, sz, 'salvo');
-      if (tg) hitTarget(tg, 0.3 * k, hexN(wCol('salvo', 1)), 1.5 * k);
-      if (L >= 4) { const at = m.position.clone(); at.y = 0; for (let j = 0; j < (L === 4 ? 3 : 5); j++) later(0.07 + 0.06 * j, () => blast(V(at.x + rnd(sz * 1.1), 0, at.z + rnd(sz * 1.1)), sz * 0.55, 'salvo', { small: true })); }
+      if (L >= 4) { const at = m.position.clone(); at.y = 0; for (let j = 0; j < (L === 4 ? 3 : 5); j++) later(0.07 + 0.06 * j, () => blast(V(at.x + rnd(sz * 1.1), 0, at.z + rnd(sz * 1.1)), sz * 0.55, 'salvo', { small: true, noDmg: true })); }
       if (i === 15) logEvent('salvo · impacts'); return false;
     }
     return true;
@@ -1737,74 +1883,218 @@ function updGroundFx(dt) {
 }
 const flameLight = new THREE.PointLight(0xff7a30, 0, 9, 2), arcLight = new THREE.PointLight(0x8fb0ff, 0, 9, 2); scene.add(flameLight, arcLight);
 
-/* the target range */
-const RANGE = { on: false, list: [], zoom: 0, touched: false };
-const TGT_SPOTS = [[-3.1, 6.2], [-1.5, 7.7], [0.3, 5.6], [1.8, 7.9], [3.3, 6.5]];
+/* the target range (W53): five targets of five classes, at real distances in metres from the walker, life-size
+   (infantry stand about 1.8 m tall whatever the walker weighs). Each has hit points and armour; a hit's damage is worked
+   out by the damage model above and floats up off the target, coloured by how well that weapon suits it. A target at
+   zero hit points is destroyed and comes back after a few seconds. Walking closes the range; a target walked past comes
+   back at its starting distance. */
+const U_ = 1 / 2.7;                                                // metres to scene units (M_PER_UNIT is defined further down)
+const RANGE = { on: false, list: [], zoom: 0, touched: false, layout: 'mixed', at: 30, far: 8, cx: 0, cz: 3 };
+if (['mixed', 'close', 'armour', 'line'].includes(WD_SAVE.layout)) RANGE.layout = WD_SAVE.layout;
+if (+WD_SAVE.at) RANGE.at = clamp(+WD_SAVE.at, 5, 100);
+// layouts: [class, across (m, + is the walker's left as seen from behind), ahead (m)]
+const LAYOUTS = {
+  mixed:  [['inf', -6, 10], ['light', 7, 22], ['shield', -10, 34], ['heavy', 5, 50], ['bunker', -6, 72]],
+  close:  [['inf', -4, 7], ['inf', 5, 11], ['light', -8, 15], ['inf', 1, 18], ['light', 9, 25]],
+  armour: [['heavy', -10, 42], ['light', 8, 50], ['heavy', 0, 60], ['bunker', -12, 76], ['heavy', 12, 84]],
+};
+const LAYOUT_NAME = { mixed: 'Mixed', close: 'Close assault', armour: 'Armour column', line: 'Side by side' };
+const layoutSpots = () => RANGE.layout === 'line'
+  ? TCLS_ORDER.map((c, i) => [c, (i - 2) * clamp(RANGE.at * 0.3, 4.5, 10), RANGE.at])
+  : LAYOUTS[RANGE.layout];
 const tgtChar = new THREE.Color(0x1c1a18), tmpT = V();
-for (const [x, z] of TGT_SPOTS) {
-  const g = new THREE.Group(); g.visible = false; scene.add(g);
-  const tilt = holder(g, 0, 0.16, 0), mats = [];
-  const steel = new THREE.MeshStandardMaterial({ color: 0x8a939b, roughness: 0.7, metalness: 0.35 });
-  const white = new THREE.MeshStandardMaterial({ color: 0xd9dde1, roughness: 0.8 }), red = new THREE.MeshStandardMaterial({ color: 0xc4473a, roughness: 0.8 });
-  for (const m of [steel, white, red]) mats.push({ m, base: m.color.clone() });
-  rbox(1.0, 0.16, 0.55, M.dark, g, 0, 0.08, 0, 0.03);
-  for (const sx of [-0.32, 0.32]) rbox(0.08, 0.36, 0.08, M.dark, tilt, sx, 0.18, 0.04, 0.02);
-  rbox(0.9, 0.85, 0.1, steel, tilt, 0, 0.69, 0, 0.03);
-  for (const [r0, r1, m, zz] of [[0.26, 0.36, white, -0.052], [0.14, 0.24, red, -0.053], [0, 0.1, white, -0.054]]) {
-    const ring = new THREE.Mesh(new THREE.RingGeometry(r0, r1, 32), m); ring.rotation.y = Math.PI; ring.position.set(0, 0.69, zz); tilt.add(ring);
+const TGT_MASS = { inf: 1, light: 0.5, heavy: 0.12, bunker: 0, shield: 0.08 };   // how far a hit rocks it
+const shieldMat = () => new THREE.MeshBasicMaterial({ color: 0x7fd8ff, transparent: true, opacity: 0.13, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
+function tgtModel(t, cls) {
+  for (const o of [...t.tilt.children]) { t.tilt.remove(o); o.traverse(n => { n.geometry?.dispose(); if (n.material && !t.mats.some(x => x.m === n.material)) n.material.dispose?.(); }); }
+  t.mats.forEach(({ m }) => m.dispose()); t.mats.length = 0; t.dome = null;
+  const std = (c, r = 0.78, mt = 0.15) => { const m = new THREE.MeshStandardMaterial({ color: c, roughness: r, metalness: mt }); t.mats.push({ m, base: m.color.clone() }); return m; };
+  const B = (w, h, d, m, x, y, z, r = 0.06) => rbox(w * U_, h * U_, d * U_, m, t.tilt, x * U_, y * U_, z * U_, r * U_);
+  if (cls === 'inf') {                                             // a fire team of three, rifles toward the walker
+    const cloth = std(0x5d6648), gear = std(0x34382f), skin = std(0xc39a74);
+    for (const [x, z] of [[-1.0, 0.25], [0, -0.35], [1.0, 0.3]]) {
+      B(0.38, 0.85, 0.26, cloth, x, 0.43, z); B(0.54, 0.62, 0.32, cloth, x, 1.16, z); B(0.4, 0.44, 0.22, gear, x, 1.2, z + 0.24);
+      B(0.26, 0.27, 0.26, skin, x, 1.6, z); B(0.32, 0.12, 0.32, gear, x, 1.78, z); B(0.08, 0.09, 0.95, gear, x + 0.18, 1.2, z - 0.42, 0.02);
+    }
+  } else if (cls === 'light') {                                    // a four-wheeled scout car with a gun
+    const paint = std(0x9a8d64), dark = std(0x26282a, 0.9);
+    for (const x of [-1.45, 1.45]) for (const z of [-1.08, 1.08]) B(0.95, 0.95, 0.38, dark, x, 0.48, z, 0.3);
+    B(4.4, 0.95, 2.1, paint, 0, 1.0, 0, 0.18); B(1.9, 0.8, 1.9, paint, -0.6, 1.85, 0, 0.18); B(0.9, 0.45, 1.7, dark, 0.65, 1.7, 0, 0.1);
+    B(0.12, 0.12, 1.3, dark, -0.6, 2.05, -1.2, 0.04);
+  } else if (cls === 'heavy') {                                    // a main battle tank, gun on the walker
+    const paint = std(0x667152, 0.7, 0.25), dark = std(0x232524, 0.9);
+    for (const z of [-1.5, 1.5]) B(6.6, 1.15, 0.9, dark, 0, 0.58, z, 0.3);
+    B(6.8, 0.95, 3.3, paint, 0, 1.45, 0, 0.18); B(1.2, 0.5, 3.0, paint, 3.2, 1.25, 0, 0.12);
+    B(3.1, 0.95, 2.5, paint, -0.5, 2.38, 0, 0.3); B(0.6, 0.4, 0.6, dark, -1.2, 3.0, 0.6, 0.1);
+    B(0.26, 0.26, 4.4, dark, -0.5, 2.42, -3.4, 0.08); B(0.4, 0.4, 0.5, dark, -0.5, 2.42, -5.5, 0.1);
+  } else if (cls === 'bunker') {                                   // a concrete pillbox with a firing slit
+    const conc = std(0xa39f95, 0.95, 0), dark = std(0x1d1d1c, 0.9), bag = std(0x8f7f5a, 1, 0);
+    B(5.0, 2.3, 4.0, conc, 0, 1.15, 0, 0.35); B(5.5, 0.4, 4.5, conc, 0, 2.45, 0, 0.18); B(3.0, 0.32, 0.12, dark, 0, 1.55, -2.03, 0.04);
+    for (let i = 0; i < 5; i++) B(0.95, 0.45, 0.6, bag, -2.0 + i * 1.0, 0.23, -2.5, 0.2);
+  } else {                                                         // a shield generator: an emitter on a mast inside its dome
+    const metal = std(0x7f8892, 0.45, 0.6), dark = std(0x2a2e33, 0.8), glow = std(0x9fe6ff, 0.3, 0);
+    glow.emissive.set(0x2a8fc0); t.glowM = glow;
+    B(2.8, 0.6, 2.8, dark, 0, 0.3, 0, 0.12); B(1.6, 0.6, 1.6, metal, 0, 0.9, 0, 0.12); B(0.42, 2.6, 0.42, metal, 0, 2.3, 0, 0.1);
+    B(1.0, 1.0, 1.0, glow, 0, 3.75, 0, 0.5);
+    const dome = new THREE.Mesh(new THREE.SphereGeometry(3.3 * U_, 32, 16, 0, Math.PI * 2, 0, Math.PI / 2), shieldMat()); dome.renderOrder = 3;
+    t.tilt.add(dome); t.dome = dome;
   }
-  RANGE.list.push({ g, tilt, mats, home: [x, z], zr: z, heat: 0, char: 0, hc: new THREE.Color(0xff7a30), ang: 0, av: 0, jolt: 0, smokeT: 0 });
+  t.tilt.traverse(n => { if (n.isMesh && n !== t.dome) { n.castShadow = true; n.receiveShadow = true; } });
+  const c = TCLS[cls]; t.cls = cls; t.r = c.r * U_; t.cy = c.cy * U_; t.max = c.hp; t.hp = c.hp;
 }
-const tgtCenter = (t, out = V()) => t.tilt.localToWorld(out.set(0, 0.69, 0));
-function hitTarget(t, amt, hex, push = 0) {
-  if (!t) return;
-  t.heat = Math.min(1.4, t.heat + amt); t.char = Math.min(1, t.char + amt * 0.2); t.hc.set(hex);
-  t.av += push; t.jolt = Math.min(0.06, t.jolt + amt * 0.03);
+for (let i = 0; i < 5; i++) {
+  const g = new THREE.Group(); g.visible = false; scene.add(g);
+  const tilt = holder(g, 0, 0, 0);
+  const t = { g, tilt, mats: [], cls: null, home: [0, 20], zr: 0, heat: 0, char: 0, hc: new THREE.Color(0xff7a30), ang: 0, av: 0, jolt: 0, smokeT: 0,
+              hp: 1, max: 1, dead: 0, burn: 0, burnW: null, acc: 0, accT: 0, accE: null, lbl: null, lblTxt: '' };
+  RANGE.list.push(t);
 }
-function pickTarget(P, D, cone = 0.6, skip, keep) {              // keep: stay on this target while it is still in the cone
+function placeTargets() {
+  layoutSpots().forEach(([cls, x, z], i) => {
+    const t = RANGE.list[i];
+    if (t.cls !== cls) tgtModel(t, cls); else { t.max = TCLS[cls].hp; t.hp = t.max; }
+    t.home = [x, z]; t.zr = z * U_; t.heat = t.char = 0; t.ang = t.av = 0; t.dead = 0; t.burn = 0; t.acc = 0;
+    t.tilt.position.set(0, 0, 0); t.tilt.rotation.set(0, 0, 0);
+  });
+}
+placeTargets();
+const tgtCenter = (t, out = V()) => t.tilt.localToWorld(out.set(0, t.cy, 0));
+const distM = t => Math.hypot(t.g.position.x, t.g.position.z) * 2.7;            // from the walker, which stays at the origin
+const inRange = (w, t) => !t.dead && rangeF(w, distM(t)) > 0;
+function hitTarget(t, amt, hex, push = 0) {                        // the look of a hit: heat glow and a rock back
+  if (!t || t.dead) return;
+  t.heat = Math.min(1.4, t.heat + amt); t.hc.set(hex);
+  t.av += push * TGT_MASS[t.cls]; t.jolt = Math.min(0.06, t.jolt + amt * 0.03 * Math.max(0.2, TGT_MASS[t.cls]));
+  if (t.dome) t.dome.material.opacity = Math.min(0.55, t.dome.material.opacity + amt * 0.5);
+}
+// a hit that does damage: works it out, applies it, and shows the number
+function strike(t, w, frac = 1, { cont = false, push = 1, burn = true, anyRange = false } = {}) {
+  if (!t || t.dead || !RANGE.on) return 0;
+  const e = effOf(w, t.cls, distM(t), anyRange), dmg = e.dmg * frac;
+  if (!(dmg > 0)) return 0;
+  t.hp -= dmg;
+  hitTarget(t, cont ? Math.min(0.08, 3 * dmg / t.max + 0.01) : Math.min(1, 2 * dmg / t.max + 0.15), hexN(wCol(w, 1)), cont ? 0 : push * Math.min(3, 0.6 + 6 * dmg / t.max));
+  t.char = Math.max(t.char, 0.9 * (1 - Math.max(0, t.hp) / t.max));
+  if (burn && WD[w].burn && WD[w].type === 'Fire') { if (t.burn <= 0) groundFire(V(t.g.position.x, 0, t.g.position.z), t.r * 0.45, 3.2, w); t.burn = 3; t.burnW = w; }
+  if (cont) { t.acc += dmg; t.accE = e; } else dmgNum(t, dmg, e);
+  if (t.hp <= 0) killTarget(t, w);
+  return dmg;
+}
+function killTarget(t, w) {
+  if (t.acc > 0) { dmgNum(t, t.acc, t.accE); t.acc = 0; }
+  t.dead = S.time; t.hp = 0; t.char = 1; t.burn = 0;
+  blast(tgtCenter(t), Math.max(0.5, t.r * 0.55), w, { noDmg: true, fire: t.cls !== 'inf' });
+  tagNum(t, 'Destroyed');
+}
+function pickTarget(P, D, cone = 0.6, skip, keep, w) {           // keep: stay on this target while it is still in the cone; w: only targets in its range
   if (!RANGE.on) return null;
+  if (keep && (keep.dead || (w && !inRange(w, keep)))) keep = null;
   let best = null, bd = cone; const dh = Math.hypot(D.x, D.z) || 1;
   for (const t of keep ? [keep, ...RANGE.list] : RANGE.list) {
     if (best && best === keep) break;
-    if (skip?.includes(t)) continue;
+    if (t.dead || skip?.includes(t) || (w && !inRange(w, t))) continue;
     const c = tgtCenter(t, tmpT), dx = c.x - P.x, dz = c.z - P.z, L = Math.hypot(dx, dz);
     if (L < 0.6 * S.sc) continue;
-    const a = Math.acos(clamp((dx * D.x + dz * D.z) / (L * dh), -1, 1));
+    const a = Math.max(0, Math.acos(clamp((dx * D.x + dz * D.z) / (L * dh), -1, 1)) - Math.atan2(t.r * 0.7, L));   // a big target is easier to bring into the cone
     if (a < bd) { bd = a; best = t; }
   }
   return best;
 }
 function nearestTarget(p, skip, maxD) {
   let best = null, bd = maxD;
-  for (const t of RANGE.list) { if (skip.includes(t)) continue; const d = tgtCenter(t, tmpT).distanceTo(p); if (d < bd) { bd = d; best = t; } }
+  for (const t of RANGE.list) { if (t.dead || skip.includes(t)) continue; const d = tgtCenter(t, tmpT).distanceTo(p); if (d < bd) { bd = d; best = t; } }
   return RANGE.on ? best : null;
 }
-function blastTargets(p, r, hex, amt) {
+function blastTargets(p, r, hex, amt) {                            // the look only: a blast that does no damage still lights up what it reaches
   if (!RANGE.on) return;
-  for (const t of RANGE.list) { const d = tgtCenter(t, tmpT).distanceTo(p); if (d < r) { const f = 1 - d / r; hitTarget(t, amt * f, hex, amt * f * 5); } }
+  for (const t of RANGE.list) { const d = tgtCenter(t, tmpT).distanceTo(p) - t.r * 0.5; if (d < r) { const f = 1 - Math.max(0, d) / r; hitTarget(t, amt * f, hex, amt * f * 5); } }
+}
+function splashTargets(p, w) {                                     // splash damage: full near the burst, a quarter at the edge
+  const R = WD[w].splash * U_;
+  for (const t of RANGE.list) {
+    if (t.dead) continue;
+    const d = Math.max(0, tgtCenter(t, tmpT).distanceTo(p) - t.r);
+    if (d < R) strike(t, w, d < 0.4 * R ? 1 : 1 - 0.75 * (d - 0.4 * R) / (0.6 * R));
+  }
 }
 function groundHit(P, D, maxD) { if (D.y >= -1e-3) return null; const t = -P.y / D.y; return t <= maxD ? P.clone().addScaledVector(D, t) : null; }
 function clearRange() {
   while (scorches.length) dropScorch(scorches[0]);
   fires.forEach(f => f.fl.forEach(q => { scene.remove(q.s); q.s.material.dispose(); })); fires.length = 0;
-  RANGE.list.forEach(t => { t.heat = t.char = 0; t.ang = t.av = 0; t.zr = t.home[1]; });
+  placeTargets(); dmgNums.forEach(n => n.el.remove()); dmgNums.length = 0;
 }
 function updRange(dt) {
   RANGE.zoom = damp(RANGE.zoom, RANGE.on ? 1 : 0, 3, dt);
-  const sc = S.sc;
+  let x0 = 0, x1 = 0, z1 = 0;                                       // the box around the walker and the targets, for the camera
   for (const t of RANGE.list) {
     t.g.visible = RANGE.on; if (!RANGE.on) continue;
-    t.zr -= S.groundV * dt / sc;
-    if (t.zr < -5) { t.zr += 13; t.heat = t.char = 0; }                     // walked past: a fresh target comes up ahead
-    t.g.scale.setScalar(sc); t.g.position.set(t.home[0] * sc, 0, t.zr * sc);
-    t.av += (-60 * t.ang - 7 * t.av) * dt; t.ang = clamp(t.ang + t.av * dt, -0.2, 0.6); t.tilt.rotation.x = t.ang;   // rocks back and springs up
-    t.jolt *= Math.exp(-10 * dt); t.tilt.position.x = rnd(t.jolt);
+    t.zr -= S.groundV * dt;
+    if (t.zr < -4) { const cls = t.cls; t.zr = t.home[1] * U_; t.heat = t.char = 0; t.dead = 0; t.hp = t.max = TCLS[cls].hp; t.burn = 0; t.ang = t.av = 0; t.tilt.position.set(0, 0, 0); t.tilt.rotation.set(0, 0, 0); }   // walked past: it comes back ahead
+    t.g.position.set(t.home[0] * U_, 0, t.zr);
+    if (t.dead) {                                                  // down: infantry fall, vehicles slump and smoke; back after 4 s
+      const k = smooth(Math.min(1, (S.time - t.dead) * 2.5));
+      if (t.cls === 'inf') t.tilt.rotation.x = 1.45 * k; else { t.tilt.position.y = -0.12 * t.r * k; t.tilt.rotation.z = 0.07 * k; }
+      if (S.time - t.dead > 4) { t.dead = 0; t.hp = t.max = TCLS[t.cls].hp; t.char = t.heat = 0; t.tilt.position.set(0, 0, 0); t.tilt.rotation.set(0, 0, 0); tagNum(t, 'Back'); }
+    } else {
+      t.av += (-60 * t.ang - 7 * t.av) * dt; t.ang = clamp(t.ang + t.av * dt, -0.2, 0.6); t.tilt.rotation.x = t.ang;   // rocks back and springs up
+      t.jolt *= Math.exp(-10 * dt); t.tilt.position.x = rnd(t.jolt);
+    }
+    if (t.burn > 0 && !t.dead) { t.burn -= dt; strike(t, t.burnW, dt * WD[t.burnW].burn, { cont: true, burn: false, anyRange: true }); }
+    t.accT += dt; if (t.accT > 0.3) { t.accT = 0; if (t.acc >= 0.5) dmgNum(t, t.acc, t.accE); t.acc = 0; }
     t.heat = Math.max(0, t.heat - dt * 0.6);
-    for (const { m, base } of t.mats) { m.color.copy(base).lerp(tgtChar, t.char * 0.92); m.emissive.copy(t.hc).multiplyScalar(Math.min(1, t.heat) * 0.9); }
+    for (const { m, base } of t.mats) { m.color.copy(base).lerp(tgtChar, t.char * 0.92); if (m !== t.glowM) m.emissive.copy(t.hc).multiplyScalar(Math.min(1, t.heat) * 0.9); }
+    if (t.dome) { t.dome.visible = !t.dead; t.dome.material.opacity = damp(t.dome.material.opacity, 0.13, 3, dt); }
     t.smokeT += dt;
-    if (OV.smoke && t.char > 0.45 && t.smokeT > 0.5 - 0.3 * t.char) { t.smokeT = 0; const c = tgtCenter(t, tmpT); puff(V(c.x + rnd(0.3 * sc), c.y + 0.4 * sc, c.z), V(rnd(0.1), 0.5, 0), { color: 0x2d2b29, r0: 0.08 * sc, r1: 0.45 * sc, life: 2, opacity: 0.25 * t.char, rise: 0.4 }); }
+    if (OV.smoke && t.char > 0.45 && t.smokeT > 0.5 - 0.3 * t.char) { t.smokeT = 0; const c = tgtCenter(t, tmpT); puff(V(c.x + rnd(0.3 * t.r), c.y + 0.4 * t.cy, c.z), V(rnd(0.1), 0.5, 0), { color: 0x2d2b29, r0: 0.15 * t.r, r1: 0.8 * t.r, life: 2, opacity: 0.25 * t.char, rise: 0.4 }); }
+    x0 = Math.min(x0, t.g.position.x - t.r); x1 = Math.max(x1, t.g.position.x + t.r); z1 = Math.max(z1, t.zr + t.r);
   }
-  updGroundFx(dt);
+  RANGE.far = damp(RANGE.far, Math.max(5, Math.hypot(x1 - x0, z1) * 0.5), 2, dt);   // half the box's diagonal
+  RANGE.cx = damp(RANGE.cx, (x0 + x1) / 2, 2, dt); RANGE.cz = damp(RANGE.cz, z1 / 2, 2, dt);
+  updGroundFx(dt); updTgtLabels(dt);
+}
+/* labels over the targets (class, distance, health, whether the picked weapon reaches it) and the damage numbers */
+const tgtLayer = document.getElementById('tgtLayer'), dmgNums = [], lblP = V();
+const screenOf = (p, out = { x: 0, y: 0, on: false }) => { lblP.copy(p).project(cam); out.x = (lblP.x + 1) / 2 * innerWidth; out.y = (1 - lblP.y) / 2 * innerHeight; out.on = lblP.z < 1 && lblP.z > -1; return out; };
+function dmgNum(t, dmg, e) {
+  if (dmgNums.length > 40) { dmgNums[0].el.remove(); dmgNums.shift(); }
+  const el = document.createElement('div'), r = effRate(e.mult);
+  el.className = `dn ${r}`; el.textContent = Math.round(dmg); tgtLayer.appendChild(el);
+  dmgNums.push({ el, t: 0, p: tgtCenter(t), dx: 22 + Math.random() * 26, big: dmg >= 0.3 * t.max });   // they rise off to the side, clear of the label
+}
+function tagNum(t, text) {
+  const el = document.createElement('div'); el.className = 'dn tag'; el.textContent = text; tgtLayer.appendChild(el);
+  dmgNums.push({ el, t: 0, p: tgtCenter(t), dx: 22, big: false });
+}
+function tgtStatus(w, t) {
+  const m = distM(t), d = WD[w];
+  if (m < d.min) return ['too close', 'off'];
+  if (m > d.max) return ['out of range', 'off'];
+  const e = effOf(w, t.cls, m);
+  return [`${Math.round(e.dmg)} per ${WD_PER[w]}${m > d.best ? ` · ${Math.round(e.rF * 100)}% at this range` : ''}`, effRate(e.mult)];
+}
+let lblT = 0;
+function updTgtLabels(dt) {
+  const so = { x: 0, y: 0, on: false };
+  for (let i = dmgNums.length - 1; i >= 0; i--) {
+    const n = dmgNums[i]; n.t += dt; n.p.z -= S.groundV * dt;
+    screenOf(n.p, so); const k = n.t / 1.2;
+    n.el.style.transform = `translate(${so.x + n.dx}px, ${so.y - 40 * smooth(Math.min(1, k * 1.3))}px) translate(0, -50%) scale(${n.big ? 1.25 : 1})`;
+    n.el.style.opacity = so.on ? Math.min(1, (1 - k) * 3) : 0;
+    if (k >= 1) { n.el.remove(); dmgNums.splice(i, 1); }
+  }
+  lblT -= dt; const refresh = lblT <= 0; if (refresh) lblT = 0.2;
+  for (const t of RANGE.list) {
+    if (!t.lbl) { t.lbl = document.createElement('div'); t.lbl.className = 'tl'; t.lbl.innerHTML = '<b></b><div class="hb"><i></i></div><span></span>'; tgtLayer.appendChild(t.lbl); }
+    const show = RANGE.on && RANGE.zoom > 0.5;
+    t.lbl.style.display = show ? '' : 'none'; if (!show) continue;
+    screenOf(tgtCenter(t, tmpT).add(V(0, t.cy + 0.25, 0)), so);
+    t.lbl.style.transform = `translate(${so.x}px, ${so.y}px) translate(-50%, -100%)`; t.lbl.style.opacity = so.on ? 1 : 0;
+    if (!refresh) continue;
+    const [st, cls] = t.dead ? ['destroyed', 'off'] : tgtStatus(WUI.cur, t);
+    const txt = `${TCLS[t.cls].name} · ${Math.round(distM(t))} m|${st}|${cls}`;
+    if (txt !== t.lblTxt) { t.lblTxt = txt; t.lbl.children[0].textContent = `${TCLS[t.cls].name} · ${Math.round(distM(t))} m`; t.lbl.children[2].textContent = st; t.lbl.children[2].className = cls; }
+    t.lbl.children[1].firstChild.style.width = `${Math.max(0, t.hp / t.max) * 100}%`;
+  }
 }
 
 /* blast: every explosion, sized in world units (sz) and coloured and levelled by its weapon (w) */
@@ -1854,7 +2144,8 @@ function blast(p, sz, w, opt = {}) {
       { color: L >= 3 ? 0x3a3836 : 0x6d7075, r0: 0.25 * sz, r1: (0.8 + 0.12 * L) * sz, life: 1.4 + 0.3 * L, opacity: 0.32, rise: 0.45 });
   if (low) scorch(p, sz * (0.55 + 0.1 * L), L >= 3 ? 0.75 : 0.4, c2);
   if (L === 5 && low && !small && opt.fire !== false) groundFire(p, 0.5 * sz, 4.5, w);
-  blastTargets(at, 1.5 * sz, c2, (small ? 0.25 : 0.5) * L / 3);
+  if (RANGE.on && !opt.noDmg && WD[w]?.splash > 0) splashTargets(at, w);   // weapons with splash do their damage here
+  else blastTargets(at, 1.5 * sz, c2, (small ? 0.25 : 0.5) * L / 3);
 }
 
 /* cannon shells: a tracer that flies to the target in its line of fire (or the ground) and bursts */
@@ -1864,13 +2155,14 @@ function spawnShell(muz, w = 'cannon') {
   muz.getWorldPosition(m.position); muz.getWorldQuaternion(m.quaternion);
   const th = (0.6 + 0.6 * k) * sc; m.scale.set(th, th, (0.6 + 0.2 * L) * sc);
   const P = m.position.clone(), D = V(0, 0, 1).applyQuaternion(m.quaternion);
-  const tg = pickTarget(P, D, 0.5), hit = tg ? tgtCenter(tg) : groundHit(P, D, 40 * sc);
+  const tg = pickTarget(P, D, 0.5, null, null, w), hit = tg ? tgtCenter(tg) : groundHit(P, D, 40 * sc);
+  if (!tg && RANGE.on) noTarget(w);
   if (hit) { D.copy(hit).sub(P).normalize(); m.lookAt(fP.copy(P).add(D)); }
   const speed = 55 * Math.sqrt(sc), dist = hit ? hit.distanceTo(P) : Infinity; let s = 0, life = 0.9;
   scene.add(m);
   fx.push(dt => {
     const st = speed * dt; s += st; m.position.addScaledVector(D, st); life -= dt;
-    if (s >= dist) { scene.remove(m); blast(hit, 0.55 * k * sc, w); if (tg) hitTarget(tg, 0.45 * k, hexN(wCol(w, 1)), 2.5 * k); return false; }
+    if (s >= dist) { scene.remove(m); blast(hit, 0.55 * k * sc, w); return false; }
     if (life <= 0) { scene.remove(m); return false; }
     return true;
   });
@@ -1887,7 +2179,8 @@ function spawnGrenade(from = podMuzzle, w = 'grenade') {
   can.scale.setScalar(1.7 * sc);                                   // a launcher can, big enough to follow as it tumbles
   from.getWorldPosition(can.position); from.getWorldQuaternion(wq);
   const D = V(0, 0, 1).applyQuaternion(wq), v = D.clone().multiplyScalar(8.5 * Math.sqrt(sc));
-  const tg = pickTarget(can.position, D, 0.8);
+  const tg = pickTarget(can.position, D, 0.8, null, null, w);
+  if (!tg && RANGE.on) noTarget(w);
   if (tg) {
     const c = tgtCenter(tg), dx = c.x - can.position.x, dz = c.z - can.position.z, H = Math.hypot(dx, dz), R1 = H * 0.76, h = can.position.y;
     const th = Math.max(0.6, Math.asin(clamp(D.y, -1, 1))), cs = Math.cos(th);
@@ -1926,7 +2219,7 @@ function aimBeam(mz, b, beam, flick, dt) {
   let hit = null, tg = null;
   if (on) {
     mz.getWorldPosition(fP); mz.getWorldQuaternion(wq); fD.set(0, 0, 1).applyQuaternion(wq);
-    tg = st.tg = pickTarget(fP, fD, 0.55, null, st.tg); hit = tg ? tgtCenter(tg) : groundHit(fP, fD, 30 * sc);
+    tg = st.tg = pickTarget(fP, fD, 0.55, null, st.tg, 'laser'); hit = tg ? tgtCenter(tg) : groundHit(fP, fD, 30 * sc);
   }
   let len = 30;
   if (hit) { const loc = mz.worldToLocal(hit.clone()); len = loc.length(); fQ.setFromUnitVectors(ZF, loc.normalize()); b.core.quaternion.copy(fQ); b.glow.quaternion.copy(fQ); }
@@ -1942,10 +2235,10 @@ function aimBeam(mz, b, beam, flick, dt) {
     st.sparkT += dt; while (st.sparkT > 1 / (10 * L)) { st.sparkT -= 1 / (10 * L); sparks(hit, 2, hexN(c1), 2.4 + 0.4 * L, 0.04); }
     st.smokeT += dt; if (OV.smoke && L >= 2 && st.smokeT > 0.12) { st.smokeT = 0; puff(hit, V(rnd(0.2), 0.6, rnd(0.2)), { color: 0x4a4744, r0: 0.05 * sc, r1: (0.2 + 0.05 * L) * sc, life: 1.2, opacity: 0.3, rise: 0.4 }); }
     st.scT += dt; if (st.scT > 0.12 && hit.y < 0.2) { st.scT = 0; scorch(hit, 0.1 * k * sc, L >= 4 ? 0.9 : 0.35, hexN(c2)); }
-    if (tg) hitTarget(tg, dt * 1.3 * k, hexN(c2), 0);
+    if (tg) strike(tg, 'laser', dt, { cont: true });
     st.had = true; st.last.copy(hit);
   } else if (st.had) {                                             // the shot is over
-    if (L === 5) blast(st.last, 0.5 * sc, 'laser');
+    if (L === 5) blast(st.last, 0.5 * sc, 'laser', { noDmg: true });
     st.had = false;
   }
 }
@@ -1971,8 +2264,9 @@ function chainBolt(mz, w = 'arc') {
   const P = mz.getWorldPosition(V()); mz.getWorldQuaternion(wq);
   const D = V(0, 0, 1).applyQuaternion(wq), Dh = V(D.x, 0, D.z).normalize();
   const nodes = [], used = [];
-  let t = pickTarget(P, D, 1.0);
-  while (t && nodes.length < L) { used.push(t); nodes.push({ p: tgtCenter(t), t }); t = nearestTarget(nodes.at(-1).p, used, 4.5 * sc); }
+  let t = pickTarget(P, D, 1.0, null, null, w);
+  if (!t && RANGE.on) noTarget(w);
+  while (t && nodes.length < L) { used.push(t); nodes.push({ p: tgtCenter(t), t }); t = nearestTarget(nodes.at(-1).p, used, 14 * U_); }   // jumps of up to 14 m
   while (nodes.length < L) {
     const base = nodes.length ? nodes.at(-1).p : P, far = nodes.length ? 1.2 : 2.0;
     nodes.push({ p: V(base.x + Dh.x * far * sc + rnd(0.8 * sc), 0.02, base.z + Dh.z * far * sc + rnd(0.8 * sc)), t: null });
@@ -2003,12 +2297,13 @@ function chainBolt(mz, w = 'arc') {
   };
   place();
   // the strikes land
+  let hop = 0;
   for (const n of nodes) {
     sparks(n.p, 5 + 2 * L, c1, 3 + 0.5 * L, 0.04);
     const h = glowSprite(c2, 0.9); h.position.copy(n.p); h.scale.setScalar(0.6 * k * sc); scene.add(h);
     let ht = 0; fx.push(dt => { ht += dt; h.material.opacity = 0.9 * Math.max(0, 1 - ht / 0.25); if (ht > 0.25) { scene.remove(h); h.material.dispose(); return false; } return true; });
-    if (n.t) hitTarget(n.t, 0.35 * k, c2, 1.2 * k); else scorch(n.p, 0.16 * k * sc, 0.6, c2);
-    if (L === 5) blast(n.p, 0.3 * sc, w, { small: true });
+    if (n.t) strike(n.t, w, Math.pow(WD[w].jump ?? 0.8, hop++)); else scorch(n.p, 0.16 * k * sc, 0.6, c2);   // each jump keeps a share of the damage
+    if (L === 5) blast(n.p, 0.3 * sc, w, { small: true, noDmg: true });
   }
   arcLight.color.set(c2); arcLight.position.copy(nodes.at(-1).p).add(V(0, 0.5 * sc, 0)); arcLight.intensity = 30 * k;
   let life = 0.3, rt = 0;
@@ -2029,17 +2324,21 @@ function flameEmit(mz, dt, a, w = 'flame') {
   const L = wLv(w), k = wK(w), sc = S.sc;
   a.acc = (a.acc || 0) + dt * (55 + 20 * L);
   mz.getWorldPosition(fP); mz.getWorldQuaternion(wq); fD.set(0, 0, 1).applyQuaternion(wq);
-  const tg = a.tg = pickTarget(fP, fD, 0.6, null, a.tg);           // the operator plays the stream onto a target in front of it
-  if (tg) { const c = tgtCenter(tg, tmpT); c.y -= 0.25 * sc; fD.lerp(c.sub(fP).normalize(), 0.85).normalize(); }
-  while (a.acc >= 1) { a.acc--; flameBit(fP, fD, L, k, sc, w); }
+  const tg = a.tg = pickTarget(fP, fD, 0.6, null, a.tg, w);        // the operator plays the stream onto a target in front of it, if it is in reach
+  if (!tg && RANGE.on && !a.said) { a.said = true; noTarget(w); }
+  let boost = 1;
+  if (tg) { const c = tgtCenter(tg, tmpT); c.y -= 0.25 * tg.cy; const dd = c.distanceTo(fP); fD.lerp(c.sub(fP).normalize(), 0.85).normalize();
+    boost = Math.max(1, dd / (0.27 * (7 + 2.6 * L) * Math.pow(sc, 0.75)));                // throw the fuel far enough to reach it
+    a.on = (a.on || 0) + dt; if (a.on > 0.25 * boost) strike(tg, w, dt, { cont: true }); } else a.on = 0;   // damage once the stream gets there
+  while (a.acc >= 1) { a.acc--; flameBit(fP, fD, L, k, sc, w, boost); }
   flameLight.color.set(wCol(w, 1)); flameLight.position.copy(fP).addScaledVector(fD, 1.6 * k * sc);
   flameLight.intensity = Math.max(flameLight.intensity, 14 * k * (0.75 + 0.5 * Math.random()));
 }
-function flameBit(P, D, L, k, sc, w) {
+function flameBit(P, D, L, k, sc, w, boost = 1) {
   const ca = new THREE.Color(wCol(w, 0)), cb = new THREE.Color(wCol(w, 1));
   const mat = new THREE.SpriteMaterial({ map: softTex, color: ca, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, rotation: Math.random() * 6.28 });
   const s = new THREE.Sprite(mat); s.position.copy(P).addScaledVector(D, Math.random() * 0.1 * sc); scene.add(s);
-  const spd = (7 + 2.6 * L) * Math.pow(sc, 0.75) * (0.85 + Math.random() * 0.3), spread = 0.08 + 0.018 * L;
+  const spd = (7 + 2.6 * L) * Math.pow(sc, 0.75) * boost * (0.85 + Math.random() * 0.3), spread = 0.08 + 0.018 * L;
   const v = D.clone().add(V(rnd(spread), rnd(spread), rnd(spread))).multiplyScalar(spd);
   const life = 0.5 + 0.09 * L + Math.random() * 0.15, r1 = (0.2 + 0.07 * L) * sc, floor = 0.05 * sc, c2 = cb.getHex();
   let t = 0, landed = false;
@@ -2054,7 +2353,7 @@ function flameBit(P, D, L, k, sc, w) {
         if (L >= 3 && Math.random() < 0.035 * L) groundFire(s.position, (0.1 + 0.03 * L) * sc, 2.2 + 0.6 * L, w);
         if (Math.random() < 0.2) scorch(s.position, 0.12 * sc, 0.3, c2); }
     }
-    if (RANGE.on && q > 0.15) for (const tg of RANGE.list) if (tgtCenter(tg, tmpT).distanceToSquared(s.position) < (0.55 * sc) ** 2) hitTarget(tg, 0.01 * k, c2, 0.01);
+    if (RANGE.on && q > 0.15) for (const tg of RANGE.list) if (!tg.dead && tgtCenter(tg, tmpT).distanceToSquared(s.position) < (0.9 * tg.r) ** 2) hitTarget(tg, 0.01 * k, c2, 0.01);
     const r = 0.04 * sc + (r1 - 0.04 * sc) * smooth(Math.sqrt(q));
     s.scale.setScalar(2 * r);
     if (q < 0.35) mat.color.copy(ca).lerp(cb, q / 0.35); else mat.color.copy(cb).multiplyScalar(1 - 0.65 * (q - 0.35) / 0.65);
@@ -3485,10 +3784,13 @@ function followHeight(dt) {
   camAir = damp(camAir, root.position.y, 4, dt);
   if (tween) return;
   const ty = 0.95 * S.sc * (S.p.height / LOOP.idle.height) * 0.85 + camAir * 0.6;   // follows the real body height, long legs included
-  const dy = (ty - controls.target.y) * (1 - Math.exp(-6 * dt));
+  const ty_ = typeof RANGE !== 'undefined' ? ty * (1 - 0.6 * RANGE.zoom) : ty;   // on the range, look lower: the targets are on the ground
+  const dy = (ty_ - controls.target.y) * (1 - Math.exp(-6 * dt));
   controls.target.y += dy; cam.position.y += dy;
-  const tz = (typeof RANGE !== 'undefined' ? RANGE.zoom : 0) * 3.4 * S.sc, dz = (tz - controls.target.z) * (1 - Math.exp(-4 * dt));   // on the range, look ahead toward the targets
+  const tz = (typeof RANGE !== 'undefined' ? RANGE.zoom * RANGE.cz : 0), dz = (tz - controls.target.z) * (1 - Math.exp(-4 * dt));   // on the range, look ahead toward the targets
   controls.target.z += dz; cam.position.z += dz;
+  const tx = (typeof RANGE !== 'undefined' ? RANGE.zoom * RANGE.cx : 0), dx = (tx - controls.target.x) * (1 - Math.exp(-4 * dt));   // and centre across the targets
+  controls.target.x += dx; cam.position.x += dx;
 }
 function frameCamera() {
   const w = innerWidth, h = innerHeight;
@@ -3499,7 +3801,9 @@ function frameCamera() {
   const deckH = sheet ? h - sheet.getBoundingClientRect().top + 8 : deck.classList.contains('dim') && w <= 640 ? 0 : deck.getBoundingClientRect().height + 18;
   const lift = Math.max(0, deckH - topUI);
   const fullH = h + lift;
-  const base = half * Math.max(1, 0.3 + 0.75 * S.sc) * (1 + 0.25 * S.stance) * (1 + 0.65 * RANGE.zoom) + camAir * 0.55;   // the range pulls the view back to show the targets   // pull back while airborne; zoom out less than the walker grows
+  const base0 = half * Math.max(1, 0.3 + 0.75 * S.sc) * (1 + 0.25 * S.stance) + camAir * 0.55;   // the range pulls the view back to show the targets   // pull back while airborne; zoom out less than the walker grows
+  const fit = RANGE.zoom * (RANGE.far * 0.82 + 1.2);                  // the range pulls the view back to take in the farthest target
+  const base = Math.max(base0, base0 * (1 - RANGE.zoom) + fit);
   // a tall, narrow (phone) screen widens the view until the walker's footprint fits across it
   const avail = Math.max(120, h - topUI - deckH);                     // the band the rig is framed in
   const top = Math.max(base * fullH / h, base * 0.8 * fullH / w, w <= 640 ? base * 0.75 * fullH / avail : 0);
@@ -4507,7 +4811,7 @@ const WFX_SETS = [[null], ['#e6f2ff', '#2f7bff'], ['#ecffd9', '#35c94a'], ['#f3e
 const WFX_SET_NAME = ['Its own colours', 'Blue', 'Green', 'Violet', 'Red', 'Gold', 'White'];
 const WUI = { cur: 'laser', repeat: false, next: 0, tour: null, wasBusy: false };
 const saveWfx = () => { try { localStorage.setItem(WFX_KEY, JSON.stringify(WFX)); } catch {} };
-function setRange(on, user) { RANGE.on = on; if (user) RANGE.touched = true; document.getElementById('wfxRange').checked = on; }
+function setRange(on, user) { RANGE.on = on; if (user) RANGE.touched = true; document.getElementById('wfxRange').checked = on; if (typeof showDamage === 'function' && document.getElementById('wdTable')) showDamage(); }
 function openWfx(open = !wfxEl.classList.contains('open')) {
   if (open) { if (S.tuning) setTuning(false); openLib(false); openDrawer(false); openWx(false); if (!RANGE.touched) setRange(true); showWfx(); }
   wfxEl.classList.toggle('open', open); wfxBtn.setAttribute('aria-expanded', open);
@@ -4553,6 +4857,7 @@ function showWfx() {
   document.getElementById('wfxFit').textContent = fittedFor(w)
     ? `On this walker${where.length ? `: ${where.join(', ')}` : legacy ? ': the turret' : ''}. Key ${key} fires it too.`
     : 'Not on this walker, so it fires from a test stand on top. Fit one on the Weapons page in Build rig.';
+  showDamage();
 }
 document.getElementById('wfxPick').innerHTML = WFX_ORDER.map(k => `<button data-w="${k}">${WFX_SHORT[k]}</button>`).join('');
 document.getElementById('wfxSw').innerHTML = WFX_SETS.map((_, i) => `<button title="${WFX_SET_NAME[i]}" aria-label="${WFX_SET_NAME[i]}"></button>`).join('');
@@ -4571,9 +4876,132 @@ document.getElementById('wfxRepeat').addEventListener('change', e => { WUI.repea
 document.getElementById('wfxRange').addEventListener('change', e => setRange(e.target.checked, true));
 document.getElementById('wfxReset').addEventListener('click', () => { const d = WFX_DEF[WUI.cur]; WFX[WUI.cur] = { level: 3, c1: d.c1, c2: d.c2 }; saveWfx(); showWfx(); });
 document.getElementById('wfxClear').addEventListener('click', clearRange);
+/* ---------- damage and range in the Weapon FX tab (W53) ---------- */
+const WD_ABBR = { inf: 'Infantry', light: 'Car', heavy: 'Tank', bunker: 'Bunker', shield: 'Shield' };
+const WD_PCT = { floor: 1, jump: 1, burn: 1 };                    // fields shown as percentages
+let wdMsgT = 0;
+function wfxSay(text) { const m = document.getElementById('wfxMsg'); m.textContent = text; m.hidden = false; clearTimeout(wdMsgT); wdMsgT = setTimeout(() => { m.hidden = true; }, 5000); }
+function noTarget(w) {
+  if (!RANGE.list.some(t => !t.dead)) return;
+  const d = WD[w];
+  wfxSay(`Nothing in range of the ${WFX_SHORT[w].toLowerCase()}: it reaches ${d.min ? `${d.min} to ` : 'up to '}${d.max} m. Pick another target layout, or walk toward the targets.`);
+}
+const plural = (n, one) => `${n} ${one}${n === 1 ? '' : 's'}`;
+function killText(w, hp, dmg) {
+  if (!(dmg > 0.05)) return '—';
+  if (WD_PER[w] === 'second') return `${(hp / dmg).toFixed(1)} s`;
+  const n = Math.ceil(hp / dmg - 1e-9);
+  return n > 99 ? '99+' : String(n);
+}
+function wdBandText(w) {
+  const d = WD[w], f = Math.round(d.floor * 100);
+  return `${d.type} damage, armour piercing ${d.pen}${d.splash ? `, splash ${d.splash} m` : ''}. ${d.min ? `No shot closer than ${d.min} m; full` : 'Full'} damage out to ${d.best} m${d.max > d.best ? `, falling to ${f}% at ${d.max} m` : ''}; nothing past ${d.max} m.`;
+}
+function showRangeBar() {
+  const w = WUI.cur, d = WD[w], far = RANGE.on ? Math.max(...RANGE.list.map(distM)) : 0;
+  const top = Math.max(50, Math.ceil((Math.max(d.max, far) + 4) / 25) * 25), X = m => `${clamp(m / top, 0, 1) * 100}%`;   // the scale fits the weapon and the targets
+  const marks = [], bw = document.getElementById('wdBar').clientWidth || 280, taken = [];
+  if (RANGE.on) for (const t of [...RANGE.list].sort((a, b) => distM(a) - distM(b))) {
+    const m = distM(t), cls = t.dead ? 'off' : tgtStatus(w, t)[1], x = clamp(m / top, 0, 1) * bw, half = (WD_ABBR[t.cls].length * 6 + 12) / 2;
+    let row = 0; while (taken.some(k => k.row === row && Math.abs(k.x - x) < k.half + half + 3)) row++;   // stack labels that would overlap
+    taken.push({ row, x, half }); marks.push({ m, cls, row, t });
+  }
+  const rows = marks.reduce((a, k) => Math.max(a, k.row + 1), 0), y0 = rows * 16 + (rows ? 4 : 0);
+  let h = `<div class="trk" style="top:${y0}px"><div class="band close" style="left:0;width:${X(d.min)}"></div>`
+        + `<div class="band full" style="left:${X(d.min)};width:calc(${X(d.best)} - ${X(d.min)})"></div>`
+        + `<div class="band fall" style="left:${X(d.best)};width:calc(${X(d.max)} - ${X(d.best)});--f:${0.2 + 0.8 * d.floor}"></div></div>`;
+  for (let m = 0; m <= top; m += top > 150 ? 50 : 25) h += `<span class="tk" style="left:${X(m)};top:${y0 + 14}px">${m}${m === top ? ' m' : ''}</span>`;
+  for (const k of marks) h += `<span class="mk ${k.cls}" style="left:${X(k.m)};top:${k.row * 16}px" title="${TCLS[k.t.cls].name}, ${Math.round(k.m)} m">${WD_ABBR[k.t.cls]}</span>`
+                             + `<span class="pin ${k.cls}" style="left:${X(k.m)};top:${k.row * 16 + 14}px;height:${y0 - k.row * 16 - 12}px"></span>`;
+  const bar = document.getElementById('wdBar'); bar.innerHTML = h; bar.style.height = `${y0 + 30}px`;
+}
+function showDamage() {
+  const w = WUI.cur, d = WD[w], per = WD_PER[w];
+  document.getElementById('wdRole').textContent = d.role;
+  document.getElementById('wdBand').textContent = wdBandText(w);
+  let rows = `<tr><th>Target</th><th>Against it</th><th class="n">Per ${per}</th></tr>`;
+  for (const c of TCLS_ORDER) {
+    const e = effOf(w, c, d.best), r = effRate(e.mult), T = TCLS[c];
+    rows += `<tr class="${r}" title="${d.type} against ${T.cls}: ×${fmtN(e.typeM)} · armour ${T.armor} against piercing ${d.pen}: ×${fmtN(e.armM)} · level ${wLv(w)}: ×${fmtN(e.lvK)}">`
+      + `<td><b>${T.name}</b><small>${T.cls}, armour ${T.armor}</small></td>`
+      + `<td><span class="eb"><i style="width:${clamp(e.mult / 2, 0.03, 1) * 100}%"></i></span><small>${EFF_WORD[r]} ×${fmtN(e.mult)}</small></td>`
+      + `<td class="n">${Math.round(e.dmg)}<small>${killText(w, T.hp, e.dmg)} to destroy</small></td></tr>`;
+  }
+  document.getElementById('wdTable').innerHTML = rows;
+  document.getElementById('wdNote').textContent = `At full-damage range and level ${wLv(w)} (×${fmtN(LV_K[wLv(w)])}). Hover a row for the sums.`;
+  // the tuning fields
+  document.getElementById('wdDmgL').textContent = `Damage per ${per}`;
+  for (const el of document.querySelectorAll('#wdTune [data-wd]')) {
+    const k = el.dataset.wd; if (document.activeElement === el) continue;
+    el.value = WD_PCT[k] ? Math.round((d[k] ?? 0) * 100) : d[k];
+  }
+  document.getElementById('wdJumpL').hidden = d.jump == null; document.getElementById('wdBurnL').hidden = d.burn == null;
+  document.querySelectorAll('#wdMatrix tr[data-t]').forEach(tr => tr.classList.toggle('cur', tr.dataset.t === d.type));
+  document.querySelectorAll('#wdLayout button').forEach(b => b.setAttribute('aria-pressed', b.dataset.l === RANGE.layout));
+  document.getElementById('wdAtF').hidden = RANGE.layout !== 'line'; document.getElementById('wdAt').value = RANGE.at;
+  document.getElementById('wdAtOut').textContent = `${RANGE.at} m`;
+  document.getElementById('wdLayoutF').hidden = !RANGE.on;
+  showRangeBar();
+}
+const fmtN = v => (Math.round(v * 100) / 100).toFixed(2).replace(/\.?0+$/, '') || '0';
+// build the static tables once
+document.getElementById('wdTypeSel').innerHTML = DMG_TYPES.map(t => `<option>${t}</option>`).join('');
+function buildMatrix() {
+  document.getElementById('wdMatrix').innerHTML = `<tr><th>Damage</th>${ARMOR_CLS.map(c => `<th>${c}</th>`).join('')}</tr>`
+    + DMG_TYPES.map(t => `<tr data-t="${t}"><td>${t}</td>${ARMOR_CLS.map(c => `<td><input type="number" min="0" max="5" step="0.1" data-t="${t}" data-c="${c}" value="${EFF[t][c]}" aria-label="${t} against ${c}"></td>`).join('')}</tr>`).join('');
+  document.getElementById('wdTargets').innerHTML = `<tr><th>Target</th><th>Class</th><th>Hit points</th><th>Armour</th></tr>`
+    + TCLS_ORDER.map(c => `<tr><td>${TCLS[c].name}</td><td>${TCLS[c].cls}</td><td><input type="number" min="1" max="99999" step="10" data-tc="${c}" data-f="hp" value="${TCLS[c].hp}" aria-label="${TCLS[c].name} hit points"></td><td><input type="number" min="0" max="100" step="1" data-tc="${c}" data-f="armor" value="${TCLS[c].armor}" aria-label="${TCLS[c].name} armour"></td></tr>`).join('');
+}
+buildMatrix();
+document.getElementById('wdTune').addEventListener('input', e => {
+  const el = e.target, k = el.dataset.wd; if (!k) return;
+  const d = WD[WUI.cur];
+  if (k === 'type') d.type = el.value;
+  else { const v = +el.value; if (!Number.isFinite(v) || el.value === '') return; d[k] = WD_PCT[k] ? clamp(v / 100, 0, 1) : Math.max(0, v); }
+  if (k === 'min' || k === 'best' || k === 'max') { if (d.best < d.min) d.best = d.min; if (d.max < d.best) d.max = d.best; }   // keep closest ≤ full ≤ farthest
+  saveWd(); showDamage();
+});
+document.getElementById('wdTune').addEventListener('change', () => showDamage());
+document.getElementById('wdArmour').addEventListener('input', e => {
+  const el = e.target, v = +el.value; if (el.value === '' || !Number.isFinite(v)) return;
+  if (el.dataset.t) EFF[el.dataset.t][el.dataset.c] = Math.max(0, v);
+  if (el.dataset.tc) {
+    const c = el.dataset.tc; TCLS[c][el.dataset.f] = el.dataset.f === 'hp' ? Math.max(1, v) : clamp(v, 0, 100);
+    for (const t of RANGE.list) if (t.cls === c) { t.max = TCLS[c].hp; t.hp = Math.min(t.hp, t.max); }
+  }
+  saveWd(); showDamage();
+});
+document.getElementById('wdReset').addEventListener('click', () => { WD[WUI.cur] = clone_(WD_DEF[WUI.cur]); saveWd(); showDamage(); });
+document.getElementById('wdResetAll').addEventListener('click', () => {
+  for (const t of DMG_TYPES) Object.assign(EFF[t], EFF_DEF[t]);
+  for (const c of TCLS_ORDER) Object.assign(TCLS[c], TCLS_DEF[c]);
+  buildMatrix(); placeTargets(); saveWd(); showDamage();
+});
+document.querySelectorAll('#wdLayout button').forEach(b => b.addEventListener('click', () => { RANGE.layout = b.dataset.l; placeTargets(); saveWd(); showDamage(); }));
+document.getElementById('wdAt').addEventListener('input', e => { RANGE.at = +e.target.value; if (RANGE.layout === 'line') placeTargets(); saveWd(); showDamage(); });
+// what differs from the defaults goes into the copied link
+function wdDiff() {
+  const o = { wd: {}, eff: {}, tcls: {} };
+  for (const k of WFX_ORDER) for (const f in WD[k]) if (f !== 'role' && WD[k][f] !== WD_DEF[k][f]) (o.wd[k] ||= {})[f] = WD[k][f];
+  for (const t of DMG_TYPES) for (const c of ARMOR_CLS) if (EFF[t][c] !== EFF_DEF[t][c]) (o.eff[t] ||= {})[c] = EFF[t][c];
+  for (const c of TCLS_ORDER) for (const f of ['hp', 'armor']) if (TCLS[c][f] !== TCLS_DEF[c][f]) (o.tcls[c] ||= {})[f] = TCLS[c][f];
+  return Object.values(o).some(x => Object.keys(x).length) ? btoa(JSON.stringify(o)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '') : '';
+}
+function wdApply(code) {
+  try {
+    const o = JSON.parse(atob(code.replace(/-/g, '+').replace(/_/g, '/')));
+    for (const k in o.wd || {}) if (WD[k]) { const { role, ...v } = o.wd[k]; Object.assign(WD[k], v); }
+    for (const t in o.eff || {}) if (EFF[t]) Object.assign(EFF[t], o.eff[t]);
+    for (const c in o.tcls || {}) if (TCLS[c]) Object.assign(TCLS[c], o.tcls[c]);
+    buildMatrix(); placeTargets(); saveWd();
+  } catch {}
+}
+let wdBarT = 0;
+setInterval(() => { if (wfxEl.classList.contains('open') && RANGE.on && performance.now() > wdBarT) { wdBarT = performance.now() + 240; showRangeBar(); } }, 250);
+
 const wfxHash = () => WFX_ORDER.map(k => [k, WFX[k].level, WFX[k].c1.slice(1), WFX[k].c2.slice(1)].join('.')).join(',');
 document.getElementById('wfxLink').addEventListener('click', async e => {
-  const url = `${location.href.split('#')[0]}#fx=${WUI.cur}&wfx=${wfxHash()}`, b = e.currentTarget;
+  const dm = wdDiff(), url = `${location.href.split('#')[0]}#fx=${WUI.cur}&wfx=${wfxHash()}&layout=${RANGE.layout}${RANGE.layout === 'line' ? `&at=${RANGE.at}` : ''}${dm ? `&dmg=${dm}` : ''}`, b = e.currentTarget;
   try { await navigator.clipboard.writeText(url); b.textContent = 'Copied'; } catch { prompt('Copy this link', url); }
   setTimeout(() => { b.textContent = 'Copy link'; }, 1600);
 });
@@ -4811,6 +5239,9 @@ if (hash.get('recoil')) { S.recoil = +hash.get('recoil'); document.getElementByI
 if (hash.get('height')) setHeight(+hash.get('height'));
 if (hash.get('example') === 'twin') { twinCannonBiped(); S.sc = sizeFor(S.weight); }
 if (hash.get('wfx')) { for (const part of hash.get('wfx').split(',')) { const [k, lv, c1, c2] = part.split('.'); if (!WFX[k]) continue; if (+lv) WFX[k].level = clamp(+lv, 1, 5); if (/^[0-9a-f]{6}$/i.test(c1)) WFX[k].c1 = '#' + c1; if (/^[0-9a-f]{6}$/i.test(c2)) WFX[k].c2 = '#' + c2; } showWfx(); }
+if (hash.get('dmg')) wdApply(hash.get('dmg'));
+if (hash.get('at')) RANGE.at = clamp(+hash.get('at') || 30, 5, 100);
+if (LAYOUT_NAME[hash.get('layout')]) { RANGE.layout = hash.get('layout'); placeTargets(); }
 if (hash.get('fx')) { if (WFX[hash.get('fx')]) WUI.cur = hash.get('fx'); openWfx(true); }
 if (hash.get('weather')) { const c = {}; for (const part of hash.get('weather').split(',')) { const [k, v] = part.split(':'); if (WX_PRESETS[k] && v == null) Object.assign(c, WX_PRESETS[k]); else c[k] = +v; } setWeather(c); }
 if (hash.get('aim')) { S.aim = hash.get('aim'); document.querySelectorAll('#aim button').forEach(x => x.setAttribute('aria-pressed', x.dataset.aim === S.aim)); }
