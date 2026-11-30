@@ -197,6 +197,9 @@
   .shbar{height:8px;border-radius:4px;background:rgba(255,255,255,.07);overflow:hidden}
   .shbar i{display:block;height:100%;background:#57c7ff;transition:width .15s}
   .shbar.low i{background:#ff7a6a}
+  .shsides{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-top:8px}
+  .shsides div{font-size:11px;color:var(--muted);display:flex;flex-direction:column;gap:3px}
+  .shsides .shbar{display:block;height:5px}
   /* W54 crowd */
   .crstats{display:grid;grid-template-columns:1fr 1fr;gap:4px 12px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:rgba(0,0,0,.18);font-size:12.5px;color:var(--muted)}
   .crstats b{color:var(--text);font-variant-numeric:tabular-nums}
@@ -391,7 +394,7 @@
 </div>
 
 <div class="brand">
-  <b>Walker viewer <span class="build" title="Build stamp: if this is older than the one you were told about, your browser has an old copy">build 29 Nov · shield</span></b>
+  <b>Walker viewer <span class="build" title="Build stamp: if this is older than the one you were told about, your browser has an old copy">build 29 Nov · death/span></b>
   <div class="rig">
     <div class="legs" role="group" aria-label="Legs">
       <button data-legs="2" aria-pressed="false" title="Two legs, reverse knees">2</button>
@@ -632,10 +635,16 @@
     <div class="field" data-new="weapon-fx-2026-11-29" data-new-btn="wfxBtn"><div class="top"><span>Weapon <span class="newtag" hidden>New</span></span></div>
       <div class="wxpre" id="wfxPick"></div></div>
     <div id="shBox" hidden>
-      <p class="note" style="margin:0 0 10px">An energy shield around the walker. Rounds that hit it ripple across it; enough hits break it, and it rebuilds after the reboot delay. It recharges after 2 s without a hit.</p>
+      <p class="note" style="margin:0 0 10px">An energy shield around the walker. Each weapon marks it in its own way, and sparks glance off. Every side has its own strength: the side under fire wears thin and flickers, and the shield gives way when one side runs out. It rebuilds after the reboot delay and recharges after 2 s without a hit.</p>
       <div class="row2"><button class="primary" id="shFire" style="flex:1.3">Fire at the shield</button><button class="reset" id="shBreak" style="flex:1">Break it</button></div>
-      <div class="field" style="margin-top:12px"><div class="top"><span>Strength</span><output id="shState">100%</output></div>
-        <div class="shbar" id="shBar"><i></i></div></div>
+      <div class="field" style="margin-top:12px" data-new="shield-hits-2026-11-29" data-new-btn="wfxBtn"><div class="top"><span>Fire with <span class="newtag" hidden>New</span></span></div>
+        <div class="wxpre" id="shW"></div></div>
+      <div class="field"><div class="top"><span>Fire from</span></div>
+        <div class="wxpre" id="shFrom"></div></div>
+      <div class="field"><div class="top"><span>Strength, weakest side</span><output id="shState">100%</output></div>
+        <div class="shbar" id="shBar"><i></i></div>
+        <div class="shsides" id="shSides" aria-label="Strength of each side"></div>
+        <p class="note" id="shCostNote" style="margin:6px 0 0"></p></div>
       <label class="tog">Shield on <input type="checkbox" id="shOn"></label>
       <label class="tog">Keep firing at it <input type="checkbox" id="shRepeat"></label>
       <div class="field"><div class="top"><span>Look</span></div>
@@ -972,6 +981,8 @@ let LEGS = [];
 const UPPER = 0.86 * 0.8, LOWER = 1.0;
 const PILLAR_RAISE = 0.5;                               // pillar stance stands this much taller on straighter legs              // upper leg shortened 20% (owner, 2026-11-26)
 const legRoot = holder(scene);
+// W57: the walker and its legs hang off one group that tips over as a rigid body when it dies (identity otherwise)
+const topple = new THREE.Group(); scene.add(topple); topple.add(root); topple.add(legRoot);
 function segGroup(r, armour) {
   const g = new THREE.Group(); legRoot.add(g);
   const cg = new THREE.CylinderGeometry(r * 0.85, r, 1, 18); cg.translate(0, 0.5, 0);
@@ -2771,7 +2782,7 @@ function act(name) {
     S.loop = name; return;
   }
   if ((name === 'jump' || name === 'warmup') && bracing()) { packUp(); return; }
-  if (name === 'hit' && typeof shieldUp === 'function' && shieldUp() && !act.through) { shieldImpact(SHLD.c.clone().add(V(rnd(SHLD.r.x * 0.5), rnd(SHLD.r.y * 0.3), SHLD.r.z * 0.92))); return; }   // the shield takes it
+  if (name === 'hit' && typeof shieldUp === 'function' && shieldUp() && !act.through) { shieldImpact(SHLD.c.clone().add(V(rnd(SHLD.r.x * 0.5), rnd(SHLD.r.y * 0.3), SHLD.r.z * 0.92)), 'cannon', V(0, 0, -1)); return; }   // the shield takes it
   if (name === 'hit') { if (!isDown()) S.hit = { t: 0, dur: 0.9, sign: Math.random() < .5 ? -1 : 1 }; return; }
   if (name in BODY_ONESHOT) {
     if (S.dead || S.body?.name === 'die') { if (name === 'die') return; revive(); if (name === 'warmup') return; }
@@ -3721,6 +3732,7 @@ function runFlyOf() {
 }
 function step(dt) {
   S.time += dt;
+  if (DTH) deathStep(dt);
   const w = S.weight, hw = heavyOf(w);
   S.sc = damp(S.sc, sizeFor(w), 4, dt);
   S.gw = damp(S.gw, gaitFor(), 6, dt);
@@ -3849,12 +3861,13 @@ function followHeight(dt) {
   if (tween) return;
   const ty = 0.95 * S.sc * (S.p.height / LOOP.idle.height) * 0.85 + camAir * 0.6;   // follows the real body height, long legs included
   const ty_ = typeof RANGE !== 'undefined' ? ty * (1 - 0.6 * Math.max(RANGE.zoom, CROWD.zoom)) : ty;   // on the range, look lower: the targets are on the ground
-  const dy = (ty_ - controls.target.y) * (1 - Math.exp(-6 * dt));
+  const dy = (ty_ * (1 - 0.55 * (DTH?.on && DTH.camK || 0)) - controls.target.y) * (1 - Math.exp(-6 * dt));
   controls.target.y += dy; cam.position.y += dy;
   const FR = typeof CROWD !== 'undefined' && CROWD.zoom > RANGE.zoom ? CROWD : RANGE;
-  const tz = (typeof RANGE !== 'undefined' ? FR.zoom * FR.cz : 0), dz = (tz - controls.target.z) * (1 - Math.exp(-4 * dt));   // on the range, look ahead toward the targets
+  const dk = DTH?.on && DTH.camK ? DTH.camK : 0;                     // W57: follow a walker that has fallen over
+  const tz = (typeof RANGE !== 'undefined' ? FR.zoom * FR.cz : 0) + (dk ? dk * DTH.camC.z : 0), dz = (tz - controls.target.z) * (1 - Math.exp(-4 * dt));   // on the range, look ahead toward the targets
   controls.target.z += dz; cam.position.z += dz;
-  const tx = (typeof RANGE !== 'undefined' ? FR.zoom * FR.cx : 0), dx = (tx - controls.target.x) * (1 - Math.exp(-4 * dt));   // and centre across the targets
+  const tx = (typeof RANGE !== 'undefined' ? FR.zoom * FR.cx : 0) + (dk ? dk * DTH.camC.x : 0), dx = (tx - controls.target.x) * (1 - Math.exp(-4 * dt));   // and centre across the targets
   controls.target.x += dx; cam.position.x += dx;
 }
 function frameCamera() {
@@ -5072,7 +5085,7 @@ setInterval(() => { if (wfxEl.classList.contains('open') && RANGE.on && performa
 
 const wfxHash = () => WFX_ORDER.map(k => [k, WFX[k].level, WFX[k].c1.slice(1), WFX[k].c2.slice(1)].join('.')).join(',');
 document.getElementById('wfxLink').addEventListener('click', async e => {
-  const dm = wdDiff(), url = `${location.href.split('#')[0]}#fx=${WUI.shield ? 'shield' : WUI.cur}&shield=${SHLD.style}.${SHLD.c1.slice(1)}.${SHLD.c2.slice(1)}&wfx=${wfxHash()}&layout=${RANGE.layout}${RANGE.layout === 'line' ? `&at=${RANGE.at}` : ''}${dm ? `&dmg=${dm}` : ''}`, b = e.currentTarget;
+  const dm = wdDiff(), url = `${location.href.split('#')[0]}#fx=${WUI.shield ? 'shield' : WUI.cur}&shield=${SHLD.style}.${SHLD.c1.slice(1)}.${SHLD.c2.slice(1)}&shw=${SHLD.w}&from=${SHLD.from}&wfx=${wfxHash()}&layout=${RANGE.layout}${RANGE.layout === 'line' ? `&at=${RANGE.at}` : ''}${dm ? `&dmg=${dm}` : ''}`, b = e.currentTarget;
   try { await navigator.clipboard.writeText(url); b.textContent = 'Copied'; } catch { prompt('Copy this link', url); }
   setTimeout(() => { b.textContent = 'Copy link'; }, 1600);
 });
@@ -5305,7 +5318,7 @@ const crU = { uBones: { value: null }, uTime: { value: 0 }, uFps: { value: CR_FP
 /* 1. recording */
 const crVis = o => { for (let p = o; p && p !== scene; p = p.parent) if (!p.visible) return false; return true; };   // the legs hang off legRoot, beside root
 function crBones() {
-  const list = []; root.updateMatrixWorld(true); legRoot.updateMatrixWorld(true);
+  const list = []; topple.updateMatrixWorld(true);                // W57: from the fall group down
   for (const top of [root, legRoot]) top.traverse(o => {
     if (!o.isMesh || o.isInstancedMesh || o.isSkinnedMesh || !o.geometry?.attributes?.position) return;
     const m = Array.isArray(o.material) ? o.material[0] : o.material;
@@ -5315,7 +5328,7 @@ function crBones() {
   return list;
 }
 function crRow(bones, vis) {
-  root.updateMatrixWorld(true); legRoot.updateMatrixWorld(true);
+  topple.updateMatrixWorld(true);                // W57: from the fall group down
   const a = new Float32Array(bones.length * 12);
   bones.forEach((o, i) => {
     if (!crVis(o)) return; vis[i] = 1;
@@ -5373,7 +5386,8 @@ function crBakeType(label) {
   S.weap = {}; sim(0.6);
   act('hit'); r = sim(1.1, true); clips.hit = { rows: r.rows, loop: 0, speed: 0 };
   sim(0.6);
-  act('die'); r = sim(BODY_ONESHOT.die + 0.8, true); clips.die = { rows: r.rows, loop: 0, speed: 0 };
+  act('die'); r = sim(BODY_ONESHOT.die + 0.8, true); topple.updateMatrixWorld(true);
+  clips.die = { rows: r.rows, loop: 0, speed: 0, landT: DTH.landed ? DTH.landT : 1.8, cockpit: turret.getWorldPosition(V()) };   // W57: where the cockpit lies
   S.weap = {}; S.hit = null; S.dead = false; S.body = null; S.loop = 'idle'; S.aim = save.aim; RANGE.on = save.rangeOn;
   // keep only parts seen at least once, and pack their rows
   const used = []; vis.forEach((v, i) => { if (v) used.push(i); });
@@ -5448,6 +5462,7 @@ const CR_HEAD = `
 uniform sampler2D uBones; uniform float uTime; uniform float uFps;
 attribute float aBone; attribute vec3 aEmis; attribute vec2 aRM;
 attribute vec4 iPose; attribute vec4 iClip; attribute vec4 iPrev; attribute vec4 iTint;
+varying float vFade;
 mat4 WM;
 vec4 crT(float row, int k) { return texelFetch(uBones, ivec2(int(aBone + 0.5) * 3 + k, int(row + 0.5)), 0); }
 mat4 crClip(vec4 c) {
@@ -5468,22 +5483,25 @@ mat4 walkerMat() {
 function crInject(shader, depth) {
   Object.assign(shader.uniforms, { uBones: crU.uBones, uTime: crU.uTime, uFps: crU.uFps });
   let v = shader.vertexShader.replace('#include <common>', '#include <common>\n' + CR_HEAD + (depth ? '' : 'varying vec3 vEmis; varying vec2 vRM;\n'));
-  if (depth) v = v.replace('#include <begin_vertex>', 'WM = walkerMat();\nvec3 transformed = (WM * vec4(position, 1.0)).xyz;');
+  if (depth) v = v.replace('#include <begin_vertex>', 'WM = walkerMat(); vFade = iTint.a;\nvec3 transformed = (WM * vec4(position, 1.0)).xyz;');
   else {
     v = v.replace('#include <beginnormal_vertex>', 'WM = walkerMat();\nvec3 objectNormal = normalize(mat3(WM) * normal);\n#ifdef USE_TANGENT\nvec3 objectTangent = vec3(tangent.xyz);\n#endif')
          .replace('#include <begin_vertex>', 'vec3 transformed = (WM * vec4(position, 1.0)).xyz;')
-         .replace('#include <color_vertex>', '#include <color_vertex>\nvColor.rgb *= iTint.rgb; vEmis = aEmis; vRM = aRM;');
+         .replace('#include <color_vertex>', '#include <color_vertex>\nvColor.rgb *= iTint.rgb; vEmis = aEmis; vRM = aRM; vFade = iTint.a;');
     shader.fragmentShader = shader.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vEmis; varying vec2 vRM;')
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = vRM.x;')
       .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nmetalnessFactor = vRM.y;')
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += vEmis;');
   }
   shader.vertexShader = v;
+  // W57: a dead walker fades away, dithered (no sorting); its shadow goes with it
+  shader.fragmentShader = shader.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vFade;')
+    .replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\nif (vFade < 0.999 && fract(sin(dot(floor(gl_FragCoord.xy), vec2(12.9898, 78.233))) * 43758.5453) > vFade) discard;');
 }
 const crMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.8, metalness: 0.1 });
-crMat.onBeforeCompile = s => crInject(s, false); crMat.customProgramCacheKey = () => 'crowd-skin-1';
+crMat.onBeforeCompile = s => crInject(s, false); crMat.customProgramCacheKey = () => 'crowd-skin-2';
 const crDepth = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking });
-crDepth.onBeforeCompile = s => crInject(s, true); crDepth.customProgramCacheKey = () => 'crowd-depth-1';
+crDepth.onBeforeCompile = s => crInject(s, true); crDepth.customProgramCacheKey = () => 'crowd-depth-2';
 function crGeo(T, low) {
   const list = T.parts.map((P, i) => {
     let g = P.g;
@@ -5589,6 +5607,25 @@ function gBoom(p, s, big = false) {
   if (p.y < 0.6 * s) for (let i = 0; i < 6; i++) crEmit(crSmoke, V(p.x, 0.1, p.z), V(crR(3 * s), 0.2, crR(3 * s)), 1.4, 0.3 * s, 1.2 * s, 2.5, 0, CRC.dust, 0.35, CRC.dust, crR(1));
 }
 function gSparks(p, s) { if (!CROWD.fx) return; for (let i = 0; i < 8; i++) crEmit(crAdd, p, V(crR(4 * s), 2 * s + Math.random() * 3 * s, crR(4 * s)), 0.4, 0.08 * s, 0.03 * s, 0.6, -9.8, CRC.spark, 1, CRC.fire); }
+function gFlame(p, s) { if (CROWD.fx) crEmit(crAdd, V(p.x + crR(0.3 * s), p.y, p.z + crR(0.3 * s)), V(crR(0.4 * s), 1.6 * s + Math.random() * s, crR(0.4 * s)), 0.5 + Math.random() * 0.4, 0.9 * s, 0.2 * s, 1.5, 1.5, CRC.fire, 0.9, CRC.ember, crR(2)); }
+// W57: a dead walker's timeline after its die clip lands it: the cockpit blows, burns, smokes, and the wreck fades.
+// Returns true when it has faded and can come back.
+const CR_DEATH = { boom: 0.12, burn: 4.5, smoke: 9, fade0: 6.5, fade: 2, back: 9.6 };
+function crDeathK(u, T) {                                          // char and fade for the draw
+  if (u.clip !== 'die') return [0, 1];
+  const D = T.clips.die, tl = CROWD.t - u.t0 - D.landT - CR_DEATH.boom;
+  return [tl < 0 ? 0 : smooth(tl / 1.6) * 0.65, 1 - smooth((tl - CR_DEATH.fade0) / CR_DEATH.fade)];
+}
+function crDeath(u, T, dt) {
+  const D = T.clips.die, tl = CROWD.t - u.t0 - D.landT - CR_DEATH.boom;
+  if (tl < 0) { u.boomed = false; return false; }
+  const p = crWorld(u, D.cockpit); p.y = Math.max(p.y, 0.3 * T.sc);
+  if (!u.boomed) { u.boomed = true; gBoom(p, T.sc * 1.1, true); gBoom(V(p.x, p.y + 0.4 * T.sc, p.z), T.sc * 0.7); }
+  if (tl < CR_DEATH.burn && Math.random() < dt * 30 * Math.min(1, (CR_DEATH.burn - tl) / 1.5)) gFlame(p, T.sc);
+  if (tl > 0.4 && tl < CR_DEATH.smoke) { const thick = tl < CR_DEATH.burn ? 0.6 : 1 - (tl - CR_DEATH.burn) / (CR_DEATH.smoke - CR_DEATH.burn);
+    if (Math.random() < dt * 9 * thick) gWreckSmoke(V(p.x, p.y + 0.4 * T.sc, p.z), T.sc * 1.4); }
+  return tl > CR_DEATH.back;
+}
 function gWreckSmoke(p, s) { if (CROWD.fx) crEmit(crSmoke, p, V(crR(0.2), 0.7, crR(0.2)), 3, 0.4 * s, 1.8 * s, 0.6, 0.3, CRC.smoke, 0.35, CRC.smoke2, crR(0.4)); }
 
 /* the crowd: two sides that run in, halt, trade fire, flinch, die and come back; or everyone playing one clip */
@@ -5642,7 +5679,7 @@ function crFireEvent(u, e) {
 function crHit(u, q) {
   const T = CROWD.types[u.ti]; u.hits++;
   gSparks(q, T.sc);
-  if (u.hits >= 3) { u.dead = CROWD.t; u.state = 'dead'; crPlay(u, 'die'); crLater(0.5, () => gBoom(V(u.x, T.top * 0.5, u.z), T.sc * 0.9, true)); }
+  if (u.hits >= 3) { u.dead = CROWD.t; u.state = 'dead'; crPlay(u, 'die'); }
   else if (u.clip !== 'fire' && u.state !== 'advance') { crPlay(u, 'hit'); u.next = Math.max(u.next, CROWD.t + T.clips.hit.len); }
 }
 function crTick(dt) {
@@ -5668,11 +5705,11 @@ function crTick(dt) {
         if ((u.clip === 'fire' || u.clip === 'hit') && at >= c.len) crPlay(u, 'idle', Math.random());
         if (u.clip === 'idle' && CROWD.t >= u.next) { crShoot(u); u.next = CROWD.t + c.len + 1.5 + Math.random() * 3.5; }
       } else if (u.state === 'dead') {
-        if (Math.random() < dt * 2.5) gWreckSmoke(V(u.x + crR(T.rad * 0.3), T.top * 0.3, u.z + crR(T.rad * 0.3)), T.sc);
-        if (CROWD.t - u.dead > c.len + 4) { u.dead = -1; u.hits = 0; u.z = u.home; u.state = 'advance'; crPlay(u, 'run', Math.random()); }
+        if (crDeath(u, T, dt)) { u.dead = -1; u.hits = 0; u.z = u.home; u.state = 'advance'; crPlay(u, 'run', Math.random()); }
       }
     } else {
       if (u.clip === 'walk' || u.clip === 'run') { u.z += c.speed * dt; if (u.z > u.home + 30) { u.z -= 30; } }
+      else if (u.clip === 'die') { if (crDeath(u, T, dt)) crPlay(u, 'die'); }
       else if (at >= c.len + 1.2) crPlay(u, u.clip);
     }
   }
@@ -5696,7 +5733,8 @@ function crDraw() {
       P[j] = u.x; P[j + 1] = u.z; P[j + 2] = u.yaw; P[j + 3] = u.tSw;
       C[j] = c.row; C[j + 1] = c.n; C[j + 2] = u.t0; C[j + 3] = c.loop;
       R[j] = p.row; R[j + 1] = p.n; R[j + 2] = u.prevT0; R[j + 3] = p.loop;
-      N[j] = tint[0]; N[j + 1] = tint[1]; N[j + 2] = tint[2]; N[j + 3] = 1;
+      const [ch, fd] = crDeathK(u, T);
+      N[j] = tint[0] * (1 - ch); N[j + 1] = tint[1] * (1 - ch); N[j + 2] = tint[2] * (1 - ch); N[j + 3] = fd;
     });
     for (const k of ['iPose', 'iClip', 'iPrev', 'iTint']) g.attributes[k].needsUpdate = true;
   });
@@ -5823,14 +5861,38 @@ function crStats(rdt, cpuMs) {
        delay, then rebuilds from the ground up; after 2 s without a hit it recharges.
    Additive (ONE, ONE) with depth test and no depth write, so the walker hides the back of the bubble behind it. */
 const SH_KEY = 'mm-model-forge.walker-shield';
-const SH_DEF = { on: false, style: 'hex', c1: '#57c7ff', c2: '#e6fbff', hits: 8, reboot: 4 };
-const SHLD = { ...SH_DEF, hp: 8, state: 'up', on01: 0, brk: 0, t: 0, lastHit: -9, downAt: 0, c: V(0, 1.5, 0), r: V(2, 2, 2), fitT: 0, slot: 0 };
-try { Object.assign(SHLD, JSON.parse(localStorage.getItem(SH_KEY) || '{}')); } catch {}
-SHLD.hp = SHLD.hits;
+const SH_DEF = { on: false, style: 'hex', c1: '#57c7ff', c2: '#e6fbff', hits: 8, reboot: 4, w: 'mixed', from: 'front' };
+const SHLD = { ...SH_DEF, hp: 8, side: [8, 8, 8, 8, 8], state: 'up', on01: 0, brk: 0, t: 0, lastHit: -9, downAt: 0, c: V(0, 1.5, 0), r: V(2, 2, 2), fitT: 0, slot: 0 };
+try { const s = JSON.parse(localStorage.getItem(SH_KEY) || '{}'); for (const k in SH_DEF) if (k in s) SHLD[k] = s[k]; } catch {}
+/* W56 (owner 2026-11-29: "Can the shield show localized effects when it is hit?" → sparks, directional strength, size by
+   weapon). Each side (front, back, left, right, top) holds `hits` of strength on its own; a hit drains the side it lands
+   on, and the shield gives way when any side runs out. What a hit costs comes from the damage table: the weapon's damage
+   against the Shield generator class (Energy, armour 25) at its level, 100 = one hit — so a cannon shell takes about one,
+   a missile a fifth, and the laser, weak against shields, under half a hit a second. */
+const SH_SIDES = ['Front', 'Back', 'Left', 'Right', 'Top'];
+const shFill = () => { SHLD.side = SH_SIDES.map(() => SHLD.hits); SHLD.hp = SHLD.hits; };
+shFill();
+const shSideOf = d => d.y > 0.62 ? 4 : Math.abs(d.z) >= Math.abs(d.x) ? (d.z >= 0 ? 0 : 1) : (d.x >= 0 ? 2 : 3);
+const shCost = w => Math.max(0.03, effOf(w, 'shield', 0, true).dmg / 100);
+// how each weapon lands: hit size (in units of a missile's), ring speed, life (s), brightness, kind; sparks thrown, their speed
+const SH_HIT = {
+  cannon:  { size: 1.7, speed: 1.4, life: 2.1, amp: 1.35, kind: 0, sparks: 24, spd: 6 },
+  salvo:   { size: 0.9, speed: 2.6, life: 1.2, amp: 0.9,  kind: 0, sparks: 9,  spd: 4 },
+  laser:   { size: 0.5, speed: 0,   life: 0.3, amp: 1.6,  kind: 1, sparks: 4,  spd: 3.5 },
+  grenade: { size: 2.3, speed: 1.1, life: 1.9, amp: 0.45, kind: 0, sparks: 16, spd: 3 },
+  arc:     { size: 1.2, speed: 3.4, life: 0.9, amp: 1.2,  kind: 2, sparks: 12, spd: 5 },
+  flame:   { size: 1.5, speed: 0,   life: 0.45, amp: 0.6, kind: 3, sparks: 2,  spd: 2 },
+};
+const SH_WNAME = { mixed: 'Mixed', cannon: 'Cannon', salvo: 'Missiles', laser: 'Laser', grenade: 'Grenade', arc: 'Lightning', flame: 'Flame' };
+const SH_FROMS = { front: 'Front', left: 'Left', right: 'Right', back: 'Back', above: 'Above', around: 'All around' };
 const saveShield = () => { try { localStorage.setItem(SH_KEY, JSON.stringify(Object.fromEntries(Object.keys(SH_DEF).map(k => [k, SHLD[k]])))); } catch {} };
 const SH_STYLE = { hex: 0, bubble: 1, grid: 2 };
 const shU = { uTime: { value: 0 }, uOn: { value: 0 }, uBreak: { value: 0 }, uStrength: { value: 1 }, uStyle: { value: 0 },
-              uC1: { value: new THREE.Color() }, uC2: { value: new THREE.Color() }, uHits: { value: Array.from({ length: 8 }, () => new THREE.Vector4(0, 1, 0, -99)) } };
+              uC1: { value: new THREE.Color() }, uC2: { value: new THREE.Color() }, uHits: { value: Array.from({ length: 8 }, () => new THREE.Vector4(0, 1, 0, -99)) },
+              // W56: per hit, its size, ring speed, life and brightness, and its kind (0 ring, 1 held hot spot, 2 crackle, 3 wash);
+              // strength per side (front +z, back −z, left +x, right −x; top), and the side a break starts from
+              uHitP: { value: Array.from({ length: 8 }, () => new THREE.Vector4(1, 2.4, 1.6, 1)) }, uHitK: { value: new Float32Array(8) },
+              uSide: { value: new THREE.Vector4(1, 1, 1, 1) }, uTop: { value: 1 }, uBrkDir: { value: new THREE.Vector3(0, 0, 1) } };
 const SH_VERT = `
 varying vec3 vP; varying vec3 vN; varying float vWy;
 void main() {
@@ -5840,6 +5902,7 @@ void main() {
 }`;
 const SH_FRAG = `
 uniform float uTime, uOn, uBreak, uStrength, uStyle; uniform vec3 uC1, uC2; uniform vec4 uHits[8];
+uniform vec4 uHitP[8]; uniform float uHitK[8]; uniform vec4 uSide; uniform float uTop; uniform vec3 uBrkDir;
 varying vec3 vP; varying vec3 vN; varying float vWy;
 float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 vec4 hexCell(vec2 p) {
@@ -5868,26 +5931,47 @@ void main() {
   float scan = exp(-pow((n.y - (fract(uTime * 0.32) * 2.6 - 1.3)) * 7.0, 2.0));
   float twinkle = uStyle < 0.5 ? step(0.985, hash(cid + floor(uTime * 4.0))) * (1.0 - smoothstep(0.0, 0.3, edge)) : 0.0;
   // impacts
-  float imp = 0.0, hot = 0.0;
+  // impacts, shaped by the weapon that made them
+  float imp = 0.0, hot = 0.0, crk = 0.0, wash = 0.0;
   for (int i = 0; i < 8; i++) {
-    vec4 h = uHits[i]; float age = uTime - h.w;
-    if (age < 0.0 || age > 1.6) continue;
-    float d = acos(clamp(dot(n, h.xyz), -1.0, 1.0));
-    imp += exp(-pow((d - age * 2.4) * 8.0, 2.0)) * (1.0 - age / 1.6);
-    hot += exp(-d * 6.0) * exp(-age * 5.0);
+    vec4 h = uHits[i], q = uHitP[i]; float k = uHitK[i], age = uTime - h.w;
+    if (age < 0.0 || age > q.z) continue;
+    float d = acos(clamp(dot(n, h.xyz), -1.0, 1.0)), f = 1.0 - age / q.z;
+    if (k < 0.5) {                                                 // a ring running out: cannon, missiles, grenade
+      imp += exp(-pow((d - age * q.y) * 8.0 / q.x, 2.0)) * f * q.w;
+      hot += exp(-d * 6.0 / sqrt(q.x)) * exp(-age * 5.0) * q.w * 0.8;
+    } else if (k < 1.5) {                                          // a held hot spot that boils while the beam is on: laser
+      hot += exp(-d * 9.0 / q.x) * f * q.w * (1.1 + 0.3 * sin(uTime * 47.0));
+      imp += exp(-pow((d - q.x * 0.2 * (0.5 + 0.5 * fract(uTime * 6.0))) * 28.0, 2.0)) * f * q.w * 0.7;
+    } else if (k < 2.5) {                                          // a jagged ring and crackling cells: lightning
+      float jag = d + (rnd - 0.5) * 0.4 * q.x;
+      imp += exp(-pow((jag - age * q.y) * 10.0 / q.x, 2.0)) * f * q.w;
+      crk += step(0.6, hash(cid + floor(uTime * 28.0))) * exp(-d * 6.0 / q.x) * f * q.w;
+      hot += exp(-d * 10.0) * exp(-age * 8.0) * q.w;
+    } else {                                                       // a soft smeared wash: flame
+      wash += exp(-d * d * 3.0 / (q.x * q.x)) * f * q.w * (0.8 + 0.2 * sin(uTime * 13.0 + d * 9.0));
+    }
   }
-  // rebuilding from the ground up, cell by cell; shattering cell by cell
+  // strength here: the sides blended by the normal, so a worn side shows where it is
+  vec3 m2 = n * n;
+  float wF = n.z > 0.0 ? m2.z : 0.0, wB = n.z < 0.0 ? m2.z : 0.0, wL = n.x > 0.0 ? m2.x : 0.0, wR = n.x < 0.0 ? m2.x : 0.0;
+  float wT = n.y > 0.0 ? m2.y * 1.5 : 0.0;
+  float ls = (wF * uSide.x + wB * uSide.y + wL * uSide.z + wR * uSide.w + wT * uTop) / (wF + wB + wL + wR + wT + 1e-4);
+  float thin = ls < 0.7 ? smoothstep(ls * 1.4, ls * 1.4 + 0.12, rnd) : 0.0;   // a worn side loses cells
+  // rebuilding from the ground up, cell by cell; shattering cell by cell, starting from the side that gave way
   float h01 = n.y * 0.5 + 0.5, thr = uOn * 1.35 - 0.2, cut = h01 + rnd * 0.18;
   if (cut > thr) discard;
   float grow = uOn < 0.999 ? smoothstep(0.12, 0.0, thr - cut) : 0.0;
-  if (rnd < uBreak) discard;
-  float shard = uBreak > 0.0 ? smoothstep(0.12, 0.0, rnd - uBreak) : 0.0;
-  // flicker when weak
-  float weak = uStrength < 0.3 ? 0.45 + 0.55 * step(0.3, hash(vec2(floor(uTime * 22.0), 3.1))) : 1.0;
+  float bo = 0.5 * rnd + 0.5 * (0.5 - 0.5 * dot(n, uBrkDir));
+  if (bo < uBreak) discard;
+  float shard = uBreak > 0.0 ? smoothstep(0.12, 0.0, bo - uBreak) : 0.0;
+  // flicker when weak, on that side
+  float weak = ls < 0.3 ? 0.4 + 0.6 * step(0.3 + ls, hash(vec2(floor(uTime * 22.0), floor(rnd * 4.0)))) : 1.0;
   float ground = exp(-vWy * 9.0);
   vec3 col = uC1 * (0.05 + fr * 0.9 + lines * (0.25 + 0.75 * fr) * (1.0 + imp * 4.0) + flow * (0.25 + 0.6 * fr) + scan * 0.22 + twinkle * 0.8 + ground * 0.6)
-           + uC2 * (imp * 0.8 + hot * 1.6 + grow * 2.0 + shard * 2.5);
-  col *= weak * (0.55 + 0.45 * uStrength + hot);
+           + uC2 * (imp * 0.8 + hot * 1.6 + grow * 2.0 + shard * 2.5 + crk * 1.5 + wash * 0.5)
+           + vec3(1.0, 0.42, 0.12) * wash * 0.9;
+  col *= weak * (0.55 + 0.45 * ls + hot) * (1.0 - thin * 0.8);
   if (!gl_FrontFacing) col *= 0.35;                                // the far side of the bubble, fainter
   gl_FragColor = vec4(col, 1.0);
 }`;
@@ -5903,21 +5987,61 @@ function shFit() {                                                  // the walke
   const c = shBox.getCenter(V()), h = shBox.getSize(V()).multiplyScalar(0.5), m = Math.max(h.x, h.y, h.z);
   SHLD.tc = c; SHLD.tr = V(Math.max(h.x * 1.35, m * 0.55), Math.max(h.y * 1.3, m * 0.6), Math.max(h.z * 1.35, m * 0.55)).addScalar(0.15 * S.sc);
 }
-// a hit on the bubble at world point p: a ripple, sparks, a flash, and it costs a hit point
-function shieldImpact(p) {
-  const d = p.clone().sub(SHLD.c).divide(SHLD.r).normalize();
-  shU.uHits.value[SHLD.slot].set(d.x, d.y, d.z, SHLD.t); SHLD.slot = (SHLD.slot + 1) % 8;
-  sparks(p, 10, hexN(SHLD.c2), 3.2, 0.045);
-  const g = glowSprite(hexN(SHLD.c2), 0.8); g.position.copy(p); g.scale.setScalar(0.45 * S.sc); scene.add(g);
-  let t = 0; fx.push(dt => { t += dt; g.material.opacity = Math.max(0, 1 - t / 0.18); if (t > 0.18) { scene.remove(g); g.material.dispose(); return false; } return true; });
-  shLight.color.set(SHLD.c1); shLight.position.copy(p); shLight.intensity = 8;
-  SHLD.lastHit = SHLD.t; SHLD.hp -= 1;
-  if (SHLD.hp <= 0) shieldBreak();
+// sparks and a short streak glancing off along the surface, in the round's direction of travel D (N: the surface normal)
+function shGlance(p, D, N, n, H) {
+  const T = D.clone().addScaledVector(N, -D.dot(N));
+  if (T.lengthSq() < 1e-3) T.set(rnd(1), rnd(0.3), rnd(1)).addScaledVector(N, -T.dot(N));
+  T.normalize();
+  const sc = S.sc, mat = sprMat(hexN(SHLD.c2)), spd = H.spd * Math.sqrt(sc);
+  for (let i = 0; i < n; i++) {
+    const s = new THREE.Sprite(mat), r0 = 0.045 * sc * (0.6 + Math.random() * 0.8) * Math.sqrt(H.size);
+    s.position.copy(p).addScaledVector(N, 0.03 * sc); s.scale.setScalar(r0); scene.add(s);
+    const v = T.clone().multiplyScalar(spd * (0.45 + Math.random() * 0.8)).addScaledVector(N, spd * (0.08 + Math.random() * 0.3))
+      .add(V(rnd(1), rnd(1), rnd(1)).multiplyScalar(spd * 0.28));
+    let t = 0; const life = 0.22 + Math.random() * 0.4;
+    fx.push(dt => {
+      t += dt; v.y -= 5 * dt; v.multiplyScalar(Math.exp(-1.5 * dt)); s.position.addScaledVector(v, dt);
+      s.scale.setScalar(r0 * Math.max(0, 1 - t / life));
+      if (t >= life || s.position.y < 0) { scene.remove(s); return false; }
+      return true;
+    });
+  }
+  if (n < 6) return;                                                // the streak: what's left of the round skating off
+  const m = new THREE.Mesh(tracerGeo, tmat(hexN(SHLD.c2))), L = 0.9 * sc * Math.sqrt(H.size);
+  m.position.copy(p); m.lookAt(p.clone().add(T)); m.scale.set(1.3 * sc, 1.3 * sc, L); scene.add(m);
+  let t = 0;
+  fx.push(dt => {
+    t += dt; m.position.addScaledVector(T, spd * 1.8 * dt); m.scale.z = L * Math.max(0, 1 - t / 0.16);
+    if (t > 0.16) { scene.remove(m); return false; } return true;
+  });
 }
-function shieldBreak() {
+// a hit on the bubble at world point p by weapon w, travelling D: shaped by the weapon, it drains the side it lands on.
+// Continuous weapons (laser, flame) call it every frame with that frame's dt and share the last slot.
+function shieldImpact(p, w = 'cannon', D = null, dt = 0) {
+  const H = SH_HIT[w] || SH_HIT.cannon, sc = S.sc, cont = H.kind === 1 || H.kind === 3;
+  const q = p.clone().sub(SHLD.c).divide(SHLD.r), d = q.clone().normalize();
+  const N = V(q.x / SHLD.r.x, q.y / SHLD.r.y, q.z / SHLD.r.z).normalize();   // the ellipsoid's normal there
+  if (!D) D = N.clone().negate();
+  const slot = cont ? 7 : SHLD.slot; if (!cont) SHLD.slot = (SHLD.slot + 1) % 7;
+  shU.uHits.value[slot].set(d.x, d.y, d.z, SHLD.t); shU.uHitP.value[slot].set(H.size, H.speed, H.life, H.amp); shU.uHitK.value[slot] = H.kind;
+  shGlance(p, D, N, cont ? (Math.random() < dt * 25 ? H.sparks : 0) : H.sparks, H);
+  if (!cont) {
+    const g = glowSprite(hexN(SHLD.c2), 0.8); g.position.copy(p); g.scale.setScalar(0.45 * sc * Math.pow(H.size, 0.7)); scene.add(g);
+    const tl = 0.12 + 0.06 * H.size;
+    let t = 0; fx.push(dt2 => { t += dt2; g.material.opacity = Math.max(0, 0.8 - 0.8 * t / tl); if (t > tl) { scene.remove(g); g.material.dispose(); return false; } return true; });
+  }
+  shLight.color.set(w === 'flame' ? '#ff8a3a' : SHLD.c1); shLight.position.copy(p);
+  shLight.intensity = cont ? Math.max(shLight.intensity, 4 * H.amp) : 8 * H.amp;
+  const s = shSideOf(d);
+  SHLD.lastHit = SHLD.t; SHLD.side[s] -= shCost(w) * (cont ? dt : 1);
+  if (SHLD.side[s] <= 0) { SHLD.side[s] = 0; shieldBreak(d); }
+}
+function shieldBreak(dir) {
   if (SHLD.state !== 'up') return;
   SHLD.state = 'breaking'; SHLD.downAt = SHLD.t; SHLD.hp = 0;
-  const p = SHLD.c.clone();
+  const bd = dir ? dir.clone().normalize() : V(rnd(1), rnd(0.4), rnd(1)).normalize();
+  shU.uBrkDir.value.copy(bd);
+  const p = SHLD.c.clone().add(bd.clone().multiply(SHLD.r).multiplyScalar(0.8));
   sparks(p, 60, hexN(SHLD.c2), 7, 0.05); S.shake = Math.max(S.shake, 0.18);
   const g = glowSprite(hexN(SHLD.c1), 1); g.position.copy(p); scene.add(g);
   let t = 0; fx.push(dt => { t += dt; g.scale.setScalar(Math.max(SHLD.r.x, SHLD.r.y) * (1.2 + 3 * t)); g.material.opacity = Math.max(0, 0.9 - t / 0.35); if (t > 0.35) { scene.remove(g); g.material.dispose(); return false; } return true; });
@@ -5925,33 +6049,101 @@ function shieldBreak() {
   logEvent('shield · down');
 }
 const shieldUp = () => SHLD.on && SHLD.state === 'up';
-// incoming rounds to try it out: from anywhere around, at the walker; with the shield down they reach the walker
-function shieldVolley(n = 1) {
-  for (let i = 0; i < n; i++) later(i * 0.09, () => {
-    const sc = S.sc, a = Math.random() * 6.283, el = 0.15 + Math.random() * 0.5, R = 16 * sc;
-    const from = V(Math.sin(a) * R * Math.cos(el), SHLD.c.y + Math.sin(el) * R * 0.5, Math.cos(a) * R * Math.cos(el));
-    const to = SHLD.c.clone().add(V(rnd(SHLD.r.x * 0.35), rnd(SHLD.r.y * 0.35), rnd(SHLD.r.z * 0.35)));
-    const D = to.clone().sub(from).normalize(), m = new THREE.Mesh(tracerGeo, tmat(0xff6a3a));
-    m.position.copy(from); m.lookAt(from.clone().add(D)); m.scale.set(1.6 * sc, 1.6 * sc, 1.4 * sc); scene.add(m);
-    const speed = 34 * Math.sqrt(sc); let life = 2;
-    fx.push(dt => {
-      m.position.addScaledVector(D, speed * dt); life -= dt;
-      const q = m.position.clone().sub(SHLD.c).divide(SHLD.r);
-      if (shieldUp() && q.length() <= 1) { scene.remove(m); shieldImpact(m.position); return false; }
-      if (m.position.distanceTo(to) < speed * dt || life <= 0) { scene.remove(m); if (life > 0) { blast(m.position, 0.35 * sc, 'cannon', { small: true, noDmg: true }); act('hit'); } return false; }
-      return true;
-    });
+// where a ray from o along unit D first meets the bubble, or null
+function shRay(o, D) {
+  const r = SHLD.r, a = o.clone().sub(SHLD.c).divide(r), b = D.clone().divide(r);
+  const A = b.dot(b), B = 2 * a.dot(b), C = a.dot(a) - 1, disc = B * B - 4 * A * C;
+  if (disc < 0) return null;
+  const t = (-B - Math.sqrt(disc)) / (2 * A);
+  return t > 0 ? o.clone().addScaledVector(D, t) : null;
+}
+// incoming fire to try it out, from the chosen side (or anywhere), by the chosen weapon (or a mix); with the shield
+// down it reaches the walker
+function shSource(R) {
+  const f = SHLD.from, base = { front: 0, left: Math.PI / 2, back: Math.PI, right: -Math.PI / 2 }[f];
+  const a = f === 'around' || f === 'above' ? Math.random() * 6.283 : base + rnd(0.45);
+  const el = f === 'above' ? 1.0 + Math.random() * 0.35 : 0.08 + Math.random() * 0.35;
+  return V(Math.sin(a) * R * Math.cos(el), SHLD.c.y + Math.sin(el) * R, Math.cos(a) * R * Math.cos(el));
+}
+const shAim = () => SHLD.c.clone().add(V(rnd(SHLD.r.x * 0.3), rnd(SHLD.r.y * 0.3), rnd(SHLD.r.z * 0.3)));
+function shReach(p) { blast(p, 0.35 * S.sc, 'cannon', { small: true, noDmg: true }); act('hit'); }
+const SH_INC = { cannon: 0xff8a3a, salvo: 0xfff0d0, grenade: 0x9aa07a };
+function shRound(w) {                                               // a cannon shell, a missile or a lobbed grenade
+  const sc = S.sc, R = (w === 'grenade' ? 11 : 16) * sc, from = shSource(R), to = shAim();
+  const m = new THREE.Mesh(tracerGeo, tmat(SH_INC[w]));
+  const sz = w === 'cannon' ? [2, 1.6] : w === 'salvo' ? [1.1, 1] : [2.6, 0.35];
+  m.scale.set(sz[0] * sc, sz[0] * sc, sz[1] * sc); m.position.copy(from); scene.add(m);
+  const g = 9.8 * sc, T = w === 'grenade' ? 1.1 : 1, speed = (w === 'cannon' ? 40 : 24) * Math.sqrt(sc);
+  const v = w === 'grenade' ? to.clone().sub(from).divideScalar(T).add(V(0, 0.5 * g * T, 0)) : to.clone().sub(from).normalize().multiplyScalar(speed);
+  const wob = w === 'salvo' ? Math.random() * 6 : 0; let life = 2.5, t = 0;
+  const trail = w === 'salvo' ? sprMat(0x8a8a8a) : null;
+  fx.push(dt => {
+    t += dt; life -= dt;
+    if (w === 'grenade') v.y -= g * dt;
+    if (w === 'salvo') v.add(V(Math.sin(t * 9 + wob), Math.cos(t * 7 + wob), 0).multiplyScalar(4 * sc * dt));
+    m.position.addScaledVector(v, dt); m.lookAt(m.position.clone().add(v));
+    if (trail && Math.random() < 0.7) { const s = new THREE.Sprite(trail); s.position.copy(m.position); s.scale.setScalar(0.12 * sc); scene.add(s); let k = 0; fx.push(d2 => { k += d2; s.scale.setScalar(0.12 * sc * (1 + k * 3)); if (k > 0.35) { scene.remove(s); return false; } return true; }); }
+    const q = m.position.clone().sub(SHLD.c).divide(SHLD.r);
+    if (shieldUp() && q.length() <= 1) { scene.remove(m); shieldImpact(m.position, w, v.clone().normalize()); return false; }
+    if (m.position.distanceTo(to) < v.length() * dt * 1.2 || life <= 0) { scene.remove(m); if (life > 0) shReach(m.position); return false; }
+    return true;
   });
+}
+function shBolt(w) {                                                // lightning: a jagged strike, twice
+  const sc = S.sc, from = shSource(9 * sc), to = shAim(), D = to.clone().sub(from).normalize();
+  const hit = shieldUp() ? shRay(from, D) : null, end = hit || to;
+  for (let k = 0; k < 2; k++) later(k * 0.07, () => {
+    const pts = [], n = 10, L = from.distanceTo(end);
+    for (let i = 0; i <= n; i++) { const p = from.clone().lerp(end, i / n); if (i && i < n) p.add(V(rnd(1), rnd(1), rnd(1)).multiplyScalar(L * 0.04)); pts.push(p); }
+    const line = new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineBasicMaterial({ color: 0xcfe8ff, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
+    scene.add(line); let t = 0;
+    fx.push(dt => { t += dt; line.material.opacity = Math.max(0, 1 - t / 0.1); if (t > 0.1) { scene.remove(line); line.geometry.dispose(); line.material.dispose(); return false; } return true; });
+    if (k === 0) { if (hit) shieldImpact(hit, w, D); else shReach(to); }
+  });
+}
+const shBeamGeo = new THREE.CylinderGeometry(1, 1, 1, 8, 1, true).translate(0, 0.5, 0);
+function shStream(w) {                                              // the laser or the flame: held on the shield for a while
+  const sc = S.sc, laser = w === 'laser', from = shSource((laser ? 14 : 5.5) * sc), aimOff = V(rnd(0.25), rnd(0.25), rnd(0.25));
+  const core = laser ? new THREE.Mesh(shBeamGeo, additive(0xffe0e0)) : null, glow = laser ? new THREE.Mesh(shBeamGeo, additive(0xff3a3a)) : null;
+  if (laser) { core.material = core.material.clone(); glow.material = glow.material.clone(); scene.add(core, glow); }
+  const fmat = sprMat(0xff7a2a); let t = 0, reached = false; const dur = laser ? 1.1 : 1.3;
+  fx.push(dt => {
+    t += dt;
+    const to = SHLD.c.clone().add(aimOff.clone().multiply(SHLD.r)), D = to.clone().sub(from).normalize();
+    const hit = shieldUp() ? shRay(from, D) : null, end = hit || to, L = from.distanceTo(end);
+    if (laser) {
+      for (const [b, r] of [[core, 0.025], [glow, 0.07]]) { b.position.copy(from); b.quaternion.setFromUnitVectors(Y_AXIS, D); b.scale.set(r * sc * (1 + 0.15 * Math.sin(t * 60)), L, r * sc); }
+    } else if (dt > 0) for (let i = 0; i < 3; i++) {               // the flame: blobs that flatten out on the shield
+      const s = new THREE.Sprite(fmat), sp = 14 * Math.sqrt(sc), dir = D.clone().add(V(rnd(0.12), rnd(0.12), rnd(0.12))).normalize();
+      s.position.copy(from); scene.add(s); let k = 0; const kl = L / sp;
+      fx.push(d2 => { k += d2; s.position.addScaledVector(dir, sp * d2 * (k < kl ? 1 : 0.15)); s.scale.setScalar(sc * (0.15 + 0.9 * Math.min(1, k / kl)) * (k > kl ? 1 + (k - kl) * 4 : 1)); if (k > kl + 0.2) { scene.remove(s); return false; } return true; });
+    }
+    if (dt > 0) { if (hit) shieldImpact(hit, w, D, dt); else if (!reached && !shieldUp()) { reached = true; shReach(to); } }
+    if (t > dur) { if (laser) { scene.remove(core, glow); core.material.dispose(); glow.material.dispose(); } return false; }
+    return true;
+  });
+}
+const SH_MIX = ['cannon', 'salvo', 'grenade', 'arc', 'laser', 'flame'];
+function shieldVolley(n = 1) {
+  const pick = () => SHLD.w === 'mixed' || !SH_HIT[SHLD.w] ? SH_MIX[Math.floor(Math.random() * SH_MIX.length)] : SHLD.w;
+  const w0 = pick();
+  if (w0 === 'laser' || w0 === 'flame') return shStream(w0);        // one stream at a time
+  const k = w0 === 'salvo' ? n * 2 : n;
+  for (let i = 0; i < k; i++) later(i * (w0 === 'salvo' ? 0.07 : 0.11), () => (w0 === 'arc' ? shBolt : shRound)(w0));
 }
 function shieldTick(dt) {
   SHLD.t += dt; shU.uTime.value = SHLD.t;
+  if (DTH?.on && SHLD.on && SHLD.state === 'up') shieldBreak();             // W57: it collapses when the walker dies
   SHLD.fitT -= dt; if (SHLD.fitT <= 0) { SHLD.fitT = 0.25; shFit(); }
   if (SHLD.tc) { const k = 1 - Math.exp(-6 * dt); SHLD.c.lerp(SHLD.tc, k); SHLD.r.lerp(SHLD.tr, k); }
   shMesh.position.copy(SHLD.c); shMesh.scale.copy(SHLD.r);
   // state
   if (SHLD.state === 'breaking') { SHLD.brk = Math.min(1, SHLD.brk + dt / 0.55); if (SHLD.brk >= 1) SHLD.state = 'down'; }
-  else if (SHLD.state === 'down' && SHLD.t - SHLD.downAt > SHLD.reboot) { SHLD.state = 'up'; SHLD.brk = 0; SHLD.on01 = 0; SHLD.hp = SHLD.hits; logEvent('shield · back up'); }
-  else if (SHLD.state === 'up' && SHLD.t - SHLD.lastHit > 2 && SHLD.hp < SHLD.hits) SHLD.hp = Math.min(SHLD.hits, SHLD.hp + dt * SHLD.hits / 4);
+  else if (SHLD.state === 'down' && SHLD.t - SHLD.downAt > SHLD.reboot) { SHLD.state = 'up'; SHLD.brk = 0; SHLD.on01 = 0; shFill(); logEvent('shield · back up'); }
+  else if (SHLD.state === 'up' && SHLD.t - SHLD.lastHit > 2) for (let i = 0; i < 5; i++) SHLD.side[i] = Math.min(SHLD.hits, SHLD.side[i] + dt * SHLD.hits / 4);
+  if (SHLD.state === 'up') SHLD.hp = Math.min(...SHLD.side);
+  const sv = SHLD.side.map(x => SHLD.state === 'up' ? x / SHLD.hits : 0);
+  shU.uSide.value.set(sv[0], sv[1], sv[2], sv[3]); shU.uTop.value = sv[4];
   const want = SHLD.on && SHLD.state !== 'down' ? 1 : 0;
   SHLD.on01 = want ? Math.min(1, SHLD.on01 + dt / 1.1) : SHLD.state === 'down' ? 0 : Math.max(0, SHLD.on01 - dt / 0.5);
   shU.uOn.value = SHLD.on01; shU.uBreak.value = SHLD.state === 'breaking' ? SHLD.brk : 0;
@@ -5967,6 +6159,10 @@ function showShield() {
   document.querySelectorAll('#shStyle button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === SHLD.style));
   document.getElementById('shC1').value = SHLD.c1; document.getElementById('shC2').value = SHLD.c2;
   document.getElementById('shHits').value = SHLD.hits; document.getElementById('shHitsOut').textContent = `${SHLD.hits} hits`;
+  document.querySelectorAll('#shW button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === SHLD.w));
+  document.querySelectorAll('#shFrom button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === SHLD.from));
+  const cw = SHLD.w === 'mixed' ? null : SHLD.w, per = cw && WD_PER[cw] === 'second' ? ' a second' : '';
+  document.getElementById('shCostNote').textContent = cw ? `${SH_WNAME[cw]}: ${shCost(cw).toFixed(2)} of a side's ${SHLD.hits} hits${per}, from its damage against the Shield generator class.` : 'Mixed: each round is a random weapon; what it drains comes from its damage against the Shield generator class.';
   document.getElementById('shReboot').value = SHLD.reboot; document.getElementById('shRebootOut').textContent = `${SHLD.reboot} s`;
   document.querySelectorAll('#shSw button').forEach((b, i) => { const [a, z] = i ? WFX_SETS[i] : [SH_DEF.c1, SH_DEF.c2]; b.style.background = `linear-gradient(135deg, ${a} 0 42%, ${z} 58%)`; b.setAttribute('aria-pressed', a === SHLD.c1 && z === SHLD.c2); });
   showShieldLive();
@@ -5974,19 +6170,24 @@ function showShield() {
 function showShieldLive() {
   const f = SHLD.on ? (SHLD.state === 'up' ? SHLD.hp / SHLD.hits : 0) : 0, bar = document.getElementById('shBar');
   bar.firstElementChild.style.width = `${f * 100}%`; bar.classList.toggle('low', f < 0.3);
+  document.querySelectorAll('#shSides .shbar').forEach((b, i) => { const g = SHLD.on && SHLD.state === 'up' ? SHLD.side[i] / SHLD.hits : 0; b.firstElementChild.style.width = `${g * 100}%`; b.classList.toggle('low', g < 0.3); });
   document.getElementById('shState').textContent = !SHLD.on ? 'off' : SHLD.state === 'up' ? `${Math.round(f * 100)}%` : SHLD.state === 'breaking' ? 'breaking' : `down · back in ${Math.max(0, SHLD.reboot - (SHLD.t - SHLD.downAt)).toFixed(1)} s`;
 }
 document.getElementById('shFire').addEventListener('click', () => shieldVolley(3));
+document.getElementById('shW').innerHTML = Object.entries(SH_WNAME).map(([k, v]) => `<button data-v="${k}">${v}</button>`).join('');
+document.getElementById('shFrom').innerHTML = Object.entries(SH_FROMS).map(([k, v]) => `<button data-v="${k}">${v}</button>`).join('');
+document.getElementById('shSides').innerHTML = SH_SIDES.map(n => `<div>${n}<span class="shbar"><i></i></span></div>`).join('');
+for (const [id, k] of [['shW', 'w'], ['shFrom', 'from']]) document.querySelectorAll(`#${id} button`).forEach(b => b.addEventListener('click', () => { SHLD[k] = b.dataset.v; saveShield(); showShield(); }));
 document.getElementById('shBreak').addEventListener('click', () => { if (!SHLD.on) { SHLD.on = true; saveShield(); showShield(); } else shieldBreak(); });
-document.getElementById('shOn').addEventListener('change', e => { SHLD.on = e.target.checked; if (SHLD.on && SHLD.state !== 'up') { SHLD.state = 'up'; SHLD.brk = 0; SHLD.hp = SHLD.hits; } saveShield(); showShield(); });
+document.getElementById('shOn').addEventListener('change', e => { SHLD.on = e.target.checked; if (SHLD.on && SHLD.state !== 'up') { SHLD.state = 'up'; SHLD.brk = 0; shFill(); } saveShield(); showShield(); });
 document.getElementById('shRepeat').addEventListener('change', e => { WUI.shRepeat = e.target.checked; WUI.shNext = 0; });
 document.querySelectorAll('#shStyle button').forEach(b => b.addEventListener('click', () => { SHLD.style = b.dataset.v; saveShield(); showShield(); }));
 for (const [id, k] of [['shC1', 'c1'], ['shC2', 'c2']]) document.getElementById(id).addEventListener('input', e => { SHLD[k] = e.target.value; saveShield(); showShield(); });
 document.getElementById('shSw').innerHTML = WFX_SETS.map((_, i) => `<button title="${WFX_SET_NAME[i]}" aria-label="${WFX_SET_NAME[i]}"></button>`).join('');
 document.querySelectorAll('#shSw button').forEach((b, i) => b.addEventListener('click', () => { const [a, z] = i ? WFX_SETS[i] : [SH_DEF.c1, SH_DEF.c2]; SHLD.c1 = a; SHLD.c2 = z; saveShield(); showShield(); }));
-document.getElementById('shHits').addEventListener('input', e => { SHLD.hits = +e.target.value; SHLD.hp = Math.min(SHLD.hp, SHLD.hits); saveShield(); showShield(); });
+document.getElementById('shHits').addEventListener('input', e => { SHLD.hits = +e.target.value; SHLD.side = SHLD.side.map(x => Math.min(x, SHLD.hits)); SHLD.hp = Math.min(...SHLD.side); saveShield(); showShield(); });
 document.getElementById('shReboot').addEventListener('input', e => { SHLD.reboot = +e.target.value; saveShield(); showShield(); });
-document.getElementById('shReset').addEventListener('click', () => { Object.assign(SHLD, SH_DEF); SHLD.state = 'up'; SHLD.brk = 0; SHLD.hp = SHLD.hits; saveShield(); showShield(); });
+document.getElementById('shReset').addEventListener('click', () => { Object.assign(SHLD, SH_DEF); SHLD.state = 'up'; SHLD.brk = 0; shFill(); saveShield(); showShield(); });
 // switching the picker between the weapons and the shield
 function setShieldView(on) {
   WUI.shield = on;
@@ -5999,6 +6200,118 @@ let shLiveT = 0;
 function shieldUiTick() {
   if (WUI.shield && wfxEl.classList.contains('open') && performance.now() > shLiveT) { shLiveT = performance.now() + 150; showShieldLive(); }
   if (WUI.shield && WUI.shRepeat && !S.paused && S.time > (WUI.shNext || 0)) { WUI.shNext = S.time + 0.5 + Math.random() * 0.6; shieldVolley(1 + Math.floor(Math.random() * 3)); }
+}
+
+
+/* ---------- death (W57, owner 2026-11-29: "When walkers die the walker should fall over and the cockpit should explode,
+   burn, then smoke and eventually fade away"). Die still buckles the legs and pitches forward; part way through, the
+   whole walker (body and legs) tips over as one rigid body about the edge of its footprint, speeding up like a falling
+   body, and lands on its side of the box with a small bounce and a cloud of dust. Then, timed from the landing:
+     +0.12 s  the cockpit blows: a fireball, debris, sparks, a flash; the wreck chars dark
+     to +4.5  it burns: flames on the cockpit and on two more parts, with a flickering light
+     to +9    it smokes: dark smoke, thickest as the fire dies, thinning out
+     +6.5–8.5 it fades away (alpha-hashed, so no sorting), and a moment later it stands back up
+   Any other move, or Reset, ends it at once. While recording for the crowd, only the fall runs (no effects, no
+   material changes), so the recorded die clip carries the fall and the crowd plays the rest on the GPU. */
+var DTH = null;
+const DTH_FALL0 = 0.85, DTH_FALL = 0.9, DTH_BOOM = 0.12, DTH_BURN = 4.5, DTH_SMOKE = 9, DTH_FADE0 = 6.5, DTH_FADE = 2, DTH_BACK = 9.4;
+DTH = { on: false };
+const dLight = new THREE.PointLight(0xff7a30, 0, 14, 2); scene.add(dLight);
+function deathStart() { Object.assign(DTH, { on: true, t: 0, pivot: null, landed: false, landT: 0, boomed: false, fl: [], mats: null, smokeT: 0, cock: null, back: false }); }
+// own copies of the walker's materials, to char and fade: one copy per material, and checked every frame, because
+// some parts are rebuilt or have their material set again while it lies there
+function deathMats() {
+  DTH.mats ||= { cl: new Map(), swapped: [] };
+  const dup = m => { if (m.userData.dth) return m; let c = DTH.mats.cl.get(m); if (!c) { c = m.clone(); c.userData.dth = true; c.userData.op0 = m.opacity;
+    if (!c.transparent) c.alphaHash = true; if (c.color) c.userData.c0 = c.color.clone(); DTH.mats.cl.set(m, c); } return c; };
+  topple.traverse(o => {
+    if (!o.isMesh || !o.material) return;
+    const was = o.material, now = Array.isArray(was) ? was.map(dup) : dup(was);
+    if (now !== was && !(Array.isArray(was) && was.every((m, i) => m === now[i]))) { if (!o.userData.dthOrig) { o.userData.dthOrig = was; DTH.mats.swapped.push(o); } o.material = now; }
+  });
+}
+function deathClear() {
+  if (DTH.mats) { for (const o of DTH.mats.swapped) { o.material = o.userData.dthOrig; delete o.userData.dthOrig; } for (const c of DTH.mats.cl.values()) c.dispose(); }
+  for (const q of DTH.fl) { q.s.parent?.remove(q.s); q.s.material.dispose(); }
+  topple.position.set(0, 0, 0); topple.quaternion.identity();
+  dLight.intensity = 0; DTH.on = false; DTH.mats = null; DTH.fl = []; DTH.camK = 0;
+}
+function deathStep(dt) {
+  const down = S.dead || S.body?.name === 'die';
+  if (!down) { if (DTH.on) deathClear(); return; }
+  if (!DTH.on) deathStart();
+  if (dt <= 0) return;
+  DTH.t += dt; const t = DTH.t, sc = S.sc, fxOk = !(typeof CROWD !== 'undefined' && CROWD.baking);
+  // the fall, about the footprint's edge
+  if (t >= DTH_FALL0 && !DTH.pivot) {
+    topple.updateMatrixWorld(true);
+    const bx = new THREE.Box3(), b1 = new THREE.Box3();
+    for (const o of crBones()) { if (!crVis(o)) continue; if (!o.geometry.boundingBox) o.geometry.computeBoundingBox(); b1.copy(o.geometry.boundingBox).applyMatrix4(o.matrixWorld); bx.union(b1); }
+    const a = rnd(0.55), dir = V(Math.sin(a), 0, Math.cos(a)), c = bx.getCenter(V()), h = bx.getSize(V()).multiplyScalar(0.5);
+    const e = h.x * Math.abs(dir.x) + h.z * Math.abs(dir.z);
+    DTH.pivot = V(c.x + dir.x * e, 0, c.z + dir.z * e); DTH.axis = new THREE.Vector3().crossVectors(Y_AXIS, dir).normalize(); DTH.dir = dir; DTH.h = h.y;
+  }
+  if (DTH.pivot) {
+    const u = (t - DTH_FALL0) / DTH_FALL, k = t - DTH_FALL0 - DTH_FALL;
+    const ang = u < 1 ? Math.PI / 2 * u * u : Math.PI / 2 - 0.1 * Math.abs(Math.sin(k * 8)) * Math.exp(-k * 5);
+    topple.quaternion.setFromAxisAngle(DTH.axis, ang);
+    topple.position.copy(DTH.pivot).sub(DTH.pivot.clone().applyQuaternion(topple.quaternion));
+    DTH.camK = smooth(u); DTH.camC = DTH.pivot.clone().addScaledVector(DTH.dir, DTH.h * 0.4);   // the camera follows it down
+    if (u >= 1 && !DTH.landed) {
+      DTH.landed = true; DTH.landT = t;
+      if (fxOk) {
+        S.shake = Math.max(S.shake, 0.22); logEvent('down · falls over');
+        if (OV.dust !== false) for (let i = 0; i < 10; i++) { const f = Math.random() * DTH.h * 1.6;
+          puff(DTH.pivot.clone().addScaledVector(DTH.dir, f).add(V(rnd(0.6 * sc), 0.05, rnd(0.6 * sc))), V(rnd(1.2), 0.35, rnd(1.2)), { color: 0x8a7e6c, r0: 0.25 * sc, r1: 1.3 * sc, life: 1.6, opacity: 0.35, rise: 0.15 }); }
+      }
+    }
+  }
+  if (!fxOk || !DTH.landed) return;
+  const tl = t - DTH.landT - DTH_BOOM;                              // time since the cockpit blew
+  if (tl >= 0 && !DTH.boomed) {
+    DTH.boomed = true; topple.updateMatrixWorld(true);
+    DTH.cock = turret.getWorldPosition(V());
+    const wb = new THREE.Box3(), w1 = new THREE.Box3(), parts = crBones().filter(crVis);
+    for (const o of parts) { if (!o.geometry.boundingBox) o.geometry.computeBoundingBox(); w1.copy(o.geometry.boundingBox).applyMatrix4(o.matrixWorld); wb.union(w1); }
+    const topY = wb.isEmpty() ? sc : wb.max.y;                        // the flames sit on top of the wreck, not inside it
+    DTH.cock.y = Math.max(DTH.cock.y, topY * 0.85, 0.3 * sc);
+    blast(DTH.cock, 1.1 * sc, 'cannon', { noDmg: true }); debris(DTH.cock, 16, sc); sparks(DTH.cock, 40, 0xffc070, 6, 0.06);
+    S.shake = Math.max(S.shake, 0.35); dLight.position.copy(DTH.cock); dLight.intensity = 80; logEvent('cockpit · explodes');
+    deathMats();
+    // flames: on the cockpit, and on two more parts of the wreck
+    const spots = [DTH.cock];
+    for (let i = 0; i < 2 && parts.length; i++) { const q = parts[Math.floor(Math.random() * parts.length)].getWorldPosition(V()); q.y = Math.max(q.y, topY * 0.7); spots.push(q); }
+    spots.forEach((p, j) => { for (let i = 0; i < (j ? 4 : 8); i++) {
+      const s = addSprite(i % 3 === 0 ? 0xffd27a : i % 3 === 1 ? 0xff8a2a : 0xff5a1a, 0); s.renderOrder = 6; scene.add(s);
+      DTH.fl.push({ s, p: p.clone().add(V(rnd((j ? 0.3 : 0.5) * sc), 0, rnd((j ? 0.3 : 0.5) * sc))), ph: Math.random() * 6.28, h: sc * (j ? 0.7 : 1.25) * (0.6 + Math.random() * 0.6) }); } });
+  }
+  if (tl < 0) return;
+  // char the wreck, then fade it away
+  const charK = smooth(tl / 1.6) * 0.65, fade = 1 - smooth((tl - DTH_FADE0) / DTH_FADE), coal = new THREE.Color(0x15120f);
+  deathMats();
+  for (const m of DTH.mats.cl.values()) {
+    if (m.userData.c0 && !m.isMeshBasicMaterial) m.color.copy(m.userData.c0).lerp(coal, charK);
+    m.opacity = m.userData.op0 * fade;
+  }
+  // the fire
+  const burn = Math.min(1, tl * 5) * Math.max(0, Math.min(1, (DTH_BURN - tl) / 1.5));
+  for (const q of DTH.fl) {
+    const h = q.h * burn * (0.75 + 0.3 * Math.sin(S.time * 15 + q.ph) + 0.15 * Math.random());
+    q.s.scale.set(h * 0.8, h * 1.6, 1); q.s.position.set(q.p.x, q.p.y + h * 0.55, q.p.z); q.s.material.opacity = 0.85 * burn;
+  }
+  if (DTH.cock) { dLight.position.copy(DTH.cock).add(V(0, 0.5 * sc, 0)); dLight.intensity = tl < 0.3 ? dLight.intensity * Math.exp(-10 * dt) : 18 * burn * (0.7 + 0.3 * Math.random()); }
+  // the smoke: grey with the flames, black as they die, thinning out
+  if (DTH.cock && OV.smoke !== false && tl > 0.3 && tl < DTH_SMOKE) {
+    const thick = tl < DTH_BURN ? 0.5 + 0.5 * tl / DTH_BURN : 1 - (tl - DTH_BURN) / (DTH_SMOKE - DTH_BURN);
+    DTH.smokeT += dt;
+    if (DTH.smokeT > 0.09 / Math.max(0.2, thick)) {
+      DTH.smokeT = 0; const dark = tl > DTH_BURN - 1.5;
+      puff(DTH.cock.clone().add(V(rnd(0.3 * sc), 0.4 * sc, rnd(0.3 * sc))), V(rnd(0.25), 0.9 + Math.random() * 0.5, rnd(0.25)),
+        { color: dark ? 0x1c1a18 : 0x3a3530, r0: 0.3 * sc, r1: 1.8 * sc * (0.6 + 0.4 * thick), life: 2.8, opacity: 0.5 * Math.max(0.25, thick), rise: 0.7 });
+    }
+  }
+  // back on its feet for the next look
+  if (tl > DTH_BACK && !DTH.back) { DTH.back = true; deathClear(); revive(); }
 }
 
 /* a link can open a state: #view=x&act=walk,laser */
@@ -6035,6 +6348,8 @@ if (hash.get('dmg')) wdApply(hash.get('dmg'));
 if (hash.get('at')) RANGE.at = clamp(+hash.get('at') || 30, 5, 100);
 if (LAYOUT_NAME[hash.get('layout')]) { RANGE.layout = hash.get('layout'); placeTargets(); }
 if (hash.get('shield')) { const [st, a, b2] = hash.get('shield').split('.'); if (SH_STYLE[st] != null) SHLD.style = st; if (/^[0-9a-f]{6}$/i.test(a)) SHLD.c1 = '#' + a; if (/^[0-9a-f]{6}$/i.test(b2)) SHLD.c2 = '#' + b2; SHLD.on = true; }
+if (SH_WNAME[hash.get('shw')]) SHLD.w = hash.get('shw');
+if (SH_FROMS[hash.get('from')]) SHLD.from = hash.get('from');
 if (hash.get('fx') === 'shield') { openWfx(true); setShieldView(true); showWfx(); }
 else if (hash.get('fx')) { if (WFX[hash.get('fx')]) WUI.cur = hash.get('fx'); openWfx(true); }
 if (hash.has('crowd')) { CROWD.n = clamp(+hash.get('crowd') || 64, 1, 4000); if (hash.get('mode')) CROWD.mode = hash.get('mode'); if (hash.get('types')) CROWD.mix = +hash.get('types') === 1 ? 1 : 8; if (hash.get('draw') === 'cpu') CROWD.draw = 'cpu'; openCrowd(true); setTimeout(() => crStart(), 300); }
