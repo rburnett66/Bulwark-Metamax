@@ -683,25 +683,11 @@ async function openSession(opts, opening) {
           crew.shelter(!!sim.waves.active);   // a raid: the avatar and the farmhands wait it out at the Farmhouse (§10)
           crew.update(dt);
           const r3 = session.view3d;
-          // embers drift off a Fruited plot only while a harvester is within 4 cells of it (owner 2026-11-30
-          // [MM-story_mx3dn3w7_i]): the outpost's harvester trucks and the farm avatar, who does the harvesting
-          if (r3 && r3.impacts) farmFx.step(dt, farmNow(), r3.impacts, FXK, harvestersNear());
+          if (r3 && r3.impacts) farmFx.step(dt, farmNow(), r3.impacts, FXK);   // embers off every Fruited plot, always (owner 2026-11-30)
         } catch (e) { console.warn('[outpost] farm update', e); }
       }
     },
   });
-
-  /** Where the harvesters are, in cells ([{ x, y }]): the live harvester trucks and the farm avatar. */
-  function harvestersNear() {
-    const out = [];
-    for (const id of sim.harvesterIds || []) {
-      const u = sim.units.get(id);
-      if (u && u.hp > 0 && u.isHarvester && u.pos) out.push({ x: u.pos.x, y: u.pos.y });
-    }
-    const a = crew && crew.info().avatar;
-    if (a) out.push({ x: a.x, y: a.z });
-    return out;
-  }
 
   let resolveClosed;
   const closedP = new Promise((ok) => { resolveClosed = ok; });
