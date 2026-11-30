@@ -2,8 +2,8 @@
  * src/farm/view/farmLayer.js — the farm drawn on the outpost's 3D scene [MM-story_mwabgs3l_f].
  *
  * The FARM tab's picture (Farming-Design §4.4, §5.1): plot beds with four ridges and a front inlay in the pod level's
- * colour, the plants in their state (planted pods glowing in the level colour, sprouts, plants, ripe heads, dead
- * stalks, stubble), and the farm buildings. It draws into the outpost renderer's own scene, beside the outpost's
+ * colour, the plants in their state (planted pods glowing in the level colour, sprouts, plants, ripe heads,
+ * stubble), and the farm buildings. It draws into the outpost renderer's own scene, beside the outpost's
  * buildings (src/outpost/view/outpostScene.js) — one view, one camera (owner rule 7).
  *
  * The plants are instanced: one InstancedMesh per state for every plot on the map (16 plants a plot, the scale
@@ -26,7 +26,7 @@ import { createPrims } from '../../render3d/units/prims.js';
 const KIT_SCALE = PAD_SIZE.pad / MODEL_PAD_SIZE.pad;   // 0.5: the outpost kit's authoring scale to the map's (task_mwagi1nr_1e)
 
 const Y = 0.05;   // the ground plate height the outpost scene stands its pads on (outpostScene.js PAD_Y)
-const C = { soil: 0x3b2a1c, ridge: 0x4a3524, frame: 0x6d5a44, sprout: 0x7bc24a, leaf: 0x4f9a37, dead: 0x8a8578, stubble: 0xb89b5e, cyan: 0x34e1ff, bad: 0xff5a4a, sel: 0xffd34a };
+const C = { soil: 0x3b2a1c, ridge: 0x4a3524, frame: 0x6d5a44, sprout: 0x7bc24a, leaf: 0x4f9a37, stubble: 0xb89b5e, cyan: 0x34e1ff, bad: 0xff5a4a, sel: 0xffd34a };
 
 /** The 16 plant spots of a plot (world x, z): four rows along z (north–south, the battle camera's view), four plants
  *  each. The plants stand on them, and the harvest embers rise from them (embers.js). */
@@ -107,7 +107,6 @@ export function createFarmLayer(THREE, r, { map, kit = null, reduced = false } =
     plant: new THREE.ConeGeometry(0.11, 0.42, 6).translate(0, 0.21, 0),
     ripe: new THREE.ConeGeometry(0.1, 0.5, 6).translate(0, 0.25, 0),
     head: new THREE.SphereGeometry(0.09, 8, 6).scale(1, 1.6, 1).translate(0, 0.55, 0),
-    dead: new THREE.BoxGeometry(0.05, 0.05, 0.32).translate(0, 0.03, 0),
     stubble: new THREE.CylinderGeometry(0.025, 0.03, 0.08, 5).translate(0, 0.04, 0),
   };
   const groups = { beds: new THREE.Group(), plants: new THREE.Group(), buildings: new THREE.Group(), marks: new THREE.Group() };
@@ -170,7 +169,6 @@ export function createFarmLayer(THREE, r, { map, kit = null, reduced = false } =
         else if (st === 'plant') push('plant', x, z, C.leaf, 0.7 + p.progress * 0.4 + j * 0.15);
         else if (st === 'fruited' && cropGeometry(c.id)) push('crop:' + c.id, x, z, 0xffffff, CROP_MODEL_SCALE * (1 + j * 0.12));
         else if (st === 'fruited') { push('ripe', x, z, C.leaf, 1 + j * 0.1); push('head', x, z, RIPE[c.category] || RIPE.Grain, 1 + j * 0.1); }
-        else if (st === 'dead') push('dead', x + j * 0.08, z, C.dead);
       }
     }
     for (const [key, list] of by) {
@@ -192,7 +190,7 @@ export function createFarmLayer(THREE, r, { map, kit = null, reduced = false } =
       }
       const glow = key === 'pod' || key === 'head';
       const mesh = new THREE.InstancedMesh(G[key], key === 'head' ? mats.ripeGlow : glow ? mats.glow : mats.plant, list.length);
-      const poses = list.map((q, i) => ({ x: q.x, y: Y + 0.1, z: q.z, ry: key === 'dead' ? 0.4 + (i % 5) * 0.5 : 0, s: q.s }));
+      const poses = list.map((q, i) => ({ x: q.x, y: Y + 0.1, z: q.z, ry: 0, s: q.s }));
       poses.forEach((q, i) => {
         tmp.position.set(q.x, q.y, q.z); tmp.rotation.set(0, q.ry, 0); tmp.scale.setScalar(q.s); tmp.updateMatrix();
         mesh.setMatrixAt(i, tmp.matrix); mesh.setColorAt(i, col.setHex(list[i].colour));

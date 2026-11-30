@@ -152,8 +152,9 @@ test('the FARM button: locked until a farming contract is accepted; then its sta
   const ripe = farmButtonModel(s, 'ground', o.t + growSec('loam-grain') * 1000 + MIN, map);
   assert.match(ripe.hint, /1 plot fruited/);
   assert.ok(ripe.dot);
-  const dead = farmButtonModel(s, 'ground', o.t + 3 * growSec('loam-grain') * 1000, map);
-  assert.match(dead.hint, /1 plant dead/);
+  const later = farmButtonModel(s, 'ground', o.t + 300 * growSec('loam-grain') * 1000, map);
+  assert.match(later.hint, /1 plot fruited/, 'crops never expire (owner 2026-11-30)');
+  assert.doesNotMatch(later.hint, /dead/);
   assert.equal(plotState(o, Object.values(o.farm.plots)[0]), 'planted', 'the button reads a copy; the save is unchanged');
 });
 

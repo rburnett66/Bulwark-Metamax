@@ -10,7 +10,6 @@ import { outpostMapFromForge } from '../outpost/outpostMap.js';
 import { DRAFT_LAYOUT as draft } from '../outpost/draftLayout.js';
 import { runRaid, createRaid, makeRaidHook, RAID_DT } from '../outpost/raid.js';
 import { FARM, yieldOf } from '../data/farm.js';
-import { windowSec } from './grow.js';
 import { trample, applyFarmLoss, plotState, harvest } from './model.js';
 import '../data/factions.js';
 
@@ -65,17 +64,15 @@ test('a trampled Fruited plot keeps Trample_Fruited_Yield of its yield, once', (
   assert.deepEqual(half.pods, full.pods);
 });
 
-test('Dead, prepping, prepped and harvested plots are untouched; cells off every plot do nothing', () => {
-  let o = withPlot(base(), 'p1', 0, 0, { ripeAt: T0 - windowSec({ crop: 'loam-grain', method: 'traditional' }) * 1000 - MIN });
-  assert.equal(st(o, 'p1'), 'dead');
-  o = withPlot(o, 'p2', 4, 0, { progress: 0.5 });
+test('prepping, prepped and harvested plots are untouched; cells off every plot do nothing', () => {
+  let o = withPlot(base(), 'p2', 4, 0, { progress: 0.5 });
   Object.assign(o.farm.plots.p2, { crop: null, prepDone: null });                   // harvested
   o = withPlot(o, 'p3', 8, 0, { progress: 0.5 });
   Object.assign(o.farm.plots.p3, { crop: null, prepDone: T0 + HOUR });              // prepping
   o = withPlot(o, 'p4', 12, 0, { progress: 0.5 });
   Object.assign(o.farm.plots.p4, { crop: null, prepDone: T0 - 1 });                 // prepped
-  assert.deepEqual(['p1', 'p2', 'p3', 'p4'].map((id) => st(o, id)), ['dead', 'harvested', 'prepping', 'prepped']);
-  const r = trample(o, [[0, 0], [4, 0], [8, 0], [12, 0]]);
+  assert.deepEqual(['p2', 'p3', 'p4'].map((id) => st(o, id)), ['harvested', 'prepping', 'prepped']);
+  const r = trample(o, [[4, 0], [8, 0], [12, 0]]);
   assert.deepEqual(r.trampled, []);
   assert.equal(r.outpost, o, 'nothing changed: the same outpost back');
   const g = withPlot(base(), 'p1', 6, 6, { progress: 0.5 });

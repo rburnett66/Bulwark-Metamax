@@ -14,7 +14,6 @@
 import { methodOf, farmBuildingOf, cropOf, podLevel, prepCost, growSec, CROPS } from '../../data/farm.js';
 import { plotState, storeCapacity, farmStatus, plantLevel, plotPlants, plotFull, plotYield } from '../model.js';
 import { podRowCount, podPrice } from '../pods.js';
-import { windowSec } from '../grow.js';
 import { OUTPOST_GLYPHS } from '../../outpost/view/menuIcons.js';
 
 /** A ripe crop's colour by category (the scale prototype's grain gold; the others read apart at a glance). */
@@ -36,8 +35,8 @@ export function farmRailGlyph(structId) {
 }
 
 const fmt = (n) => Math.round(n || 0).toLocaleString('en-US');
-const STATE_NAME = { prepping: 'Prepping', prepped: 'Prepped: ready to plant', planted: 'Planted', sprout: 'Sprout', plant: 'Growing', fruited: 'Fruited: harvest now', dead: 'Dead: harvest for the pods back', harvested: 'Harvested: prep to plant again' };
-const TONE = { prepping: 'busy', prepped: 'ok', planted: 'busy', sprout: 'busy', plant: 'busy', fruited: 'ok', dead: 'warn', harvested: 'warn' };
+const STATE_NAME = { prepping: 'Prepping', prepped: 'Prepped: ready to plant', planted: 'Planted', sprout: 'Sprout', plant: 'Growing', fruited: 'Fruited: harvest now', harvested: 'Harvested: prep to plant again' };
+const TONE = { prepping: 'busy', prepped: 'ok', planted: 'busy', sprout: 'busy', plant: 'busy', fruited: 'ok', harvested: 'warn' };
 const clock = (sec) => { sec = Math.max(0, Math.round(sec)); const h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60), s = sec % 60; return h ? `${h}h ${String(m).padStart(2, '0')}m` : `${m}:${String(s).padStart(2, '0')}`; };
 
 /**
@@ -104,20 +103,17 @@ export function farmPanelModel(o, map, sel, ctx = {}) {
       const c = cropOf(p.crop), L = podLevel(p.level);
       out.stats.push(['Crop', c.name], ['Level', `${p.level} · ${L.name}`]);
       out.levelColour = L.colour;
-      if (st === 'fruited' || st === 'dead') {
-        const left = p.ripeAt + windowSec(p) * 1000 - now;   // the Fruited window (Fruited_Window × its grow time)
-        out.stats.push([st === 'fruited' ? 'Dies in' : 'Died', st === 'fruited' ? clock(left / 1000) : 'pods come back on harvest']);
-      } else {
+      if (st !== 'fruited') {   // Fruited shows no countdown: a crop never expires
         out.stats.push(['Grown', `${Math.floor(p.progress * 100)}%`]);
         out.bay = p.progress; out.oreColour = L.colour;
       }
       out.stats.push(['Plants', `${plotPlants(p)} of ${plotFull(p)}`]);
       out.stats.push(['Yield', `${fmt(Math.floor(plotYield(p)))} ${c.name}${(p.yieldShare ?? 1) < 1 ? ' (trampled)' : ''}`]);
-      if (st === 'fruited' || st === 'dead') {
+      if (st === 'fruited') {
         const units = Math.floor(plotYield(p));
-        const full = st === 'fruited' && units > (ctx.room ?? Infinity);
-        out.actions.push({ act: 'harvest', arg: p.id, label: st === 'dead' ? 'HARVEST · pods back' : `HARVEST · ${fmt(units)}`, enabled: !full, why: full ? 'The Silo is full: sell or deliver to make room' : null });
-        if (full) out.warnings = [{ text: 'Silo full: the crop waits, and dies at the end of its window' }];
+        const full = units > (ctx.room ?? Infinity);
+        out.actions.push({ act: 'harvest', arg: p.id, label: `HARVEST · ${fmt(units)}`, enabled: !full, why: full ? 'The Silo is full: sell or deliver to make room' : null });
+        if (full) out.warnings = [{ text: 'Silo full: the crop waits in the field until there is room' }];
       }
     } else if (st === 'prepped') {
       // owner 2026-11-17 [MM-task_mwlc3c6b_6]: a crop is SELECTED first (sel.crop; the first held crop by default) and
@@ -155,8 +151,8 @@ export function farmPanelModel(o, map, sel, ctx = {}) {
     if (held >= cap) out.warnings = [{ text: 'Storage full: harvests wait until you sell or deliver' }];
   }
   if (b.kind === 'farmhouse') {
-    out.stats.push(['Fruited', String(fs.fruited)], ['Dead', String(fs.dead)], ['Growing', String(fs.growing)]);
-    out.actions.push({ act: 'harvestAll', label: `HARVEST ALL (${fs.fruited + fs.dead})`, enabled: fs.fruited + fs.dead > 0 });
+    out.stats.push(['Fruited', String(fs.fruited)], ['Growing', String(fs.growing)]);
+    out.actions.push({ act: 'harvestAll', label: `HARVEST ALL (${fs.fruited})`, enabled: fs.fruited > 0 });
     const s = sellable(ctx.held);
     out.actions.push({ act: 'farmSell', label: s.units ? `SELL CROPS · +${fmt(s.gold)}g` : 'SELL CROPS', enabled: s.units > 0, why: s.units ? null : 'Nothing to sell' });
     if (ctx.f1) {

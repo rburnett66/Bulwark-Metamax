@@ -37,7 +37,6 @@ export function farmButtonModel(save, target, now = Date.now(), map = DRAFT_LAYO
   const st = farmStatus(o, map, { held: farmHeld(save, planet) });
   const parts = [];
   if (st.fruited) parts.push(st.fruited + (st.fruited === 1 ? ' plot fruited' : ' plots fruited'));
-  if (st.dead) parts.push(st.dead + (st.dead === 1 ? ' plant dead' : ' plants dead'));
   if (st.siloFull) parts.push('silo full');
   const pods = podsHeld(save);
   if (pods < 4) parts.push('pods low');
@@ -45,7 +44,7 @@ export function farmButtonModel(save, target, now = Date.now(), map = DRAFT_LAYO
   return {
     locked: false, planet,
     hint: parts.length ? parts.join(', ') : 'ready to plant',
-    dot: st.fruited > 0 || st.dead > 0 || st.siloFull,
+    dot: st.fruited > 0 || st.siloFull,
     ...st, pods,
   };
 }

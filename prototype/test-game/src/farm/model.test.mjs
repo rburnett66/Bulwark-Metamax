@@ -75,12 +75,12 @@ test('the farm lives inside the outpost record and has no clock of its own (owne
   assert.ok(!/Date\.now|Math\.random/.test(src.replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, '')), 'no wall clock or unseeded random in the farm model');
 });
 
-test('a plot: prep, plant, the four stages, Fruited, then Dead at the end of its window', () => {
+test('a plot: prep, plant, the four stages, then Fruited for good (crops never expire, owner 2026-11-30)', () => {
   const { o, id, t } = planted(1);
   const g = growSec('loam-grain') * 1000;
   assert.equal(plotState(o, o.farm.plots[id]), 'planted');
   const at = (k) => { const x = go(o, t + k * g); return plotState(x, x.farm.plots[id]); };
-  assert.deepEqual([0.05, 0.2, 0.5, 0.99, 1.01, 1.99, 2.01].map(at), ['planted', 'sprout', 'plant', 'plant', 'fruited', 'fruited', 'dead']);
+  assert.deepEqual([0.05, 0.2, 0.5, 0.99, 1.01, 1.99, 2.01, 500].map(at), ['planted', 'sprout', 'plant', 'plant', 'fruited', 'fruited', 'fruited', 'fruited']);
 });
 
 test('advancing once over 72 hours equals advancing in steps (one clock: the outpost\'s)', () => {
@@ -127,18 +127,17 @@ test('the plot is the farm’s one gold charge: placing costs Plot_Gold, prep an
   assert.equal(pl.outpost.farm.plots[r.plot].plants, 7, 'each pod plants once: 7 pods, 7 plants');
 });
 
-test('Dead gives the same pods back (crop, count) and needs no Silo room', () => {
+test('a crop left in the field for weeks still harvests in full (crops never expire, owner 2026-11-30)', () => {
   const { o, id, t } = planted(4);
-  const dead = go(o, t + 3 * growSec('loam-grain') * 1000);
-  assert.equal(plotState(dead, dead.farm.plots[id]), 'dead');
-  const r = harvest(dead, id, { map, held: 1e9 });
-  assert.equal(r.kind, 'pods');
-  assert.deepEqual(r.pods, [{ crop: 'loam-grain', n: 16 }], 'every pod planted comes back');
-  assert.equal(r.level, 4);
-  assert.equal(r.units, 0);
+  const ripe = go(o, t + growSec('loam-grain') * 1000 + MIN), weeks = go(o, t + 21 * 24 * H);
+  assert.equal(plotState(weeks, weeks.farm.plots[id]), 'fruited');
+  const a = harvest(ripe, id, { map, held: 0 }), b = harvest(weeks, id, { map, held: 0 });
+  assert.equal(b.kind, 'crop');
+  assert.equal(b.level, 4);
+  assert.deepEqual([b.units, b.pods], [a.units, a.pods], 'the same crop and pods as the day it ripened');
 });
 
-test('a full Silo blocks HARVEST; the plant keeps growing and dies at the end of its window (owner, 2026-11-10)', () => {
+test('a full Silo blocks HARVEST; the crop waits in the field until there is room (owner, 2026-11-10 and 2026-11-30)', () => {
   const { o, id, t } = planted(1);
   const ripe = go(o, t + growSec('loam-grain') * 1000 + MIN);
   const cap = storeCapacity(ripe, map);
@@ -146,9 +145,9 @@ test('a full Silo blocks HARVEST; the plant keeps growing and dies at the end of
   assert.equal(r.error, 'the Silo is full');
   assert.ok(r.full);
   assert.ok(farmStatus(ripe, map, { held: cap }).siloFull);
-  const later = go(ripe, t + 3 * growSec('loam-grain') * 1000);
-  assert.equal(plotState(later, later.farm.plots[id]), 'dead', 'growth was never stopped');
-  assert.equal(harvest(later, id, { map, held: cap }).kind, 'pods', 'the pods still come back');
+  const later = go(ripe, t + 30 * growSec('loam-grain') * 1000);
+  assert.equal(plotState(later, later.farm.plots[id]), 'fruited', 'it never expires');
+  assert.equal(harvest(later, id, { map, held: 0 }).kind, 'crop', 'room made: the whole crop comes in');
 });
 
 test('the Silo: a finished, powered Silo holds Silo_Hours of output; without one the Farmhouse holds Farmhouse_Store_Hours', () => {
@@ -247,10 +246,11 @@ test('HARVEST ALL takes every Fruited and Dead plot and lists what the Silo had 
   assert.equal(harvestAll(o, { map, held: 0 }).results.length, Math.min(3, Math.floor(cap / 16)));
 });
 
-test('the away report names what ripened and died; the lucky roll is gone (owner rule 9)', () => {
+test('the away report names what ripened (nothing dies); the lucky roll is gone (owner rule 9)', () => {
   const { o, t } = planted(1);
   const { report } = advance(o, t + 3 * growSec('loam-grain') * 1000, { map });
-  assert.deepEqual(farmReportLines(report), ['1 plot fruited', '1 plant died']);
+  assert.deepEqual(farmReportLines(report), ['1 plot fruited']);
+  assert.equal(report.farm.died, undefined);
   assert.equal(MODEL.luckyRoll, undefined);
 });
 

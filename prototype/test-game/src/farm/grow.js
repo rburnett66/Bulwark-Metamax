@@ -8,12 +8,12 @@
  * in one-minute steps.
  *
  * A plant's progress is a share 0 → 1 of its grow time, gained at the plot's speed (the method's, when it has water).
- * At 1 it is Fruited (ripeAt records when); it stays Fruited for its window (Fruited_Window × its own grow time) and is
- * Dead after. Nothing here stops growth: a full Silo blocks HARVEST, never growth (owner, 2026-11-10).
+ * At 1 it is Fruited (ripeAt records when) and stays Fruited until it is harvested: crops never expire (owner 2026-11-30
+ * [MM-story_mx3dn3w7_i]). Nothing here stops growth: a full Silo blocks HARVEST, never growth (owner, 2026-11-10).
  *
  * Pure: no DOM, no storage, no clock. Mutates the outpost it is given (advance() works on its own clone).
  */
-import { FARM, cropOf, methodOf, growSec, farmBuildingOf } from '../data/farm.js';
+import { cropOf, methodOf, farmBuildingOf } from '../data/farm.js';
 import { TERRAIN } from '../terrain/terrainGen.js';
 
 const centre = (r) => [r.x + r.w / 2, r.y + r.h / 2];
@@ -54,16 +54,13 @@ export function plotSpeed(o, map, plot, t, powered) {
   return hasWater(o, map, plot, t, powered) ? m.speed : 1;
 }
 
-/** Seconds the plot's crop stays Fruited before it dies: Fruited_Window × its grow time with the plot's method. */
-export const windowSec = (plot) => growSec(plot.crop, plot.method) * FARM.Fruited_Window;
-
 /**
- * Grow every planted plot from `from` to `to` (ms) at the speeds of that stretch. Records each plant that ripens or
- * dies inside it in report.farm ({ ripened: [{ plot, crop, at }], died: [...] }). Mutates o.
+ * Grow every planted plot from `from` to `to` (ms) at the speeds of that stretch. Records each plant that ripens
+ * inside it in report.farm ({ ripened: [{ plot, crop, at }] }). Mutates o.
  */
 export function growFarm(o, map, from, to, powered, report) {
   if (!o.farm || !(to > from)) return;
-  const R = report && (report.farm ||= { ripened: [], died: [] });
+  const R = report && (report.farm ||= { ripened: [] });
   for (const p of Object.values(o.farm.plots || {})) {
     if (!p.crop) continue;
     const c = cropOf(p.crop);
@@ -78,10 +75,6 @@ export function growFarm(o, map, from, to, powered, report) {
         p.ripeAt = start + need;
         if (R) R.ripened.push({ plot: p.id, crop: p.crop, at: p.ripeAt });
       } else p.progress += (to - start) * perMs;
-    }
-    if (p.progress >= 1 && p.ripeAt != null) {
-      const dies = p.ripeAt + windowSec(p) * 1000;
-      if (dies > from && dies <= to && R) R.died.push({ plot: p.id, crop: p.crop, at: dies });
     }
   }
 }
