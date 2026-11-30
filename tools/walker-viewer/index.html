@@ -192,6 +192,11 @@
   .swatches{display:flex;gap:6px;flex-wrap:wrap}
   .swatches button{width:32px;height:30px;border-radius:8px;border:1px solid var(--line);cursor:pointer;padding:0}
   .swatches button[aria-pressed="true"]{outline:2px solid var(--text);outline-offset:1px}
+  /* W55 shield */
+  #shBox{display:flex;flex-direction:column;gap:14px} #shBox[hidden]{display:none} #shBox .field,#shBox .tog,#shBox p{margin:0}
+  .shbar{height:8px;border-radius:4px;background:rgba(255,255,255,.07);overflow:hidden}
+  .shbar i{display:block;height:100%;background:#57c7ff;transition:width .15s}
+  .shbar.low i{background:#ff7a6a}
   /* W54 crowd */
   .crstats{display:grid;grid-template-columns:1fr 1fr;gap:4px 12px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:rgba(0,0,0,.18);font-size:12.5px;color:var(--muted)}
   .crstats b{color:var(--text);font-variant-numeric:tabular-nums}
@@ -386,7 +391,7 @@
 </div>
 
 <div class="brand">
-  <b>Walker viewer <span class="build" title="Build stamp: if this is older than the one you were told about, your browser has an old copy">build 29 Nov · crowd</span></b>
+  <b>Walker viewer <span class="build" title="Build stamp: if this is older than the one you were told about, your browser has an old copy">build 29 Nov · shield</span></b>
   <div class="rig">
     <div class="legs" role="group" aria-label="Legs">
       <button data-legs="2" aria-pressed="false" title="Two legs, reverse knees">2</button>
@@ -626,6 +631,22 @@
   <div class="body-in">
     <div class="field" data-new="weapon-fx-2026-11-29" data-new-btn="wfxBtn"><div class="top"><span>Weapon <span class="newtag" hidden>New</span></span></div>
       <div class="wxpre" id="wfxPick"></div></div>
+    <div id="shBox" hidden>
+      <p class="note" style="margin:0 0 10px">An energy shield around the walker. Rounds that hit it ripple across it; enough hits break it, and it rebuilds after the reboot delay. It recharges after 2 s without a hit.</p>
+      <div class="row2"><button class="primary" id="shFire" style="flex:1.3">Fire at the shield</button><button class="reset" id="shBreak" style="flex:1">Break it</button></div>
+      <div class="field" style="margin-top:12px"><div class="top"><span>Strength</span><output id="shState">100%</output></div>
+        <div class="shbar" id="shBar"><i></i></div></div>
+      <label class="tog">Shield on <input type="checkbox" id="shOn"></label>
+      <label class="tog">Keep firing at it <input type="checkbox" id="shRepeat"></label>
+      <div class="field"><div class="top"><span>Look</span></div>
+        <div class="seg" id="shStyle"><button data-v="hex">Hex cells</button><button data-v="bubble">Bubble</button><button data-v="grid">Grid</button></div></div>
+      <div class="field"><div class="top"><span>Colour</span></div>
+        <div class="wfxcols"><label><input type="color" id="shC1"><span>Shield</span></label><label><input type="color" id="shC2"><span>Impacts</span></label></div>
+        <div class="swatches" id="shSw" aria-label="Colour sets"></div></div>
+      <label class="field"><div class="top">Hits to break it <output id="shHitsOut"></output></div><input type="range" id="shHits" min="1" max="30" step="1"></label>
+      <label class="field"><div class="top">Reboot delay <output id="shRebootOut"></output></div><input type="range" id="shReboot" min="1" max="15" step="0.5"></label>
+      <button class="reset" id="shReset">Reset shield</button>
+    </div>
     <div class="row2"><button class="primary" id="wfxFire" style="flex:1.2">Fire</button><button class="reset" id="wfxTour" style="flex:1">Fire levels 1 to 5</button></div>
     <p class="note" id="wfxFit" style="margin:-4px 0 0"></p>
     <p class="wmsg" id="wfxMsg" role="status" hidden></p>
@@ -2750,6 +2771,7 @@ function act(name) {
     S.loop = name; return;
   }
   if ((name === 'jump' || name === 'warmup') && bracing()) { packUp(); return; }
+  if (name === 'hit' && typeof shieldUp === 'function' && shieldUp() && !act.through) { shieldImpact(SHLD.c.clone().add(V(rnd(SHLD.r.x * 0.5), rnd(SHLD.r.y * 0.3), SHLD.r.z * 0.92))); return; }   // the shield takes it
   if (name === 'hit') { if (!isDown()) S.hit = { t: 0, dur: 0.9, sign: Math.random() < .5 ? -1 : 1 }; return; }
   if (name in BODY_ONESHOT) {
     if (S.dead || S.body?.name === 'die') { if (name === 'die') return; revive(); if (name === 'warmup') return; }
@@ -4873,6 +4895,8 @@ function fxFire(w) {
   S.weap[w] = { t: 0, dur: weaponDur(w), shots: 0 }; logEvent(`fire · ${LABEL[w]} · test stand`);
 }
 function wfxTick() {
+  if (typeof shieldUiTick === 'function') shieldUiTick();
+  if (WUI.shield) { if (TEST.mod && !S.weap[TEST.k] && S.time > TEST.until) setTest(null); return; }
   if (TEST.mod && !S.weap[TEST.k] && S.time > TEST.until) setTest(null);
   if (S.paused || S.tuning) return;
   const w = WUI.cur, busy = !!S.weap[w];
@@ -4887,7 +4911,8 @@ function wfxTick() {
 }
 function showWfx() {
   const w = WUI.cur, d = WFX_DEF[w], c = WFX[w], L = wLv(w);
-  document.querySelectorAll('#wfxPick button').forEach(b => b.setAttribute('aria-pressed', b.dataset.w === w));
+  document.querySelectorAll('#wfxPick button').forEach(b => b.setAttribute('aria-pressed', WUI.shield ? b.dataset.w === 'shield' : b.dataset.w === w));
+  if (WUI.shield) { showShield(); return; }
   document.querySelectorAll('#wfxLv button').forEach(b => b.setAttribute('aria-pressed', +b.dataset.lv === L));
   document.getElementById('wfxLvOut').textContent = WUI.tour ? `${L} of 5 · showing each level` : `${L} of 5`;
   document.getElementById('wfxLvNote').textContent = d.lv[L - 1] + '.';
@@ -4904,9 +4929,10 @@ function showWfx() {
     : 'Not on this walker, so it fires from a test stand on top. Fit one on the Weapons page in Build rig.';
   showDamage();
 }
-document.getElementById('wfxPick').innerHTML = WFX_ORDER.map(k => `<button data-w="${k}">${WFX_SHORT[k]}</button>`).join('');
+document.getElementById('wfxPick').innerHTML = WFX_ORDER.map(k => `<button data-w="${k}">${WFX_SHORT[k]}</button>`).join('') + '<button data-w="shield" data-new="shield-2026-11-29" data-new-btn="wfxBtn">Shield <span class="newtag" hidden>New</span></button>';
+{ const bi = document.querySelector('#wfx .body-in'); [...bi.children].forEach(e => { if (e.id !== 'shBox' && !e.querySelector('#wfxPick')) e.classList.add('wonly'); }); document.querySelectorAll('#wfx > details').forEach(e => e.classList.add('wonly')); }
 document.getElementById('wfxSw').innerHTML = WFX_SETS.map((_, i) => `<button title="${WFX_SET_NAME[i]}" aria-label="${WFX_SET_NAME[i]}"></button>`).join('');
-document.querySelectorAll('#wfxPick button').forEach(b => b.addEventListener('click', () => { WUI.cur = b.dataset.w; if (WUI.tour) { WFX[WUI.tour.w].level = WUI.tour.orig; WUI.tour = null; } showWfx(); }));
+document.querySelectorAll('#wfxPick button').forEach(b => b.addEventListener('click', () => { if (b.dataset.w === 'shield') { setShieldView(true); showWfx(); return; } setShieldView(false); WUI.cur = b.dataset.w; if (WUI.tour) { WFX[WUI.tour.w].level = WUI.tour.orig; WUI.tour = null; } showWfx(); }));
 document.querySelectorAll('#wfxLv button').forEach(b => b.addEventListener('click', () => { if (WUI.tour) return; WFX[WUI.cur].level = +b.dataset.lv; saveWfx(); showWfx(); }));
 document.querySelectorAll('#wfxSw button').forEach((b, i) => b.addEventListener('click', () => {
   const d = WFX_DEF[WUI.cur], [a, z] = i ? WFX_SETS[i] : [d.c1, d.c2]; Object.assign(WFX[WUI.cur], { c1: a, c2: z }); saveWfx(); showWfx();
@@ -5046,7 +5072,7 @@ setInterval(() => { if (wfxEl.classList.contains('open') && RANGE.on && performa
 
 const wfxHash = () => WFX_ORDER.map(k => [k, WFX[k].level, WFX[k].c1.slice(1), WFX[k].c2.slice(1)].join('.')).join(',');
 document.getElementById('wfxLink').addEventListener('click', async e => {
-  const dm = wdDiff(), url = `${location.href.split('#')[0]}#fx=${WUI.cur}&wfx=${wfxHash()}&layout=${RANGE.layout}${RANGE.layout === 'line' ? `&at=${RANGE.at}` : ''}${dm ? `&dmg=${dm}` : ''}`, b = e.currentTarget;
+  const dm = wdDiff(), url = `${location.href.split('#')[0]}#fx=${WUI.shield ? 'shield' : WUI.cur}&shield=${SHLD.style}.${SHLD.c1.slice(1)}.${SHLD.c2.slice(1)}&wfx=${wfxHash()}&layout=${RANGE.layout}${RANGE.layout === 'line' ? `&at=${RANGE.at}` : ''}${dm ? `&dmg=${dm}` : ''}`, b = e.currentTarget;
   try { await navigator.clipboard.writeText(url); b.textContent = 'Copied'; } catch { prompt('Copy this link', url); }
   setTimeout(() => { b.textContent = 'Copy link'; }, 1600);
 });
@@ -5785,6 +5811,196 @@ function crStats(rdt, cpuMs) {
   CRS.n = 0; CRS.acc = 0; CRS.cpu = 0;
 }
 
+
+/* ---------- energy shield (W55, owner 2026-11-29: "We need a cool effect to represent shield on a walker") ----------
+   One shader on an ellipsoid fitted to the walker (re-fitted 4 times a second from its visible parts, so it follows
+   jumps, crouches and different builds); cut off at the ground, where it glows in a ring. The look:
+     - a fresnel rim: bright where the bubble is seen edge-on, nearly clear face-on;
+     - a pattern: hex cells (triplanar, so no seams), a smooth bubble with flowing bands, or a latitude/longitude grid;
+     - a scan band sweeping up, and the odd hex cell twinkling;
+     - impacts: up to 8 at once, each a hot spot and a ring running out over the surface, lighting the pattern;
+     - strength: hits drain it; under 30% it flickers; at zero it shatters cell by cell, stays down for the reboot
+       delay, then rebuilds from the ground up; after 2 s without a hit it recharges.
+   Additive (ONE, ONE) with depth test and no depth write, so the walker hides the back of the bubble behind it. */
+const SH_KEY = 'mm-model-forge.walker-shield';
+const SH_DEF = { on: false, style: 'hex', c1: '#57c7ff', c2: '#e6fbff', hits: 8, reboot: 4 };
+const SHLD = { ...SH_DEF, hp: 8, state: 'up', on01: 0, brk: 0, t: 0, lastHit: -9, downAt: 0, c: V(0, 1.5, 0), r: V(2, 2, 2), fitT: 0, slot: 0 };
+try { Object.assign(SHLD, JSON.parse(localStorage.getItem(SH_KEY) || '{}')); } catch {}
+SHLD.hp = SHLD.hits;
+const saveShield = () => { try { localStorage.setItem(SH_KEY, JSON.stringify(Object.fromEntries(Object.keys(SH_DEF).map(k => [k, SHLD[k]])))); } catch {} };
+const SH_STYLE = { hex: 0, bubble: 1, grid: 2 };
+const shU = { uTime: { value: 0 }, uOn: { value: 0 }, uBreak: { value: 0 }, uStrength: { value: 1 }, uStyle: { value: 0 },
+              uC1: { value: new THREE.Color() }, uC2: { value: new THREE.Color() }, uHits: { value: Array.from({ length: 8 }, () => new THREE.Vector4(0, 1, 0, -99)) } };
+const SH_VERT = `
+varying vec3 vP; varying vec3 vN; varying float vWy;
+void main() {
+  vP = position; vN = normalize(normalMatrix * normal);
+  vec4 w = modelMatrix * vec4(position, 1.0); vWy = w.y;
+  gl_Position = projectionMatrix * viewMatrix * w;
+}`;
+const SH_FRAG = `
+uniform float uTime, uOn, uBreak, uStrength, uStyle; uniform vec3 uC1, uC2; uniform vec4 uHits[8];
+varying vec3 vP; varying vec3 vN; varying float vWy;
+float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+vec4 hexCell(vec2 p) {
+  const vec2 s = vec2(1.0, 1.7320508);
+  vec4 hc = floor(vec4(p, p - vec2(0.5, 1.0)) / s.xyxy) + 0.5;
+  vec4 h = vec4(p - hc.xy * s, p - (hc.zw + 0.5) * s);
+  return dot(h.xy, h.xy) < dot(h.zw, h.zw) ? vec4(h.xy, hc.xy) : vec4(h.zw, hc.zw + 9.43);
+}
+float hexEdge(vec2 h) { h = abs(h); return 0.5 - max(dot(h, vec2(0.5, 0.8660254)), h.x); }
+void main() {
+  if (vWy < 0.0) discard;                                          // nothing under the ground
+  vec3 n = normalize(vP);
+  float fr = pow(1.0 - abs(normalize(vN).z), 2.2);                 // orthographic camera: the view is straight down -z
+  // pattern
+  vec3 w = abs(n); w /= (w.x + w.y + w.z);
+  const float D = 5.5;
+  vec4 hz = hexCell(vP.xy * D), hy = hexCell(vP.xz * D), hx = hexCell(vP.zy * D);
+  float edge = hexEdge(hz.xy) * w.z + hexEdge(hy.xy) * w.y + hexEdge(hx.xy) * w.x;
+  vec2 cid = w.z > max(w.x, w.y) ? hz.zw : (w.y > w.x ? hy.zw + 31.0 : hx.zw + 57.0);
+  float rnd = hash(cid);
+  float lines = 0.0, flow = 0.0;
+  if (uStyle < 0.5) lines = 1.0 - smoothstep(0.0, 0.07, edge);
+  else if (uStyle < 1.5) { flow = sin(vP.y * 9.0 - uTime * 2.4 + sin(vP.x * 5.0 + uTime) * 1.4 + sin(vP.z * 4.0 - uTime * 0.7)); flow = pow(flow * 0.5 + 0.5, 6.0); }
+  else { float la = asin(clamp(n.y, -1.0, 1.0)) * 7.0 / 3.14159, lo = atan(n.z, n.x) * 14.0 / 6.28318;
+         lines = max(smoothstep(0.42, 0.5, abs(fract(la) - 0.5)), smoothstep(0.44, 0.5, abs(fract(lo + uTime * 0.05) - 0.5))); }
+  float scan = exp(-pow((n.y - (fract(uTime * 0.32) * 2.6 - 1.3)) * 7.0, 2.0));
+  float twinkle = uStyle < 0.5 ? step(0.985, hash(cid + floor(uTime * 4.0))) * (1.0 - smoothstep(0.0, 0.3, edge)) : 0.0;
+  // impacts
+  float imp = 0.0, hot = 0.0;
+  for (int i = 0; i < 8; i++) {
+    vec4 h = uHits[i]; float age = uTime - h.w;
+    if (age < 0.0 || age > 1.6) continue;
+    float d = acos(clamp(dot(n, h.xyz), -1.0, 1.0));
+    imp += exp(-pow((d - age * 2.4) * 8.0, 2.0)) * (1.0 - age / 1.6);
+    hot += exp(-d * 6.0) * exp(-age * 5.0);
+  }
+  // rebuilding from the ground up, cell by cell; shattering cell by cell
+  float h01 = n.y * 0.5 + 0.5, thr = uOn * 1.35 - 0.2, cut = h01 + rnd * 0.18;
+  if (cut > thr) discard;
+  float grow = uOn < 0.999 ? smoothstep(0.12, 0.0, thr - cut) : 0.0;
+  if (rnd < uBreak) discard;
+  float shard = uBreak > 0.0 ? smoothstep(0.12, 0.0, rnd - uBreak) : 0.0;
+  // flicker when weak
+  float weak = uStrength < 0.3 ? 0.45 + 0.55 * step(0.3, hash(vec2(floor(uTime * 22.0), 3.1))) : 1.0;
+  float ground = exp(-vWy * 9.0);
+  vec3 col = uC1 * (0.05 + fr * 0.9 + lines * (0.25 + 0.75 * fr) * (1.0 + imp * 4.0) + flow * (0.25 + 0.6 * fr) + scan * 0.22 + twinkle * 0.8 + ground * 0.6)
+           + uC2 * (imp * 0.8 + hot * 1.6 + grow * 2.0 + shard * 2.5);
+  col *= weak * (0.55 + 0.45 * uStrength + hot);
+  if (!gl_FrontFacing) col *= 0.35;                                // the far side of the bubble, fainter
+  gl_FragColor = vec4(col, 1.0);
+}`;
+const shMat = new THREE.ShaderMaterial({ uniforms: shU, vertexShader: SH_VERT, fragmentShader: SH_FRAG, transparent: true, depthWrite: false, side: THREE.DoubleSide,
+  blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor });
+const shMesh = new THREE.Mesh(new THREE.SphereGeometry(1, 72, 48), shMat); shMesh.renderOrder = 9; shMesh.frustumCulled = false; shMesh.visible = false; scene.add(shMesh);
+const shLight = new THREE.PointLight(0x57c7ff, 0, 10, 2); scene.add(shLight);
+const shBox = new THREE.Box3(), shB = new THREE.Box3();
+function shFit() {                                                  // the walker's visible parts, padded
+  shBox.makeEmpty();
+  for (const o of crBones()) { if (!crVis(o)) continue; if (!o.geometry.boundingBox) o.geometry.computeBoundingBox(); shB.copy(o.geometry.boundingBox).applyMatrix4(o.matrixWorld); shBox.union(shB); }
+  if (shBox.isEmpty()) return;
+  const c = shBox.getCenter(V()), h = shBox.getSize(V()).multiplyScalar(0.5), m = Math.max(h.x, h.y, h.z);
+  SHLD.tc = c; SHLD.tr = V(Math.max(h.x * 1.35, m * 0.55), Math.max(h.y * 1.3, m * 0.6), Math.max(h.z * 1.35, m * 0.55)).addScalar(0.15 * S.sc);
+}
+// a hit on the bubble at world point p: a ripple, sparks, a flash, and it costs a hit point
+function shieldImpact(p) {
+  const d = p.clone().sub(SHLD.c).divide(SHLD.r).normalize();
+  shU.uHits.value[SHLD.slot].set(d.x, d.y, d.z, SHLD.t); SHLD.slot = (SHLD.slot + 1) % 8;
+  sparks(p, 10, hexN(SHLD.c2), 3.2, 0.045);
+  const g = glowSprite(hexN(SHLD.c2), 0.8); g.position.copy(p); g.scale.setScalar(0.45 * S.sc); scene.add(g);
+  let t = 0; fx.push(dt => { t += dt; g.material.opacity = Math.max(0, 1 - t / 0.18); if (t > 0.18) { scene.remove(g); g.material.dispose(); return false; } return true; });
+  shLight.color.set(SHLD.c1); shLight.position.copy(p); shLight.intensity = 8;
+  SHLD.lastHit = SHLD.t; SHLD.hp -= 1;
+  if (SHLD.hp <= 0) shieldBreak();
+}
+function shieldBreak() {
+  if (SHLD.state !== 'up') return;
+  SHLD.state = 'breaking'; SHLD.downAt = SHLD.t; SHLD.hp = 0;
+  const p = SHLD.c.clone();
+  sparks(p, 60, hexN(SHLD.c2), 7, 0.05); S.shake = Math.max(S.shake, 0.18);
+  const g = glowSprite(hexN(SHLD.c1), 1); g.position.copy(p); scene.add(g);
+  let t = 0; fx.push(dt => { t += dt; g.scale.setScalar(Math.max(SHLD.r.x, SHLD.r.y) * (1.2 + 3 * t)); g.material.opacity = Math.max(0, 0.9 - t / 0.35); if (t > 0.35) { scene.remove(g); g.material.dispose(); return false; } return true; });
+  shLight.color.set(SHLD.c1); shLight.position.copy(p); shLight.intensity = 60;
+  logEvent('shield · down');
+}
+const shieldUp = () => SHLD.on && SHLD.state === 'up';
+// incoming rounds to try it out: from anywhere around, at the walker; with the shield down they reach the walker
+function shieldVolley(n = 1) {
+  for (let i = 0; i < n; i++) later(i * 0.09, () => {
+    const sc = S.sc, a = Math.random() * 6.283, el = 0.15 + Math.random() * 0.5, R = 16 * sc;
+    const from = V(Math.sin(a) * R * Math.cos(el), SHLD.c.y + Math.sin(el) * R * 0.5, Math.cos(a) * R * Math.cos(el));
+    const to = SHLD.c.clone().add(V(rnd(SHLD.r.x * 0.35), rnd(SHLD.r.y * 0.35), rnd(SHLD.r.z * 0.35)));
+    const D = to.clone().sub(from).normalize(), m = new THREE.Mesh(tracerGeo, tmat(0xff6a3a));
+    m.position.copy(from); m.lookAt(from.clone().add(D)); m.scale.set(1.6 * sc, 1.6 * sc, 1.4 * sc); scene.add(m);
+    const speed = 34 * Math.sqrt(sc); let life = 2;
+    fx.push(dt => {
+      m.position.addScaledVector(D, speed * dt); life -= dt;
+      const q = m.position.clone().sub(SHLD.c).divide(SHLD.r);
+      if (shieldUp() && q.length() <= 1) { scene.remove(m); shieldImpact(m.position); return false; }
+      if (m.position.distanceTo(to) < speed * dt || life <= 0) { scene.remove(m); if (life > 0) { blast(m.position, 0.35 * sc, 'cannon', { small: true, noDmg: true }); act('hit'); } return false; }
+      return true;
+    });
+  });
+}
+function shieldTick(dt) {
+  SHLD.t += dt; shU.uTime.value = SHLD.t;
+  SHLD.fitT -= dt; if (SHLD.fitT <= 0) { SHLD.fitT = 0.25; shFit(); }
+  if (SHLD.tc) { const k = 1 - Math.exp(-6 * dt); SHLD.c.lerp(SHLD.tc, k); SHLD.r.lerp(SHLD.tr, k); }
+  shMesh.position.copy(SHLD.c); shMesh.scale.copy(SHLD.r);
+  // state
+  if (SHLD.state === 'breaking') { SHLD.brk = Math.min(1, SHLD.brk + dt / 0.55); if (SHLD.brk >= 1) SHLD.state = 'down'; }
+  else if (SHLD.state === 'down' && SHLD.t - SHLD.downAt > SHLD.reboot) { SHLD.state = 'up'; SHLD.brk = 0; SHLD.on01 = 0; SHLD.hp = SHLD.hits; logEvent('shield · back up'); }
+  else if (SHLD.state === 'up' && SHLD.t - SHLD.lastHit > 2 && SHLD.hp < SHLD.hits) SHLD.hp = Math.min(SHLD.hits, SHLD.hp + dt * SHLD.hits / 4);
+  const want = SHLD.on && SHLD.state !== 'down' ? 1 : 0;
+  SHLD.on01 = want ? Math.min(1, SHLD.on01 + dt / 1.1) : SHLD.state === 'down' ? 0 : Math.max(0, SHLD.on01 - dt / 0.5);
+  shU.uOn.value = SHLD.on01; shU.uBreak.value = SHLD.state === 'breaking' ? SHLD.brk : 0;
+  shU.uStrength.value = SHLD.hp / SHLD.hits; shU.uStyle.value = SH_STYLE[SHLD.style] ?? 0;
+  shU.uC1.value.set(SHLD.c1); shU.uC2.value.set(SHLD.c2);
+  shMesh.visible = SHLD.on01 > 0.001 && SHLD.state !== 'down' && !(typeof CROWD !== 'undefined' && CROWD.on);
+  shLight.intensity *= Math.exp(-12 * dt);
+}
+
+/* the Shield choice in the Weapon FX tab */
+function showShield() {
+  document.getElementById('shOn').checked = SHLD.on; document.getElementById('shRepeat').checked = !!WUI.shRepeat;
+  document.querySelectorAll('#shStyle button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === SHLD.style));
+  document.getElementById('shC1').value = SHLD.c1; document.getElementById('shC2').value = SHLD.c2;
+  document.getElementById('shHits').value = SHLD.hits; document.getElementById('shHitsOut').textContent = `${SHLD.hits} hits`;
+  document.getElementById('shReboot').value = SHLD.reboot; document.getElementById('shRebootOut').textContent = `${SHLD.reboot} s`;
+  document.querySelectorAll('#shSw button').forEach((b, i) => { const [a, z] = i ? WFX_SETS[i] : [SH_DEF.c1, SH_DEF.c2]; b.style.background = `linear-gradient(135deg, ${a} 0 42%, ${z} 58%)`; b.setAttribute('aria-pressed', a === SHLD.c1 && z === SHLD.c2); });
+  showShieldLive();
+}
+function showShieldLive() {
+  const f = SHLD.on ? (SHLD.state === 'up' ? SHLD.hp / SHLD.hits : 0) : 0, bar = document.getElementById('shBar');
+  bar.firstElementChild.style.width = `${f * 100}%`; bar.classList.toggle('low', f < 0.3);
+  document.getElementById('shState').textContent = !SHLD.on ? 'off' : SHLD.state === 'up' ? `${Math.round(f * 100)}%` : SHLD.state === 'breaking' ? 'breaking' : `down · back in ${Math.max(0, SHLD.reboot - (SHLD.t - SHLD.downAt)).toFixed(1)} s`;
+}
+document.getElementById('shFire').addEventListener('click', () => shieldVolley(3));
+document.getElementById('shBreak').addEventListener('click', () => { if (!SHLD.on) { SHLD.on = true; saveShield(); showShield(); } else shieldBreak(); });
+document.getElementById('shOn').addEventListener('change', e => { SHLD.on = e.target.checked; if (SHLD.on && SHLD.state !== 'up') { SHLD.state = 'up'; SHLD.brk = 0; SHLD.hp = SHLD.hits; } saveShield(); showShield(); });
+document.getElementById('shRepeat').addEventListener('change', e => { WUI.shRepeat = e.target.checked; WUI.shNext = 0; });
+document.querySelectorAll('#shStyle button').forEach(b => b.addEventListener('click', () => { SHLD.style = b.dataset.v; saveShield(); showShield(); }));
+for (const [id, k] of [['shC1', 'c1'], ['shC2', 'c2']]) document.getElementById(id).addEventListener('input', e => { SHLD[k] = e.target.value; saveShield(); showShield(); });
+document.getElementById('shSw').innerHTML = WFX_SETS.map((_, i) => `<button title="${WFX_SET_NAME[i]}" aria-label="${WFX_SET_NAME[i]}"></button>`).join('');
+document.querySelectorAll('#shSw button').forEach((b, i) => b.addEventListener('click', () => { const [a, z] = i ? WFX_SETS[i] : [SH_DEF.c1, SH_DEF.c2]; SHLD.c1 = a; SHLD.c2 = z; saveShield(); showShield(); }));
+document.getElementById('shHits').addEventListener('input', e => { SHLD.hits = +e.target.value; SHLD.hp = Math.min(SHLD.hp, SHLD.hits); saveShield(); showShield(); });
+document.getElementById('shReboot').addEventListener('input', e => { SHLD.reboot = +e.target.value; saveShield(); showShield(); });
+document.getElementById('shReset').addEventListener('click', () => { Object.assign(SHLD, SH_DEF); SHLD.state = 'up'; SHLD.brk = 0; SHLD.hp = SHLD.hits; saveShield(); showShield(); });
+// switching the picker between the weapons and the shield
+function setShieldView(on) {
+  WUI.shield = on;
+  document.querySelectorAll('#wfx .wonly').forEach(e => { e.hidden = on; });
+  document.getElementById('shBox').hidden = !on;
+  if (on) { WUI.rangeWas = RANGE.on; setRange(false); if (!SHLD.on) { SHLD.on = true; saveShield(); } showShield(); }   // the shield is looked at close up
+  else if (WUI.rangeWas) { setRange(true); WUI.rangeWas = false; }
+}
+let shLiveT = 0;
+function shieldUiTick() {
+  if (WUI.shield && wfxEl.classList.contains('open') && performance.now() > shLiveT) { shLiveT = performance.now() + 150; showShieldLive(); }
+  if (WUI.shield && WUI.shRepeat && !S.paused && S.time > (WUI.shNext || 0)) { WUI.shNext = S.time + 0.5 + Math.random() * 0.6; shieldVolley(1 + Math.floor(Math.random() * 3)); }
+}
+
 /* a link can open a state: #view=x&act=walk,laser */
 const hash = new URLSearchParams(location.hash.slice(1));
 setView(VIEWS[hash.get('view')] ? hash.get('view') : 'iso');
@@ -5818,7 +6034,9 @@ if (hash.get('wfx')) { for (const part of hash.get('wfx').split(',')) { const [k
 if (hash.get('dmg')) wdApply(hash.get('dmg'));
 if (hash.get('at')) RANGE.at = clamp(+hash.get('at') || 30, 5, 100);
 if (LAYOUT_NAME[hash.get('layout')]) { RANGE.layout = hash.get('layout'); placeTargets(); }
-if (hash.get('fx')) { if (WFX[hash.get('fx')]) WUI.cur = hash.get('fx'); openWfx(true); }
+if (hash.get('shield')) { const [st, a, b2] = hash.get('shield').split('.'); if (SH_STYLE[st] != null) SHLD.style = st; if (/^[0-9a-f]{6}$/i.test(a)) SHLD.c1 = '#' + a; if (/^[0-9a-f]{6}$/i.test(b2)) SHLD.c2 = '#' + b2; SHLD.on = true; }
+if (hash.get('fx') === 'shield') { openWfx(true); setShieldView(true); showWfx(); }
+else if (hash.get('fx')) { if (WFX[hash.get('fx')]) WUI.cur = hash.get('fx'); openWfx(true); }
 if (hash.has('crowd')) { CROWD.n = clamp(+hash.get('crowd') || 64, 1, 4000); if (hash.get('mode')) CROWD.mode = hash.get('mode'); if (hash.get('types')) CROWD.mix = +hash.get('types') === 1 ? 1 : 8; if (hash.get('draw') === 'cpu') CROWD.draw = 'cpu'; openCrowd(true); setTimeout(() => crStart(), 300); }
 if (hash.get('weather')) { const c = {}; for (const part of hash.get('weather').split(',')) { const [k, v] = part.split(':'); if (WX_PRESETS[k] && v == null) Object.assign(c, WX_PRESETS[k]); else c[k] = +v; } setWeather(c); }
 if (hash.get('aim')) { S.aim = hash.get('aim'); document.querySelectorAll('#aim button').forEach(x => x.setAttribute('aria-pressed', x.dataset.aim === S.aim)); }
@@ -5843,7 +6061,7 @@ function tick(now) {
   frameCamera();
   updateWeather(S.paused ? 0 : rdt * S.speed);
   wfxTick();
-  crCamera(rdt); crTick(S.paused ? 0 : rdt);
+  crCamera(rdt); crTick(S.paused ? 0 : rdt); shieldTick(dt);
   updateUI();
   renderer.render(scene, cam);
   crStats(clamp(rdt0, 0, 1), performance.now() - tk0);
