@@ -5,5 +5,5 @@
  * "which build is this tab running?" never depends on the server: the /__version git stamp is appended
  * when available, but this constant alone answers it. Date-based so newest is obvious at a glance.
  */
-export const VERSION = 'v2026.11.23-b';
-export const VERSION_NOTE = 'Story Map tool: the whole story on one interactive timeline';
+export const VERSION = 'v2026.11.30-a';
+export const VERSION_NOTE = 'All 27 farm contracts drafted: Verdance F1 plays, the rest are planned';
