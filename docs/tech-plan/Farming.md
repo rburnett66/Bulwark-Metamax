@@ -27,7 +27,7 @@ Repo copy (canonical): `docs/tech-plan/Farming.md` in rburnett66/Bulwark-Metamax
    or MACHINERY in `src/data/techtree.js` (`DIVISIONS` with `tree: 'outpost'`, `TREES.outpost`) (§2.3 F8).
 4. **Storage full stops mining.** On an outpost, when storage is full the miner stops, and both the miner and the
    Storage Tower show the storage-full icon. **The Silo (owner, 2026-11-10):** when the Silo is full, plants keep
-   growing but cannot be harvested; a crop left Fruited too long dies as usual, and Dead gives its pods back (§2.3 F11,
+   growing but cannot be harvested; a Fruited crop waits, since crops never expire (owner 2026-11-30) (§2.3 F11,
    story A3).
 5. **Farming has its own inventory** (owner, 2026-11-10): *"all farming inventory goes into the new inventory system.
    Clone of the previous one but dedicated to outposts and farming, eventually we will also have a mining inventory and
@@ -236,7 +236,7 @@ Phase 0 (the two designs, `tools/farming/scale.html`, the Blender scripts `tools
 | F8 | **No fifth sector is needed** (owner rule 3). The OUTPOST & FARM tree (PR #225) already has SEED PODS and MACHINERY divisions with "coming soon" ghost nodes, and its total is counted apart from the battle tree (`TREE_TOTAL.outpost`). | Farming nodes replace those ghosts in SEED PODS (the crop level chains, rule 9; the pod bench ghosts are gone) and MACHINERY (Pump, Sprinklers and later machines); each division's `total` and `soon` flag change as real nodes land |
 | F9 | **Pods from battles** (plain, no level: rule 9) are best made after the battle, not inside it. | `bankHarvest` already gets the kept tally per tier; pods = ⌊units ÷ 200⌋ (epic ⌊÷ 100⌋), with the remainder carried in the save, so the sim and its replays are untouched |
 | F10 | **Harvester cap changed today** (1 to start, 2 at most, v2026.11.10-b, pending). Surface Collection is a farming method that rides on it. | No change to farming; the design's "Rare quality" for Surface Collection stands |
-| F11 | **Outpost storage: full stops mining** (owner rule 4). When storage is full the miner stops and the miner and the Storage Tower show the storage-full icon (`production().ore[].stopped === 'full'`, `report.full`). The Silo is the farm's storage. | **A full Silo blocks HARVEST** (owner, 2026-11-10): plants keep growing; Fruited plants wait and die at the end of their window as usual (Dead returns the pods, which need no Silo room); the Silo shows the storage-full icon like the Storage Tower |
+| F11 | **Outpost storage: full stops mining** (owner rule 4). When storage is full the miner stops and the miner and the Storage Tower show the storage-full icon (`production().ore[].stopped === 'full'`, `report.full`). The Silo is the farm's storage. | **A full Silo blocks HARVEST** (owner, 2026-11-10): plants keep growing; Fruited plants wait in the field, since crops never expire (owner 2026-11-30 [MM-story_mx3dn3w7_i]); the Silo shows the storage-full icon like the Storage Tower |
 | F12 | **The contract card and the opening use one dialog system now** (v2026.11.09-k). | Farming contracts use `showContractModal` and `comm.playScene`; no new dialog code |
 
 ## 3. Architecture

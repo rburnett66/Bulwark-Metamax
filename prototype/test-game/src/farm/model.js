@@ -9,11 +9,11 @@
  *   o.farm = { plots: { [id]: plot }, buildings: { [id]: { kind, x, y, w, h, tier, done } }, next: n }
  *   plot   = { id, x, y, w, h, method, prepDone, crop, level, plantedAt, progress, ripeAt, cycle, yieldShare }
  *
- * A plot runs: (prepping → prepped) → planted → sprout → plant → FRUITED → (harvest: crop | dead: pods back) →
+ * A plot runs: (prepping → prepped) → planted → sprout → plant → FRUITED → harvest →
  * harvested → prep again. Design: docs/16 Bulwark MM/design/Farming-Design.md §5–§6; tech plan §3.1.
  *
  * The Silo (owner rule 4, 2026-11-10): when it is full the plants keep growing but HARVEST is refused; a Fruited plant
- * left too long dies as usual, and a dead plant's harvest returns its pods (pods need no Silo room). Without a finished,
+ * waits in the field: crops never expire (owner 2026-11-30 [MM-story_mx3dn3w7_i]). Without a finished,
  * powered Silo the Farmhouse holds Farmhouse_Store_Hours of output — the outpost's own rule for a rig without a Storage
  * Tower, applied to the farm.
  *
@@ -30,7 +30,7 @@
  */
 import { FARM, cropOf, methodOf, podLevel, farmBuildingOf, yieldOf, podsBack, prepCost, plotCost, growLevel } from '../data/farm.js';
 import { powerGrids, takenRects } from '../outpost/model.js';
-import { windowSec, finished, hasWater } from './grow.js';
+import { finished, hasWater } from './grow.js';
 
 const clone = (o) => (typeof structuredClone === 'function' ? structuredClone(o) : JSON.parse(JSON.stringify(o)));
 const overlaps = (a, b) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
@@ -78,13 +78,13 @@ export function groundRefusal(o, map, rect, ctx) {
 }
 
 // ── plots ────────────────────────────────────────────────────────────────────────────────────────────────────────
-/** A plot's state at time t (default the outpost's clock): prepping, prepped, planted, sprout, plant, fruited, dead, harvested. */
+/** A plot's state at time t (default the outpost's clock): prepping, prepped, planted, sprout, plant, fruited, harvested. */
 export function plotState(o, plot, t = o.t) {
   if (!plot.crop) {
     if (plot.prepDone == null) return 'harvested';
     return plot.prepDone > t ? 'prepping' : 'prepped';
   }
-  if (plot.progress >= 1 && plot.ripeAt != null) return t < plot.ripeAt + windowSec(plot) * 1000 ? 'fruited' : 'dead';
+  if (plot.progress >= 1 && plot.ripeAt != null) return 'fruited';   // never expires: it waits to be harvested
   if (plot.progress < FARM.Sprout_At) return 'planted';
   return plot.progress < FARM.Plant_At ? 'sprout' : 'plant';
 }
@@ -226,22 +226,16 @@ export function storeCapacity(o, map) {
 /**
  * Harvest a plot at the outpost's time (advance it first). Fruited: the crop into the store, if it fits
  * (ctx.held = units the farm store holds for this planet); some pods back for grain and vegetables (a plain count:
- * pods have no level, owner rule 9). Dead: the planted pods back, no crop, no room needed. Either way the plot is left
- * harvested (prep it again). `level` is the plot's own (it grew at it), for the harvest effect.
- * ctx: { map, held }. → { outpost, kind: 'crop' | 'pods', crop, level, units, pods: [{ crop, n }] } or { error }
+ * pods have no level, owner rule 9). The plot is left harvested (prep it again). `level` is the plot's own (it grew at it), for the harvest effect.
+ * ctx: { map, held }. → { outpost, kind: 'crop', crop, level, units, pods: [{ crop, n }] } or { error }
  */
 export function harvest(outpost, plotId, ctx) {
   const p = outpost.farm && outpost.farm.plots[plotId];
   if (!p) return { error: `no plot ${plotId}` };
   const st = plotState(outpost, p);
-  if (st !== 'fruited' && st !== 'dead') return { error: `nothing to harvest (${st})` };
+  if (st !== 'fruited') return { error: `nothing to harvest (${st})` };
   const o = clone(outpost), q = o.farm.plots[plotId], n = plotPlants(q);
   const clear = () => Object.assign(q, { crop: null, level: null, plantedAt: null, progress: 0, ripeAt: null, prepDone: null, yieldShare: 1, plants: null });
-  if (st === 'dead') {
-    const out = { outpost: o, kind: 'pods', crop: q.crop, level: q.level, units: 0, pods: [{ crop: q.crop, n }] };
-    clear();
-    return out;
-  }
   const units = Math.max(1, Math.floor(plotYield(q)));
   const room = storeCapacity(outpost, ctx.map) - (ctx.held || 0);
   if (units > room) return { error: 'the Silo is full', full: true };
@@ -254,7 +248,7 @@ export function harvest(outpost, plotId, ctx) {
 }
 
 /**
- * HARVEST ALL (the Farmhouse panel, Farming-Design §5.1): every Fruited and Dead plot in id order; a Fruited plot that
+ * HARVEST ALL (the Farmhouse panel, Farming-Design §5.1): every Fruited plot in id order; a Fruited plot that
  * no longer fits in the store is skipped and listed in `blocked`. → { outpost, results: [...], blocked: [plotId] }
  */
 export function harvestAll(outpost, ctx) {
@@ -263,7 +257,7 @@ export function harvestAll(outpost, ctx) {
   const ids = Object.keys((o.farm && o.farm.plots) || {}).sort((a, b) => +a.slice(1) - +b.slice(1));
   for (const id of ids) {
     const st = plotState(o, o.farm.plots[id]);
-    if (st !== 'fruited' && st !== 'dead') continue;
+    if (st !== 'fruited') continue;
     const r = harvest(o, id, { ...ctx, held });
     if (r.error) { if (r.full) blocked.push(id); continue; }
     o = r.outpost; held += r.units;
@@ -332,16 +326,15 @@ export function liftedFarm(o, what) {
 
 // ── what the player sees (the FARM button's status line, the panels) ─────────────────────────────────────────────
 /**
- * The farm's warnings and counts at the outpost's time: { fruited, dead, growing, prepped, siloFull, unpowered: [id] }.
+ * The farm's warnings and counts at the outpost's time: { fruited, growing, prepped, siloFull, unpowered: [id] }.
  * ctx.held = units the farm store holds for this planet.
  */
 export function farmStatus(o, map, ctx = {}) {
-  const out = { fruited: 0, dead: 0, growing: 0, prepped: 0, siloFull: false, unpowered: [] };
+  const out = { fruited: 0, growing: 0, prepped: 0, siloFull: false, unpowered: [] };
   if (!o.farm) return out;
   for (const p of Object.values(o.farm.plots)) {
     const st = plotState(o, p);
     if (st === 'fruited') out.fruited++;
-    else if (st === 'dead') out.dead++;
     else if (st === 'prepped') out.prepped++;
     else if (st === 'planted' || st === 'sprout' || st === 'plant') out.growing++;
   }
@@ -351,13 +344,12 @@ export function farmStatus(o, map, ctx = {}) {
   return out;
 }
 
-/** The away report's farm lines from an advance() report: "2 plots fruited", "1 plant died". */
+/** The away report's farm lines from an advance() report: "2 plots fruited". */
 export function farmReportLines(report) {
   const f = report && report.farm;
   if (!f) return [];
   const lines = [];
   if (f.ripened.length) lines.push(`${f.ripened.length} plot${f.ripened.length > 1 ? 's' : ''} fruited`);
-  if (f.died.length) lines.push(`${f.died.length} plant${f.died.length > 1 ? 's' : ''} died`);
   return lines;
 }
 
@@ -371,7 +363,7 @@ const GROWING = new Set(['planted', 'sprout', 'plant']);
  * Raiders crossing the farm. cells: [[x, y], …] (or { x, y }) the raiders stood on; t: the raid's moment (ms, default the
  * outpost's clock). Every growing surface plot a cell falls on is set back one stage, once per raid: Plant → Sprout
  * (progress to Sprout_At), Sprout → Planted (progress to 0); Planted stays Planted. A Fruited plot keeps
- * Trample_Fruited_Yield of its yield (yieldShare), once: a second trampling takes nothing more. Dead, prepping,
+ * Trample_Fruited_Yield of its yield (yieldShare), once: a second trampling takes nothing more. Prepping,
  * prepped and harvested plots are untouched; nothing is killed and no pod is lost.
  * → { outpost (a new one), trampled: [{ plot, from, to, yieldShare? }] } in plot-id order.
  */

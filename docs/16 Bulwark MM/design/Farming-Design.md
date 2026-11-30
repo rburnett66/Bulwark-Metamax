@@ -662,7 +662,6 @@ owner's two lists fit together as one track:
 | 2 | **Sprout** | plant | small green shoots (accreted crops: first crystals) | automatic, 30 % of grow time |
 | 3 | **Plant** | plant | full-size, leafy, no fruit (accreted: a growing cluster); a ring timer over the plot | automatic, end of grow time |
 | 4 | **Fruited** | plant | fruit, grain heads, blooms or a ripe cluster in the crop's colour; embers rising (§5.3); red dot on FARM | HARVEST: **full value** |
-| — | **Dead** | plant | grey, wilted, fallen (accreted: crumbled) | HARVEST: **the pods back** (§5.2) |
 | — | **Harvested** | plot | stubble, flattened rows | PREP (gold and time) → Prepped |
 
 Every plot carries a glowing inlay in its pod level's colour along its front beam, so a field reads by level at a
@@ -675,19 +674,22 @@ Rules:
 
 - **Prep** costs a little gold and takes a short time (Traditional 100 gold, 2 min; Terraced twice that). A plot can be
   prepped in advance. Chambers and beds prep the same way (flush the chamber, turn the bed).
-- **Fruited lasts as long as the crop took to grow** (proposed): a 2-hour grain stays fruited for 2 hours, then dies.
-  The window gives the player a real reason to check in, the FarmVille wither rule with a softer floor.
+- **Crops never expire** (owner, 2026-11-30 [MM-story_mx3dn3w7_i]: "The crops in the farm should never expire"). A Fruited plant
+  waits in the field, at full value, until it is harvested; there is no Fruited window and no Dead state, and a full
+  Silo only makes the crop wait. (This replaces the earlier proposal that Fruited lasts as long as the crop took to
+  grow and then dies; the `Fruited_Window` parameter is no longer read.)
 - **Perennials** (Orchard, Solo) go back to Plant after a harvest and fruit again without replanting. If a perennial
-  dies, its harvest returns the pods and the tree must be replanted.
-- **HARVEST ALL** on the Farmhouse panel queues every Fruited and Dead surface plot for the avatar. Indoor plots are
+  dies (§7.1: the wrong conditions), its harvest returns the pods and the tree must be replanted.
+- **HARVEST ALL** on the Farmhouse panel queues every Fruited surface plot for the avatar. Indoor plots are
   harvested by the avatar or a gro-bot, in the room (§2.6).
 
 ### 5.2 Dead plants give the pods back
 
-The owner's rule: *dead plants can be harvested for the cost of the seed pods for replanting.* A dead plot's harvest
+Crops no longer die of waiting (§5.1, owner 2026-11-30). This rule now covers only a plant that will not take, such as
+a crop grown in the wrong conditions (§7.1). The owner's rule: *dead plants can be harvested for the cost of the seed
+pods for replanting.* A dead plot's harvest
 returns **the same pods, same crop, same level, same count** that were planted (4 for a plot), and no crop. The player
-loses the time and the prep, never the pods. So a missed harvest costs a cycle, and a Legendary pod is never lost to a
-missed check-in.
+loses the time and the prep, never the pods.
 
 ### 5.3 The harvest effect
 
@@ -705,22 +707,23 @@ colour is the pod's level:
 | Legendary | gold |
 
 A higher level throws more embers, higher, for longer (proposed: count and lifetime ×1.5 per level), so a Legendary
-harvest is unmistakable from across the map. A Fruited plot also lets a few embers drift up while it waits, so ripe
-plots can be spotted before the player taps. A dead plot's harvest plays no embers: a puff of dry dust, and the pods
-fly back to the Farmhouse. The embers rise around the avatar or the bot doing the harvest. The scale prototype (§4.4)
+harvest is unmistakable from across the map. A Fruited plot also lets a few embers drift up while it waits, but only
+while a harvester (an outpost harvester truck, or the avatar who harvests) is within **4 cells** of the plot (owner,
+2026-11-30 [MM-story_mx3dn3w7_i]: "this will help limit particle count"). A dead plot's harvest plays no embers: a puff of dry dust,
+and the pods fly back to the Farmhouse. The embers rise around the avatar or the bot doing the harvest. The scale prototype (§4.4)
 plays both, with bloom.
 
 ### 5.4 Grow times (proposed defaults)
 
 Real time, running while away, sized so a player checking in morning and evening always has something to do.
 
-| Category | Grow time (Traditional) | Yield per plot (2 × 2, 4 rows) | Fruited window |
-|---|---|---|---|
-| Grain | 2 h | 16 units | 2 h |
-| Vegetable | 3 h | 12 units | 3 h |
-| Fruit | 6 h (Orchard: 24 h first, then 6 h) | 8 units | 6 h |
-| Materials, Minerals | 4 h | 6 units | 4 h |
-| Gems | 8 h | 3 units | 8 h |
+| Category | Grow time (Traditional) | Yield per plot (2 × 2, 4 rows) |
+|---|---|---|
+| Grain | 2 h | 16 units |
+| Vegetable | 3 h | 12 units |
+| Fruit | 6 h (Orchard: 24 h first, then 6 h) | 8 units |
+| Materials, Minerals | 4 h | 6 units |
+| Gems | 8 h | 3 units |
 
 A crop's resource tier stretches its time (proposed: uncommon-tier ×1.5, rare-tier ×2.5, epic-tier ×4) and shrinks its
 yield the same way, so an epic-tier crop is a slow, small, valuable harvest. Method speed and yield multipliers in §4.2
@@ -1268,7 +1271,7 @@ What follows from the indoor rooms and the avatars:
 
 | # | Question | This draft assumes |
 |---|---|---|
-| D1 | "4 stages: planted, sprout, plant, fruited, dead" names five | four growth stages (Planted → Fruited) plus Dead as the end state if not harvested |
+| D1 | "4 stages: planted, sprout, plant, fruited, dead" names five | four growth stages (Planted → Fruited); a Fruited crop never expires (owner 2026-11-30), so Dead is only a plant that will not take (§5.2) |
 | D2 | How long a Fruited plant lasts before it dies | as long as it took to grow |
 | D3 | A Legendary pod planted without its full tech: grows as Epic, or will not plant? | grows as Epic and names what is missing (a research node, a room machine, a faction contract, or maintenance) |
 | D4 | Pod levels share names with the battle's resource tiers (common → epic) | keep the owner's names; show pod levels as coloured badges so they never read as tiers; machine and Vertical farm levels are plain numbers |

@@ -124,16 +124,15 @@ export function growSec(c, m = 'traditional') {
   return (c.growHours * 3600) / m.speed;
 }
 
-/** Seconds a Fruited plant waits to be harvested before it dies (Fruited_Window × its own grow time, D2). */
-export const fruitedSec = (c, m = 'traditional') => growSec(c, m) * num(FARM.Fruited_Window);
-
-/** The stage a plant is in `t` seconds after planting: 'planted' | 'sprout' | 'plant' | 'fruited' | 'dead' (§5.1). */
+/**
+ * The stage a plant is in `t` seconds after planting: 'planted' | 'sprout' | 'plant' | 'fruited' (§5.1). A Fruited crop
+ * never expires: it waits in the field until it is harvested (owner 2026-11-30 [MM-story_mx3dn3w7_i]; Fruited_Window is unused).
+ */
 export function stageAt(c, m, t) {
   const g = growSec(c, m);
   if (t < g * FARM.Sprout_At) return 'planted';
   if (t < g * FARM.Plant_At) return 'sprout';
-  if (t < g) return 'plant';
-  return t < g + fruitedSec(c, m) ? 'fruited' : 'dead';
+  return t < g ? 'plant' : 'fruited';
 }
 
 /**

@@ -261,10 +261,10 @@ export function createFarmCrew(THREE, r, { map, board, safe = false, reduced = f
 
   return {
     group: root, sync, enqueue, shelter, update, info,
-    /** Plots worth a HARVEST ALL, in id order (Fruited and Dead), for the queue. */
+    /** Plots worth a HARVEST ALL, in id order (Fruited), for the queue. */
     harvestable(now) {
       if (!o || !o.farm) return [];
-      return Object.keys(o.farm.plots).sort((a, b) => +a.slice(1) - +b.slice(1)).filter((id) => { const s = plotState(o, o.farm.plots[id], now); return s === 'fruited' || s === 'dead'; });
+      return Object.keys(o.farm.plots).sort((a, b) => +a.slice(1) - +b.slice(1)).filter((id) => plotState(o, o.farm.plots[id], now) === 'fruited');
     },
     dispose() { r.scene.remove(root); if (kit) kit.dispose(); if (shMatC) shMatC.dispose(); },
   };

@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 import { MAPDATA } from '../../content/maps/mapdata.js';
 import {
   FARM, CROPS, cropOf, cropsOf, METHODS, methodOf, POD_LEVELS, MAX_POD_LEVEL, podLevel, FARM_BUILDINGS, farmBuildingOf,
-  farmContractOf, growSec, fruitedSec, stageAt, yieldOf, podsBack, prepCost, NEW_MATERIALS, MAP_CROP_LEVEL, CROP_LEVELS,
+  farmContractOf, growSec, stageAt, yieldOf, podsBack, prepCost, NEW_MATERIALS, MAP_CROP_LEVEL, CROP_LEVELS,
   CROP_LEVEL_RULES, masteryFor, growLevel,
 } from './farm.js';
 
@@ -74,13 +74,12 @@ test('five crop levels in the prototype\'s colours; Rare (level 3) is battle qua
   assert.equal(podLevel(6), null);
 });
 
-test('the stages run Planted → Sprout → Plant → Fruited → Dead inside the grow time and the Fruited window', () => {
+test('the stages run Planted → Sprout → Plant → Fruited inside the grow time, and Fruited never expires', () => {
   const g = growSec('loam-grain');
   assert.equal(g, 2 * H);
   assert.equal(growSec('loam-grain', 'irrigated'), (2 * H) / 1.5);
-  assert.equal(fruitedSec('loam-grain'), 2 * H, 'Fruited lasts as long as the crop took to grow (D2)');
-  assert.deepEqual([0, 0.1, 0.3, 0.999, 1, 1.999, 2].map((k) => stageAt('loam-grain', 'traditional', k * g)),
-    ['planted', 'sprout', 'plant', 'plant', 'fruited', 'fruited', 'dead']);
+  assert.deepEqual([0, 0.1, 0.3, 0.999, 1, 1.999, 2, 1000].map((k) => stageAt('loam-grain', 'traditional', k * g)),
+    ['planted', 'sprout', 'plant', 'plant', 'fruited', 'fruited', 'fruited', 'fruited'], 'crops never expire (owner 2026-11-30)');
   assert.throws(() => growSec('nope'), /unknown crop/);
 });
 
