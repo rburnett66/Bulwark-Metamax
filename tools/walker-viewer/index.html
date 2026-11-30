@@ -394,7 +394,7 @@
 </div>
 
 <div class="brand">
-  <b>Walker viewer <span class="build" title="Build stamp: if this is older than the one you were told about, your browser has an old copy">build 29 Nov · rig kept</span></b>
+  <b>Walker viewer <span class="build" title="Build stamp: if this is older than the one you were told about, your browser has an old copy">build 29 Nov · weapon bounce</span></b>
   <div class="rig">
     <div class="legs" role="group" aria-label="Legs">
       <button data-legs="2" aria-pressed="false" title="Two legs, reverse knees">2</button>
@@ -778,6 +778,8 @@
       </div>
       <label class="field"><div class="top">Cannon recoil <output id="recoilOut">0.15 N·s per kg</output></div>
         <input type="range" id="recoil" min="0" max="0.6" step="0.01" value="0.15"></label>
+      <label class="field" data-new="weapon-bounce-2026-11-29" data-new-btn="adv"><div class="top"><span>Weapon bounce <span class="newtag" hidden>New</span></span><output id="wBounceOut">100%</output></div>
+        <input type="range" id="wBounce" min="0" max="3" step="0.1" value="1"></label>
       <p class="note" style="margin:0">Each shot pushes back along the barrel at the muzzle's height. A tank gun is about 0.55. Two feet in a line have only their length to resist it, so a biped rocks hard; deploy first to brace.</p>
       <label class="tog">Hydraulic rods across the knees <input type="checkbox" id="rodsOn"></label>
     </div>
@@ -3790,7 +3792,34 @@ function step(dt) {
   if (S.hit) { S.hit.t += dt; if (S.hit.t >= S.hit.dur) S.hit = null; }
   updWeapons(dt);
   pose(dt);
+  weaponBounce(dt);
   updFx(dt);
+}
+// W58: the weapons sit on springy mounts, so each step's jolt makes them bob and nod a little, each slightly out of
+// step with the others. Driven by how fast the body's height changes; heavier walkers jolt less.
+const WB = { y: null, v: 0, a: 0, k: 1, m: new Map(), p: V() };
+function weaponBounce(dt) {
+  if (!(dt > 0)) return;
+  body.getWorldPosition(WB.p); const y = WB.p.y / Math.max(0.2, S.sc);
+  if (WB.y == null) { WB.y = y; return; }
+  const v = (y - WB.y) / dt; WB.y = y;
+  const a = clamp((v - WB.v) / dt, -40, 40); WB.v = v;
+  WB.a = damp(WB.a, a, 30, dt);                                    // smooth the jolt a touch
+  const on = S.wBounce ?? 1, n = Math.min(4, Math.ceil(dt / 0.008)), h = dt / n;
+  // each foot that lands jolts the mounts downward; heavier walkers land more softly
+  let kick = 0;
+  for (const L of LEGS) { if (L.planted && L._wbDown === false) kick += 0.55 / Math.sqrt(Math.max(0.5, S.weight)); L._wbDown = !!L.planted; }
+  if (isDown()) kick = 0;
+  const mounts = [...hpAll().filter(x => x.mod).map(x => x.mod.root), mantlet, ...racks.map(R => R.pivot)];
+  for (const [i, g] of mounts.entries()) {
+    let s = WB.m.get(g); if (!s) WB.m.set(g, s = { x: 0, v: 0, f: 6.5 + 2.2 * ((i * 0.618) % 1) });
+    const w = 2 * Math.PI * s.f;
+    s.v -= kick * on * (0.8 + 0.4 * ((i * 0.37) % 1));
+    for (let j = 0; j < n; j++) { s.v += (-w * w * s.x - 2 * 0.22 * w * s.v - WB.a * 12 * on) * h; s.x += s.v * h; }
+    s.x = clamp(s.x, -0.05, 0.05);
+    if (g === mantlet || racks.some(R => R.pivot === g)) g.rotation.x += s.x * 2.2;   // these are re-posed every frame
+    else { g.position.y = s.x * 0.8; g.rotation.x = s.x * 2.2; }
+  }
 }
 
 /* ---------- camera and views ---------- */
@@ -5116,6 +5145,7 @@ function setTwin(on) {
   document.querySelectorAll('#cannonKind button').forEach(b => b.setAttribute('aria-pressed', (b.dataset.cannon === 'twin') === on));
 }
 document.querySelectorAll('#cannonKind button').forEach(b => b.addEventListener('click', () => setTwin(b.dataset.cannon === 'twin')));
+document.getElementById('wBounce').addEventListener('input', e => { S.wBounce = +e.target.value; document.getElementById('wBounceOut').textContent = `${Math.round(S.wBounce * 100)}%`; });
 document.getElementById('recoil').addEventListener('input', e => { S.recoil = +e.target.value; document.getElementById('recoilOut').textContent = `${S.recoil.toFixed(2)} N·s per kg`; });
 const rodsEl = document.getElementById('rodsOn');
 function setRods(on) { S.rods = on; rodsEl.checked = on; }
