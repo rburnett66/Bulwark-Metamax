@@ -394,7 +394,7 @@
 </div>
 
 <div class="brand">
-  <b>Walker viewer <span class="build" title="Build stamp: if this is older than the one you were told about, your browser has an old copy">build 29 Nov · weapon bounce</span></b>
+  <b>Walker viewer <span class="build" title="Build stamp: if this is older than the one you were told about, your browser has an old copy">build 29 Nov · parts template</span></b>
   <div class="rig">
     <div class="legs" role="group" aria-label="Legs">
       <button data-legs="2" aria-pressed="false" title="Two legs, reverse knees">2</button>
@@ -592,6 +592,8 @@
   </details>
   <div class="body-in" style="border-top:1px solid var(--line-soft);padding-top:14px">
     <div class="row2"><button class="reset" id="tuneUndo">Undo</button><button class="reset" id="tuneReset">Reset rig</button></div>
+    <div class="field" style="margin:0 0 12px" data-new="parts-template-2026-11-29" data-new-btn="tuneBtn"><div class="top"><span>Parts template: one page with every part in grey, joints marked, to paint over <span class="newtag" hidden>New</span></span></div>
+      <button class="primary" id="ptSave" style="width:100%;margin-top:6px">Save parts template</button></div>
     <div class="field" style="margin:0" data-new="rig-copy-2026-11-29" data-new-btn="tuneBtn"><div class="top"><span>Your edits are kept in this browser between builds. To share them, copy the rig and paste it into the chat. <span class="newtag" hidden>New</span></span></div>
       <div class="row2" style="margin-top:6px"><button class="primary" id="tuneCopy">Copy rig</button><button class="reset" id="tunePaste">Paste rig</button></div></div>
     <div class="row2"><button class="reset" id="tuneExport">Export rig</button><button class="reset" id="tuneImport">Import rig</button></div>
@@ -6366,6 +6368,192 @@ function deathStep(dt) {
   // back on its feet for the next look
   if (tl > DTH_BACK && !DTH.back) { DTH.back = true; deathClear(); revive(); }
 }
+
+/* ---------- W60 parts template (owner, 2026-11-29): one page with every part of this walker drawn in plain grey, to
+   paint over (by hand or with an image AI) and then make each part separately. Each part is shown on its own in a 3/4
+   view from front left in its own frame, so a leg segment stands upright, with its joints and mounts marked and a
+   scale bar. Weapons are every hard-point module, made on the test stand one at a time. ---------- */
+const PT_W = 2480, PT_H = 3508;                                    // A4 at 300 dpi
+const PT_COL = { bg: '#ffffff', cell: '#eef0f2', ink: '#1d2329', mute: '#5d6873', joint: '#f0701a', mount: '#0f9a9c', muzzle: '#d63a2f', part: 0xb9bec4 };
+function ptWorld(o, x = 0, y = 0, z = 0) { o.updateWorldMatrix(true, false); return o.localToWorld(V(x, y, z)); }
+function ptParts() {
+  const L = LEGS.find(l => l.footG) || LEGS[0], P = [];
+  if (!L) return P;
+  const toeRoots = (L.toes || []).map(t => t.base || t.pivot);
+  const fj = ptWorld(L.footG, 0, FOOT_JOINT, 0);
+  const hingeMarks = (L.toes || []).map(t => ({ p: ptWorld(t.base || t.pivot), k: 'joint', t: t.heel ? 'Heel hinge' : 'Toe hinge' }));
+  P.push({ name: 'Foot', roots: [L.footG], excl: toeRoots, frame: L.footG, marks: [{ p: fj, k: 'joint', t: 'Foot joint' }, ...hingeMarks] });
+  P.push({ name: 'Toes', roots: toeRoots, frame: L.footG, marks: hingeMarks });
+  P.push({ name: 'Ankle', roots: [L.ankleHub, L.housing, L.anklePost].filter(Boolean), frame: L.footG,
+           marks: [L.ankleHub && { p: ptWorld(L.ankleHub), k: 'joint', t: 'Ankle' }, { p: fj, k: 'joint', t: 'Foot joint' }].filter(Boolean) });
+  const ankP = L.ankleHub ? ptWorld(L.ankleHub) : fj;
+  P.push({ name: 'Lower leg', hang: true, roots: [L.lower, L.ramR, L.rearHub, L.link, L.ramEyes?.[1]].filter(Boolean), frame: L.lower,
+           marks: [{ p: ptWorld(L.knee), k: 'joint', t: 'Knee' }, { p: ankP, k: 'joint', t: 'Ankle' }] });
+  P.push({ name: 'Upper leg', hang: true, roots: [L.upper, L.knee, L.ramB, L.ramEyes?.[0], L.coxaSeg].filter(Boolean), frame: L.upper,
+           marks: [{ p: ptWorld(L.hipMesh), k: 'joint', t: 'Hip' }, { p: ptWorld(L.knee), k: 'joint', t: 'Knee' }] });
+  P.push({ name: 'Lower chassis', roots: [frame], excl: [body], frame,
+           marks: [...LEGS.map((l, i) => ({ p: ptWorld(l.hipMesh), k: 'joint', t: i ? '' : 'Hip' })), { p: ptWorld(body), k: 'joint', t: 'Waist' }] });
+  const weaponsOnBody = [...Object.values(HP).map(h => h.node), TEST.node, mantlet, podPivot, mgMount, ...racks.map(R => R.pivot)];
+  // the body changes shape by faction and mech type, so it gets a big cell with the space it fills and every named mount
+  P.push({ name: 'Body and cockpit', big: true, roots: [body], excl: weaponsOnBody, frame: body,
+           note: 'Its shape changes by faction or mech type. Keep it inside the dashed outline and keep the waist and hard points where they are.',
+           marks: [{ p: ptWorld(body), k: 'joint', t: 'Waist' }, ...Object.values(HP).map(h => ({ p: ptWorld(h.node), k: 'mount', t: h.slot.label }))] });
+  for (const type of Object.keys(HP_TYPES).filter(t => t !== 'none' && t !== 'cockpit'))
+    P.push({ name: HP_TYPES[type], weapon: type, roots: [TEST.node], frame: TEST.node });
+  return P;
+}
+function ptBoxLocal(meshes, F) {                                   // the part's size in its own frame (rotation only)
+  const q = F.getWorldQuaternion(new THREE.Quaternion()), p = F.getWorldPosition(V());
+  const inv = new THREE.Matrix4().compose(p, q, V(1, 1, 1)).invert(), b = new THREE.Box3(), m = new THREE.Matrix4(), c = V();
+  for (const o of meshes) {
+    if (!o.geometry.boundingBox) o.geometry.computeBoundingBox();
+    const g = o.geometry.boundingBox; m.multiplyMatrices(inv, o.matrixWorld);
+    for (let i = 0; i < 8; i++) b.expandByPoint(c.set(i & 1 ? g.max.x : g.min.x, i & 2 ? g.max.y : g.min.y, i & 4 ? g.max.z : g.min.z).applyMatrix4(m));
+  }
+  return b;
+}
+function ptNiceLen(m) { for (const v of [0.1, 0.2, 0.25, 0.5, 1, 2, 2.5, 5, 10]) if (v >= m) return v; return 10; }
+async function partsSheet() {
+  if (typeof CROWD !== 'undefined' && CROWD.on) throw new Error('close the crowd test first');
+  const font = getComputedStyle(document.body).fontFamily || 'sans-serif';
+  const page = document.createElement('canvas'); page.width = PT_W; page.height = PT_H;
+  const g = page.getContext('2d'); g.fillStyle = PT_COL.bg; g.fillRect(0, 0, PT_W, PT_H);
+  const M0 = 96, HEAD = 250, GAP = 28, COLS = 4, ROWS = 5;
+  const cw = (PT_W - 2 * M0 - (COLS - 1) * GAP) / COLS, ch = (PT_H - 2 * M0 - HEAD - (ROWS - 1) * GAP) / ROWS;
+  const TOP = 64, BOT = 64;
+  // header
+  const tons = Math.round(S.weight * TONS);
+  g.fillStyle = PT_COL.ink; g.font = `600 64px ${font}`; g.textBaseline = 'alphabetic';
+  g.fillText('Walker parts template', M0, M0 + 64);
+  g.fillStyle = PT_COL.mute; g.font = `400 34px ${font}`;
+  g.fillText(`${LEGS.length} legs, ${tons} t, made ${new Date().toISOString().slice(0, 10)}`, M0, M0 + 118);
+  g.fillText('Each part in grey, seen from the front left in its own frame. Paint over it, keep the marked joints where they are.', M0, M0 + 166);
+  const legend = [['joint', 'Joint pivot'], ['mount', 'Attach point'], ['muzzle', 'Muzzle']];
+  let lx = M0; g.font = `500 32px ${font}`;
+  for (const [k, t] of legend) { ptMark(g, k, lx + 18, M0 + 214, 1); g.fillStyle = PT_COL.ink; g.fillText(t, lx + 46, M0 + 225); lx += 74 + g.measureText(t).width + 40; }
+  // a second renderer draws each part, so the view on screen is left alone
+  const rr = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true, alpha: false });
+  rr.setPixelRatio(1); rr.outputColorSpace = renderer.outputColorSpace; rr.toneMapping = renderer.toneMapping;
+  rr.toneMappingExposure = renderer.toneMappingExposure; rr.shadowMap.enabled = renderer.shadowMap.enabled; rr.shadowMap.type = renderer.shadowMap.type;
+  rr.setClearColor(new THREE.Color(PT_COL.cell), 1);
+  const grey = new THREE.MeshStandardMaterial({ color: PT_COL.part, roughness: 0.75, metalness: 0.05 });
+  const fill = new THREE.HemisphereLight(0xffffff, 0x8a9096, 1.1), key = new THREE.DirectionalLight(0xffffff, 1.4);
+  scene.add(fill, key, key.target);
+  const cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 200);
+  const keep = { fog: scene.fog, bg: scene.background, ov: scene.overrideMaterial, test: [TEST.type, TEST.k] };
+  const rend = []; scene.traverse(o => { if (o.isMesh || o.isSprite || o.isPoints || o.isLine) rend.push([o, o.visible]); });
+  scene.fog = null; scene.background = null; scene.overrideMaterial = grey;
+  const parts = ptParts();
+  // the body takes a 2 × 2 cell at the top left; the rest fill the grid in order
+  const used = new Set([0, 1, COLS, COLS + 1]);                    // kept for the body
+  parts.sort((a, b) => (b.big ? 1 : 0) - (a.big ? 1 : 0));
+  try {
+    for (const P of parts) {
+      let col = 0, row = 0;
+      if (!P.big) { let k = 0; while (used.has(k)) k++; col = k % COLS; row = Math.floor(k / COLS); used.add(k); }
+      const span = P.big ? 2 : 1, x0 = M0 + col * (cw + GAP), y0 = M0 + HEAD + row * (ch + GAP);
+      const cwp = cw * span + GAP * (span - 1), chp = ch * span + GAP * (span - 1), rw = Math.round(cwp), rh0 = chp - TOP - BOT;
+      g.fillStyle = PT_COL.cell; g.fillRect(x0, y0, cwp, chp);
+      g.fillStyle = PT_COL.ink; g.font = `600 ${P.big ? 46 : 38}px ${font}`; g.fillText(P.name, x0 + 24, y0 + 52);
+      let nl = 0;
+      if (P.note) {                                                // wrapped to the cell
+        g.fillStyle = PT_COL.mute; g.font = `400 30px ${font}`; let line = '';
+        for (const wd of P.note.split(' ')) { const t2 = line ? line + ' ' + wd : wd; if (g.measureText(t2).width > cwp - 48) { g.fillText(line, x0 + 24, y0 + 98 + nl++ * 40); line = wd; } else line = t2; }
+        g.fillText(line, x0 + 24, y0 + 98 + nl++ * 40);
+      }
+      const TOPp = TOP + nl * 40, rh = Math.round(rh0 - nl * 40);
+      rr.setSize(rw, rh, false);
+      let marks = P.marks || [];
+      if (P.weapon) {
+        setTest(P.weapon); TEST.node.updateWorldMatrix(true, true);
+        marks = [{ p: ptWorld(TEST.node), k: 'mount', t: 'Mount' }, ...TEST.mod.muzzles.map((m, j) => ({ p: ptWorld(m), k: 'muzzle', t: j ? '' : 'Muzzle' }))];
+      }
+      // only this part's meshes are drawn
+      const excl = new Set(); (P.excl || []).forEach(o => o?.traverse(c => excl.add(c)));
+      const show = new Set(); P.roots.forEach(r => r.traverse(c => { if (!excl.has(c)) show.add(c); }));
+      const meshes = [];
+      for (const [o, v] of rend) o.visible = false;
+      scene.traverse(o => { if ((o.isMesh || o.isSprite || o.isPoints || o.isLine) && show.has(o)) {
+        const was = rend.find(r => r[0] === o); o.visible = was ? was[1] : true;
+        const fx = [].concat(o.material || []).some(m => m.transparent || m.blending === THREE.AdditiveBlending || m.blending === THREE.CustomBlending);
+        if (!o.isMesh || fx) o.visible = false;                    // effects (beams, glows, flashes) are not part of the model
+        if (o.isMesh && o.visible && !o.isInstancedMesh) meshes.push(o); } });
+      // ancestors hidden count too: keep only meshes that would actually draw
+      const drawn = meshes.filter(o => { let a = o; while (a) { if (!a.visible) return false; a = a.parent; } return true; });
+      if (!drawn.length) { g.fillStyle = PT_COL.mute; g.font = `400 32px ${font}`; g.fillText('Not on this walker', x0 + 24, y0 + chp / 2); continue; }
+      // a 3/4 view from front left and a little above, in the part's own frame
+      P.frame.updateWorldMatrix(true, false);
+      const q = P.frame.getWorldQuaternion(new THREE.Quaternion());
+      // a leg segment runs from its top joint down its +y, so it is drawn hanging: top joint at the top
+      const dir = V(1, P.hang ? -0.55 : 0.55, 1.15).normalize().applyQuaternion(q), up = V(0, P.hang ? -1 : 1, 0).applyQuaternion(q);
+      const wb = new THREE.Box3(); drawn.forEach(o => wb.expandByObject(o));
+      const c = wb.getCenter(V()), rad = wb.getSize(V()).length();
+      cam.up.copy(up); cam.position.copy(c).addScaledVector(dir, rad * 2 + 5); cam.lookAt(c); cam.updateMatrixWorld();
+      const inv = cam.matrixWorldInverse, vb = new THREE.Box3(), t = V();
+      for (const o of drawn) { const bb = new THREE.Box3().setFromObject(o); for (let k = 0; k < 8; k++) vb.expandByPoint(t.set(k & 1 ? bb.max.x : bb.min.x, k & 2 ? bb.max.y : bb.min.y, k & 4 ? bb.max.z : bb.min.z).applyMatrix4(inv)); }
+      for (const mk_ of marks) vb.expandByPoint(t.copy(mk_.p).applyMatrix4(inv));
+      let w = vb.max.x - vb.min.x, h = vb.max.y - vb.min.y; const cx = (vb.max.x + vb.min.x) / 2, cy = (vb.max.y + vb.min.y) / 2;
+      const asp = rw / rh; if (w / h > asp) h = w / asp; else w = h * asp; w *= 1.22; h *= 1.22;
+      Object.assign(cam, { left: cx - w / 2, right: cx + w / 2, top: cy + h / 2, bottom: cy - h / 2, near: 0.01, far: rad * 6 + 20 }); cam.updateProjectionMatrix();
+      key.position.copy(c).addScaledVector(V(0.6, 1, 0.9).normalize().applyQuaternion(q), rad + 5); key.target.position.copy(c); key.target.updateMatrixWorld();
+      rr.render(scene, cam);
+      g.drawImage(rr.domElement, x0, y0 + TOPp, rw, rh);
+      if (P.big) {                                                 // the space the body fills: a dashed box in its frame
+        const bl = ptBoxLocal(drawn, P.frame), F = new THREE.Matrix4().compose(P.frame.getWorldPosition(V()), q, V(1, 1, 1));
+        const cn = k => { const s2 = V(k & 1 ? bl.max.x : bl.min.x, k & 2 ? bl.max.y : bl.min.y, k & 4 ? bl.max.z : bl.min.z).applyMatrix4(F).project(cam); return [x0 + (s2.x * 0.5 + 0.5) * rw, y0 + TOPp + (-s2.y * 0.5 + 0.5) * rh]; };
+        g.save(); g.setLineDash([16, 12]); g.strokeStyle = PT_COL.mute; g.lineWidth = 3; g.beginPath();
+        for (let a = 0; a < 8; a++) for (const bit of [1, 2, 4]) if (!(a & bit)) { const [ax, ay] = cn(a), [bx, by] = cn(a | bit); g.moveTo(ax, ay); g.lineTo(bx, by); }
+        g.stroke(); g.restore();
+      }
+      // marks
+      const placed = [];                                           // marks on the same spot share one label
+      for (const mk_ of marks) {
+        const s = mk_.p.clone().project(cam), px = x0 + (s.x * 0.5 + 0.5) * rw, py = y0 + TOPp + (-s.y * 0.5 + 0.5) * rh;
+        const near = placed.find(q2 => Math.hypot(q2.x - px, q2.y - py) < 34);
+        if (near) { if (mk_.t && !near.t.includes(mk_.t)) near.t.push(mk_.t); continue; }
+        placed.push({ x: px, y: py, k: mk_.k, t: mk_.t ? [mk_.t] : [] });
+      }
+      const said = new Set();                                      // each name once per cell
+      for (const m2 of placed) {
+        const t2 = m2.t.filter(x => !said.has(x)); t2.forEach(x => said.add(x));
+        const px = m2.x, py = m2.y, mk_ = { k: m2.k, t: t2.join(', ') };
+        ptMark(g, mk_.k, px, py, 1);
+        if (mk_.t) { g.font = `500 26px ${font}`; g.lineWidth = 7; g.lineJoin = 'round'; g.strokeStyle = PT_COL.cell; g.strokeText(mk_.t, px + 20, py - 14); g.fillStyle = PT_COL.ink; g.fillText(mk_.t, px + 20, py - 14); }
+      }
+      // size and a scale bar
+      const lb = ptBoxLocal(drawn, P.frame).getSize(V()).multiplyScalar(M_PER_UNIT);
+      const dims = `${lb.x.toFixed(2)} wide, ${lb.y.toFixed(2)} tall, ${lb.z.toFixed(2)} long (m)`;
+      g.fillStyle = PT_COL.mute; g.font = `400 26px ${font}`; g.fillText(dims, x0 + 24, y0 + chp - 24);
+      const pxPerM = rw / (w * M_PER_UNIT), bar = ptNiceLen(0.22 * rw / pxPerM), bx1 = x0 + cwp - 24, bx0 = bx1 - bar * pxPerM, by = y0 + 54;
+      g.strokeStyle = PT_COL.ink; g.lineWidth = 4; g.beginPath(); g.moveTo(bx0, by - 10); g.lineTo(bx0, by); g.lineTo(bx1, by); g.lineTo(bx1, by - 10); g.stroke();
+      g.fillStyle = PT_COL.ink; g.font = `500 26px ${font}`; const bt = `${bar} m`; g.fillText(bt, (bx0 + bx1) / 2 - g.measureText(bt).width / 2, by - 14);
+    }
+  } finally {
+    for (const [o, v] of rend) o.visible = v;
+    scene.fog = keep.fog; scene.background = keep.bg; scene.overrideMaterial = keep.ov;
+    scene.remove(fill, key, key.target); grey.dispose(); rr.dispose(); rr.forceContextLoss?.();
+    setTest(keep.test[0] && keep.test[0] !== 'none' ? keep.test[0] : null, keep.test[1]);
+  }
+  return page;
+}
+function ptMark(g, k, x, y, s) {
+  g.save(); g.translate(x, y); g.scale(s, s); g.lineWidth = 5;
+  if (k === 'joint') { g.fillStyle = '#fff'; g.strokeStyle = PT_COL.joint; g.beginPath(); g.arc(0, 0, 14, 0, 7); g.fill(); g.stroke(); g.beginPath(); g.moveTo(-22, 0); g.lineTo(22, 0); g.moveTo(0, -22); g.lineTo(0, 22); g.stroke(); }
+  else if (k === 'mount') { g.fillStyle = '#fff'; g.strokeStyle = PT_COL.mount; g.fillRect(-12, -12, 24, 24); g.strokeRect(-12, -12, 24, 24); g.fillStyle = PT_COL.mount; g.fillRect(-5, -5, 10, 10); }
+  else { g.fillStyle = PT_COL.muzzle; g.beginPath(); g.arc(0, 0, 10, 0, 7); g.fill(); }
+  g.restore();
+}
+document.getElementById('ptSave').addEventListener('click', async e => {
+  const b = e.currentTarget, was = b.textContent; b.textContent = 'Drawing…'; b.disabled = true;
+  try {
+    await new Promise(r => setTimeout(r, 30));
+    const page = await partsSheet();
+    const blob = await new Promise(r => page.toBlob(r, 'image/png'));
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `walker-parts-template-${LEGS.length}-legs.png`; a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 2000); b.textContent = 'Saved';
+  } catch (err) { b.textContent = 'Could not draw it'; tuneSel.innerHTML = `<b>Could not make the parts template</b><br>${err.message}.`; }
+  setTimeout(() => { b.textContent = was; b.disabled = false; }, 2000);
+});
 
 /* a link can open a state: #view=x&act=walk,laser */
 const hash = new URLSearchParams(location.hash.slice(1));
