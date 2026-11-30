@@ -394,7 +394,7 @@
 </div>
 
 <div class="brand">
-  <b>Walker viewer <span class="build" title="Build stamp: if this is older than the one you were told about, your browser has an old copy">build 29 Nov · death/span></b>
+  <b>Walker viewer <span class="build" title="Build stamp: if this is older than the one you were told about, your browser has an old copy">build 29 Nov · rig kept</span></b>
   <div class="rig">
     <div class="legs" role="group" aria-label="Legs">
       <button data-legs="2" aria-pressed="false" title="Two legs, reverse knees">2</button>
@@ -592,6 +592,8 @@
   </details>
   <div class="body-in" style="border-top:1px solid var(--line-soft);padding-top:14px">
     <div class="row2"><button class="reset" id="tuneUndo">Undo</button><button class="reset" id="tuneReset">Reset rig</button></div>
+    <div class="field" style="margin:0" data-new="rig-copy-2026-11-29" data-new-btn="tuneBtn"><div class="top"><span>Your edits are kept in this browser between builds. To share them, copy the rig and paste it into the chat. <span class="newtag" hidden>New</span></span></div>
+      <div class="row2" style="margin-top:6px"><button class="primary" id="tuneCopy">Copy rig</button><button class="reset" id="tunePaste">Paste rig</button></div></div>
     <div class="row2"><button class="reset" id="tuneExport">Export rig</button><button class="reset" id="tuneImport">Import rig</button></div>
     <input type="file" id="tuneFile" accept=".json,application/json" hidden>
   </div>
@@ -652,6 +654,7 @@
       <div class="field"><div class="top"><span>Colour</span></div>
         <div class="wfxcols"><label><input type="color" id="shC1"><span>Shield</span></label><label><input type="color" id="shC2"><span>Impacts</span></label></div>
         <div class="swatches" id="shSw" aria-label="Colour sets"></div></div>
+      <label class="field" data-new="shield-rest-2026-11-29" data-new-btn="wfxBtn"><div class="top"><span>Visible at rest <span class="newtag" hidden>New</span></span><output id="shRestOut"></output></div><input type="range" id="shRest" min="0" max="1" step="0.05"></label>
       <label class="field"><div class="top">Hits to break it <output id="shHitsOut"></output></div><input type="range" id="shHits" min="1" max="30" step="1"></label>
       <label class="field"><div class="top">Reboot delay <output id="shRebootOut"></output></div><input type="range" id="shReboot" min="1" max="15" step="0.5"></label>
       <button class="reset" id="shReset">Reset shield</button>
@@ -4722,6 +4725,18 @@ function download(name, obj) {
   a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 }
 document.getElementById('tuneExport').addEventListener('click', () => download(`walker-rig-${S.rig}-legs.json`, captureRig()));
+// W58: copy the rig as text to share it, paste one back; references (images) stay out, they are too big to paste
+document.getElementById('tuneCopy').addEventListener('click', async e => {
+  const b = e.currentTarget, t = JSON.stringify({ ...captureRig(false), tuned: TUNED });
+  try { await navigator.clipboard.writeText(t); b.textContent = 'Copied'; tuneSel.innerHTML = '<b>Rig copied</b><br>Paste it into the chat, or into Paste rig in another browser.'; }
+  catch { download(`walker-rig-${S.rig}-legs.json`, JSON.parse(t)); b.textContent = 'Saved as a file'; tuneSel.innerHTML = '<b>Could not copy</b><br>This browser blocked the clipboard, so the rig was saved as a file instead. Attach that file in the chat.'; }
+  setTimeout(() => { b.textContent = 'Copy rig'; }, 2000);
+});
+document.getElementById('tunePaste').addEventListener('click', async () => {
+  let t; try { t = await navigator.clipboard.readText(); } catch { tuneSel.innerHTML = '<b>Could not read the clipboard</b><br>This browser blocked it. Save the text as a .json file and use Import rig.'; return; }
+  try { const d = JSON.parse(t); if (d.tuned) Object.assign(TUNED, d.tuned); await applyRig(d, { refs: false }); tuneSel.innerHTML = '<b>Rig pasted</b>'; }
+  catch (err) { tuneSel.innerHTML = `<b>Could not paste</b><br>${err.message}. Copy a rig with Copy rig first.`; }
+});
 const tuneFile = document.getElementById('tuneFile');
 document.getElementById('tuneImport').addEventListener('click', () => tuneFile.click());
 tuneFile.addEventListener('change', async () => {
@@ -5861,7 +5876,7 @@ function crStats(rdt, cpuMs) {
        delay, then rebuilds from the ground up; after 2 s without a hit it recharges.
    Additive (ONE, ONE) with depth test and no depth write, so the walker hides the back of the bubble behind it. */
 const SH_KEY = 'mm-model-forge.walker-shield';
-const SH_DEF = { on: false, style: 'hex', c1: '#57c7ff', c2: '#e6fbff', hits: 8, reboot: 4, w: 'mixed', from: 'front' };
+const SH_DEF = { on: false, style: 'hex', c1: '#57c7ff', c2: '#e6fbff', hits: 8, reboot: 4, w: 'mixed', from: 'front', rest: 0.25 };
 const SHLD = { ...SH_DEF, hp: 8, side: [8, 8, 8, 8, 8], state: 'up', on01: 0, brk: 0, t: 0, lastHit: -9, downAt: 0, c: V(0, 1.5, 0), r: V(2, 2, 2), fitT: 0, slot: 0 };
 try { const s = JSON.parse(localStorage.getItem(SH_KEY) || '{}'); for (const k in SH_DEF) if (k in s) SHLD[k] = s[k]; } catch {}
 /* W56 (owner 2026-11-29: "Can the shield show localized effects when it is hit?" → sparks, directional strength, size by
@@ -5892,7 +5907,8 @@ const shU = { uTime: { value: 0 }, uOn: { value: 0 }, uBreak: { value: 0 }, uStr
               // W56: per hit, its size, ring speed, life and brightness, and its kind (0 ring, 1 held hot spot, 2 crackle, 3 wash);
               // strength per side (front +z, back −z, left +x, right −x; top), and the side a break starts from
               uHitP: { value: Array.from({ length: 8 }, () => new THREE.Vector4(1, 2.4, 1.6, 1)) }, uHitK: { value: new Float32Array(8) },
-              uSide: { value: new THREE.Vector4(1, 1, 1, 1) }, uTop: { value: 1 }, uBrkDir: { value: new THREE.Vector3(0, 0, 1) } };
+              uSide: { value: new THREE.Vector4(1, 1, 1, 1) }, uTop: { value: 1 }, uBrkDir: { value: new THREE.Vector3(0, 0, 1) },
+              uRest: { value: 0.25 }, uWake: { value: 0 } };   // W58: how visible at rest, and how lately it was hit
 const SH_VERT = `
 varying vec3 vP; varying vec3 vN; varying float vWy;
 void main() {
@@ -5902,7 +5918,7 @@ void main() {
 }`;
 const SH_FRAG = `
 uniform float uTime, uOn, uBreak, uStrength, uStyle; uniform vec3 uC1, uC2; uniform vec4 uHits[8];
-uniform vec4 uHitP[8]; uniform float uHitK[8]; uniform vec4 uSide; uniform float uTop; uniform vec3 uBrkDir;
+uniform vec4 uHitP[8]; uniform float uHitK[8]; uniform vec4 uSide; uniform float uTop; uniform vec3 uBrkDir; uniform float uRest, uWake;
 varying vec3 vP; varying vec3 vN; varying float vWy;
 float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 vec4 hexCell(vec2 p) {
@@ -5968,7 +5984,10 @@ void main() {
   // flicker when weak, on that side
   float weak = ls < 0.3 ? 0.4 + 0.6 * step(0.3 + ls, hash(vec2(floor(uTime * 22.0), floor(rnd * 4.0)))) : 1.0;
   float ground = exp(-vWy * 9.0);
-  vec3 col = uC1 * (0.05 + fr * 0.9 + lines * (0.25 + 0.75 * fr) * (1.0 + imp * 4.0) + flow * (0.25 + 0.6 * fr) + scan * 0.22 + twinkle * 0.8 + ground * 0.6)
+  // W58: faint at rest; it lights up where it is hit and, more softly, all over just after a hit; a worn side shows more
+  float vis = clamp(max(max(uWake * 0.55, (imp + hot + crk + wash) * 1.4), (1.0 - ls) * 0.6), 0.0, 1.0);
+  vis = mix(uRest, 1.0, vis);
+  vec3 col = uC1 * (0.05 + fr * 0.9 + lines * (0.25 + 0.75 * fr) * (1.0 + imp * 4.0) + flow * (0.25 + 0.6 * fr) + scan * 0.22 + twinkle * 0.8 + ground * 0.6) * vis
            + uC2 * (imp * 0.8 + hot * 1.6 + grow * 2.0 + shard * 2.5 + crk * 1.5 + wash * 0.5)
            + vec3(1.0, 0.42, 0.12) * wash * 0.9;
   col *= weak * (0.55 + 0.45 * ls + hot) * (1.0 - thin * 0.8);
@@ -6023,6 +6042,7 @@ function shieldImpact(p, w = 'cannon', D = null, dt = 0) {
   const N = V(q.x / SHLD.r.x, q.y / SHLD.r.y, q.z / SHLD.r.z).normalize();   // the ellipsoid's normal there
   if (!D) D = N.clone().negate();
   const slot = cont ? 7 : SHLD.slot; if (!cont) SHLD.slot = (SHLD.slot + 1) % 7;
+  SHLD.wake = 1;
   shU.uHits.value[slot].set(d.x, d.y, d.z, SHLD.t); shU.uHitP.value[slot].set(H.size, H.speed, H.life, H.amp); shU.uHitK.value[slot] = H.kind;
   shGlance(p, D, N, cont ? (Math.random() < dt * 25 ? H.sparks : 0) : H.sparks, H);
   if (!cont) {
@@ -6149,6 +6169,7 @@ function shieldTick(dt) {
   shU.uOn.value = SHLD.on01; shU.uBreak.value = SHLD.state === 'breaking' ? SHLD.brk : 0;
   shU.uStrength.value = SHLD.hp / SHLD.hits; shU.uStyle.value = SH_STYLE[SHLD.style] ?? 0;
   shU.uC1.value.set(SHLD.c1); shU.uC2.value.set(SHLD.c2);
+  SHLD.wake = (SHLD.wake || 0) * Math.exp(-1.6 * dt); shU.uWake.value = SHLD.wake; shU.uRest.value = SHLD.rest ?? SH_DEF.rest;
   shMesh.visible = SHLD.on01 > 0.001 && SHLD.state !== 'down' && !(typeof CROWD !== 'undefined' && CROWD.on);
   shLight.intensity *= Math.exp(-12 * dt);
 }
@@ -6163,6 +6184,7 @@ function showShield() {
   document.querySelectorAll('#shFrom button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === SHLD.from));
   const cw = SHLD.w === 'mixed' ? null : SHLD.w, per = cw && WD_PER[cw] === 'second' ? ' a second' : '';
   document.getElementById('shCostNote').textContent = cw ? `${SH_WNAME[cw]}: ${shCost(cw).toFixed(2)} of a side's ${SHLD.hits} hits${per}, from its damage against the Shield generator class.` : 'Mixed: each round is a random weapon; what it drains comes from its damage against the Shield generator class.';
+  document.getElementById('shRest').value = SHLD.rest; document.getElementById('shRestOut').textContent = `${Math.round(SHLD.rest * 100)}%`;
   document.getElementById('shReboot').value = SHLD.reboot; document.getElementById('shRebootOut').textContent = `${SHLD.reboot} s`;
   document.querySelectorAll('#shSw button').forEach((b, i) => { const [a, z] = i ? WFX_SETS[i] : [SH_DEF.c1, SH_DEF.c2]; b.style.background = `linear-gradient(135deg, ${a} 0 42%, ${z} 58%)`; b.setAttribute('aria-pressed', a === SHLD.c1 && z === SHLD.c2); });
   showShieldLive();
@@ -6186,6 +6208,7 @@ for (const [id, k] of [['shC1', 'c1'], ['shC2', 'c2']]) document.getElementById(
 document.getElementById('shSw').innerHTML = WFX_SETS.map((_, i) => `<button title="${WFX_SET_NAME[i]}" aria-label="${WFX_SET_NAME[i]}"></button>`).join('');
 document.querySelectorAll('#shSw button').forEach((b, i) => b.addEventListener('click', () => { const [a, z] = i ? WFX_SETS[i] : [SH_DEF.c1, SH_DEF.c2]; SHLD.c1 = a; SHLD.c2 = z; saveShield(); showShield(); }));
 document.getElementById('shHits').addEventListener('input', e => { SHLD.hits = +e.target.value; SHLD.side = SHLD.side.map(x => Math.min(x, SHLD.hits)); SHLD.hp = Math.min(...SHLD.side); saveShield(); showShield(); });
+document.getElementById('shRest').addEventListener('input', e => { SHLD.rest = +e.target.value; saveShield(); showShield(); });
 document.getElementById('shReboot').addEventListener('input', e => { SHLD.reboot = +e.target.value; saveShield(); showShield(); });
 document.getElementById('shReset').addEventListener('click', () => { Object.assign(SHLD, SH_DEF); SHLD.state = 'up'; SHLD.brk = 0; shFill(); saveShield(); showShield(); });
 // switching the picker between the weapons and the shield
@@ -6322,6 +6345,18 @@ if (hash.has('events')) { OV.events = true; document.getElementById('ovEvents').
 // the default unit (owner, 2026-11-27): the twin-cannon cockpit biped. A link that names legs or another example
 // starts from the plain sample instead (#legs=4, #example=none); settings after this still apply on top
 if (!hash.get('legs') && !hash.get('example')) { twinCannonBiped(); S.sc = sizeFor(S.weight); undoStack.length = 0; }
+// W58: your working walker is kept in this browser and comes back on reload and on every new build. A link that names
+// legs or an example opens that instead and leaves the kept walker alone.
+const RIG_KEY = 'mm-model-forge.walker-working-rig';
+if (!hash.get('legs') && !hash.get('example')) {
+  try { const k = JSON.parse(localStorage.getItem(RIG_KEY) || 'null');
+    if (k?.rig) { if (k.tuned) Object.assign(TUNED, k.tuned); applyRig(k.rig, { refs: false }).catch(() => {}); S.sc = sizeFor(S.weight); undoStack.length = 0; } } catch {}
+  let rigLast = '';
+  setInterval(() => {
+    if ((typeof DTH !== 'undefined' && DTH?.on) || (typeof CROWD !== 'undefined' && (CROWD.on || CROWD.baking))) return;
+    try { const t = JSON.stringify({ rig: captureRig(false), tuned: TUNED }); if (t !== rigLast) { localStorage.setItem(RIG_KEY, t); rigLast = t; } } catch {}
+  }, 1500);
+}
 if (hash.get('legs')) setLegs(+hash.get('legs'));
 if (hash.get('weight')) { const v = hash.get('weight'); setWeight(WEIGHT_PRESETS[v] ?? +v, true); }
 if (hash.get('tons')) setWeight(+hash.get('tons') / TONS, true);
