@@ -394,7 +394,7 @@
 </div>
 
 <div class="brand">
-  <b>Walker viewer <span class="build" title="Build stamp: if this is older than the one you were told about, your browser has an old copy">build 29 Nov · parts template</span></b>
+  <b>Walker viewer <span class="build" title="Build stamp: if this is older than the one you were told about, your browser has an old copy">build 29 Nov · run hop</span></b>
   <div class="rig">
     <div class="legs" role="group" aria-label="Legs">
       <button data-legs="2" aria-pressed="false" title="Two legs, reverse knees">2</button>
@@ -804,6 +804,8 @@
         <input type="range" id="stride" min="0.5" max="2" step="0.05" value="1"></div>
       <label class="field"><div class="top">Run stride <output id="runStrideOut">100%</output></div>
         <input type="range" id="runStride" min="0.5" max="2" step="0.05" value="1"></label>
+      <label class="field" data-new="run-hop-2026-11-29" data-new-btn="adv"><div class="top"><span>Run hop <span class="newtag" hidden>New</span></span><output id="runHopOut">50%</output></div>
+        <input type="range" id="runHop" min="0" max="1" step="0.05" value="0.5"></label>
       <label class="field"><div class="top">Step height <output id="liftOut">100%</output></div>
         <input type="range" id="lift" min="0.3" max="1.8" step="0.05" value="1"></label>
     </div>
@@ -2659,7 +2661,7 @@ scene.add(comDot, comLine, comFoot);
 const LOOP = {
   idle: { stride: 0,    lift: 0,    freq: 0.9,  duty: 0.62, height: 1.11, pitch: 0 },
   walk: { stride: 0.85, lift: 0.22, freq: 1.05, duty: 0.62, height: 1.09, pitch: 0.025 },
-  run:  { stride: 1.5,  lift: 0.38, freq: 1.75, duty: 0.46, height: 1.01, pitch: 0.09 },
+  run:  { stride: 1.5,  lift: 0.38, freq: 1.75, duty: 0.46, height: 1.13, pitch: 0.09 },   // owner, 2026-11-29: runs a little high
 };
 const BODY_ONESHOT = { warmup: 2.4, jump: 1.3, die: 2.2, deploy: 1.9, undeploy: 1.3 };
 const WEAPON = { turret: 1.0, reload: 1.7, cannon: 1.4, mg: 1.25, laser: 1.5, grenade: 1.5, salvo: 2.7, arc: 1.4, flame: 2.3 };
@@ -3322,11 +3324,14 @@ function pose(dt) {
   if (S.loop === 'run' && !S.amble && S.gw < 0.5 && b?.name !== 'jump' && !S.dead && !S.tuning && S.p.stride > 0.05) {
     const d = clamp(S.p.duty, 0.05, 0.5), F = 0.5 - d, f = Math.max(0.05, S.p.freq), G = 9.81;
     if (F > 0.004) {
-      const Tf = F / f, Ts = d / f, v0 = G * Tf / 2, apex = G * Tf * Tf / 8, A = v0 * Ts / Math.PI;
+      // the hop sets a least height for the flight (a share of the leg's length), so even a heavy walker gallops a little
+      const legM = (UPPER + LOWER) * legK() * M_PER_UNIT * sc, Tf = F / f, Ts = d / f;
+      const Gx = Math.max(G, 8 * (S.hop || 0) * 0.035 * legM / (Tf * Tf));
+      const v0 = Gx * Tf / 2, apex = Gx * Tf * Tf / 8, A = Math.min(v0 * Ts / Math.PI, 1.5 * apex + (Gx > G ? 0 : 1e9));
       const u = ((S.phase + legOff(LEGS[0], S.gw)) % 1 + 1) % 0.5;
       // the stance leg also gives like a spring as it takes the landing (a runner's knee flexes), so the push-off reads
       const D = 0.06 * S.runFly * legK() * (UPPER + LOWER) * M_PER_UNIT * sc;
-      let yM = u < d ? -A * Math.sin(Math.PI * u / d) - D * Math.sin(Math.PI * u / d) ** 2 : (() => { const t = (u - d) / f; return v0 * t - 0.5 * G * t * t; })();
+      let yM = u < d ? -A * Math.sin(Math.PI * u / d) - D * Math.sin(Math.PI * u / d) ** 2 : (() => { const t = (u - d) / f; return v0 * t - 0.5 * Gx * t * t; })();
       yM -= 0.5 * apex;                                          // centred, so the legs are no longer at the top than they are compressed
       rootY += yM / (M_PER_UNIT * sc);
       S.runAir = u >= d; S.runQ = S.runAir ? (u - d) / F : 0;
@@ -3435,7 +3440,7 @@ function pose(dt) {
       else { h = lift; target.z += stride * (-0.5 + smooth(s)); target.y = h * swingY(s, hw); if (s < 0.05) L.maxY = 0; }
     }
     // run flight: both feet are off the ground; the one that pushed off kicks up behind, the other stays up until it lands
-    if (!stance && S.runAir) target.y = Math.max(target.y, 0.16 * S.runFly * legK() * Math.sin(Math.PI * S.runQ) * (target.z < L.rest.z ? 1.6 : 1));
+    if (!stance && S.runAir) target.y = Math.max(target.y, 0.16 * Math.max(S.runFly, 0.5 * (S.hop || 0)) * legK() * Math.sin(Math.PI * S.runQ) * (target.z < L.rest.z ? 1.6 : 1));
     // toes: curl under at lift-off, reach forward before touchdown, flat on the ground
     let curl = 0;
     if (!stance && h > 0.01) {
@@ -3749,6 +3754,7 @@ function step(dt) {
   S.amble = running && S.sim && (S.oneAtATime || (LEGS.length === 2 && S.strength * designGeom() / S.sc < 2.4));
   const tgt = LOOP[isDown() || bracing() ? 'idle' : S.amble ? 'walk' : S.loop];
   S.runFly = running && !S.amble ? runFlyOf() : 0;
+  S.hop = running && !S.amble ? (S.runHop ?? 0.5) : 0;            // owner, 2026-11-29: a little gallop, a mini jump between steps
   const heavyDuty = LEGS.length === 2 ? 0.7 : running && !S.amble ? 0.68 : LEGS.length === 6 ? 0.86 : 0.8;
   const g = {
     ...tgt,
@@ -3757,7 +3763,7 @@ function step(dt) {
     // a flying run covers part of each step in the air, so the foot sweeps less on the ground (and stays within reach)
     stride: tgt.stride * (1 - 0.2 * hw) * (S.amble ? 1.15 : 1) * (running && !S.amble ? S.runStride * (1 - 0.2 * S.runFly) : tgt.stride ? S.walkStride : 1),
     lift: tgt.lift * Math.pow(w, -0.35),                      // heavies barely clear the ground
-    duty: (running && !S.amble ? RUN_DUTY_HEAVY - (RUN_DUTY_HEAVY - RUN_DUTY_LIGHT) * S.runFly : clamp(tgt.duty + 0.06 * (w - 1), 0.4, 0.78)) * (1 - S.gw) + heavyDuty * S.gw,   // one leg at a time keeps the rest down
+    duty: (running && !S.amble ? Math.min(RUN_DUTY_HEAVY - (RUN_DUTY_HEAVY - RUN_DUTY_LIGHT) * S.runFly, RUN_DUTY_HEAVY - 0.2 * S.hop) : clamp(tgt.duty + 0.06 * (w - 1), 0.4, 0.78)) * (1 - S.gw) + heavyDuty * S.gw,   // one leg at a time keeps the rest down
     height: (tgt.height - 0.04 * clamp(w - 1, -0.5, 3) + PILLAR_RAISE * S.stance) * legK() * RIDE.k,
   };
   for (const k in g) S.p[k] = damp(S.p[k], g[k], 3 / Math.sqrt(w), dt);   // momentum: heavies take longer to get going and to stop
@@ -4131,6 +4137,7 @@ const bindRange = (id, outId, fmt, set) => {
   el.addEventListener('input', () => { set(+el.value); out.textContent = fmt(+el.value); });
 };
 bindRange('speed', 'speedOut', v => v.toFixed(2) + '×', v => S.speed = v);
+document.getElementById('runHop').addEventListener('input', e => { S.runHop = +e.target.value; document.getElementById('runHopOut').textContent = `${Math.round(S.runHop * 100)}%`; });
 function setStrides(walk, run) {
   if (walk != null) { S.walkStride = clamp(walk, 0.5, 2); document.getElementById('stride').value = S.walkStride; document.getElementById('strideOut').textContent = Math.round(S.walkStride * 100) + '%'; }
   if (run != null) { S.runStride = clamp(run, 0.5, 2); document.getElementById('runStride').value = S.runStride; document.getElementById('runStrideOut').textContent = Math.round(S.runStride * 100) + '%'; }
@@ -4195,7 +4202,7 @@ function updateUI() {
     keyEls[id].disabled = down;
     const fit = fittedFor(id); if (keyEls[id].hidden === fit) keyEls[id].hidden = !fit;   // only what this walker carries
   }
-  let html = S.dead ? '<span class="chip dead">Down</span>' : S.braced && !S.body ? '<span class="chip w">Deployed</span>' : `<span class="chip">${S.amble ? 'Run · amble, too heavy to run' : S.loop === 'run' && S.gw < 0.5 ? (S.runFly > 0.15 ? 'Run · pushes off its toes and flies' : 'Run · too heavy to fly, one foot always down') : LABEL[S.loop]}</span>`;
+  let html = S.dead ? '<span class="chip dead">Down</span>' : S.braced && !S.body ? '<span class="chip w">Deployed</span>' : `<span class="chip">${S.amble ? 'Run · amble, too heavy to run' : S.loop === 'run' && S.gw < 0.5 ? (S.runFly > 0.15 ? 'Run · pushes off its toes and flies' : S.hop > 0.05 ? 'Run · gallops, a short hop each step' : 'Run · too heavy to fly, one foot always down') : LABEL[S.loop]}</span>`;
   if (S.body && !S.dead) html += `<span class="chip">${LABEL[S.body.name]}</span>`;
   if (S.overloaded) html += '<span class="chip dead">Overloaded</span>';
   if (S.hit) html += '<span class="chip">Take hit</span>';
@@ -6566,8 +6573,10 @@ if (!hash.get('legs') && !hash.get('example')) { twinCannonBiped(); S.sc = sizeF
 // W58: your working walker is kept in this browser and comes back on reload and on every new build. A link that names
 // legs or an example opens that instead and leaves the kept walker alone.
 const RIG_KEY = 'mm-model-forge.walker-working-rig';
+// the owner's tuned twin-cannon biped (shared 2026-11-29 with Copy rig): the default in a browser that has kept none
+const OWNER_RIG = {"rig":{"schema":"mm-model-forge/walker-rig@1","legs":2,"weight":2.25,"joints":{"legs":[{"n":"L","hip":[-0.39999989215549897,-0.6597160345515518,0.08773379260946369],"rest":[-0.4000000000456698,0,-0.4529817698586377],"up":1.036411580854403,"lo":0.7206128286052806,"ankle":0.9453325704978276,"ankleZ":-0.37450683161949644,"foot":1,"coxa":0,"xk":[],"hint":[0.003851147879973227,0.09754527209144329,0.995223637456734],"blk":{"upper":{"shape":"box","w":0.2,"d":0.17,"ext":0.07},"lower":{"shape":"cyl","w":0.13,"d":0.13,"ext":0.04},"foot":{"shape":"box","w":0.55,"l":0.85,"h":0.09}}},{"n":"R","hip":[0.39999989215549897,-0.6597160345515518,0.08773379260946369],"rest":[0.4000000000456698,0,-0.4529817698586377],"up":1.036411580854403,"lo":0.7206128286052806,"ankle":0.9453325704978276,"ankleZ":-0.3718309621226984,"foot":1,"coxa":0,"xk":[],"hint":[-0.003851147879973227,0.09754527209144329,0.995223637456734],"blk":{"upper":{"shape":"box","w":0.2,"d":0.17,"ext":0.07},"lower":{"shape":"cyl","w":0.13,"d":0.13,"ext":0.04},"foot":{"shape":"box","w":0.55,"l":0.85,"h":0.09}}}],"turret":[0,0.22,0.1],"blk":{"body":{"shape":"box","w":1.5,"h":0.5,"l":2.2},"turret":{"shape":"box","w":0.96,"h":0.4,"l":1},"frame":{"shape":"box","auto":true,"w":1.6,"h":0.16,"l":0.5},"extra":[]},"mounts":{"guns":[0,0.3,0.5],"racks":[0.36,0.56,-0.38],"pod":[-0.56,0.3,-0.05],"mg":[0.44,-0.07,1.14],"stack":[0.44,0.22,-0.8],"hp_lowL":[0.86,-0.1,0.15],"hp_lowR":[-0.86,-0.1,0.15],"hp_upL":[0.72,0.5,-0.1],"hp_upR":[-0.72,0.5,-0.1],"hp_topL":[0.32,0.98,-0.35],"hp_topR":[-0.32,0.98,-0.35],"hp_backL":[0.4,0.22,-0.98],"hp_backR":[-0.4,0.22,-0.98],"hp_frontL":[0.38,0,1.02],"hp_frontR":[-0.38,0,1.02]},"fit":{"cannon":false,"guns":false,"laser":false,"racks":false,"pod":false,"mg":false,"stack":false,"jets":false},"chassis":{"mount":[0,-0.03891007224851739,0.08896874498908998],"type":"rigid","hz":1.6},"ride":1.03,"hp":{"lowL":"none","lowR":"cannon","upL":"none","upR":"none","topL":"missiles","topR":"missiles","backL":"antenna","backR":"none","frontL":"none","frontR":"none"},"sensor":true},"madeParts":false,"body":{"legLook":"mech","bodyLook":"cab","kneesForward":true,"upperShare":0.45,"cannon":"single","kneeRams":true,"heightM":null,"limbs":1.9,"stance":1,"stanceAuto":false,"tons":90,"jets":false,"strength":3.5,"legSpeed":0.35,"recoil":0.15,"rigid":true,"walkStride":1,"runStride":1.5},"parts":[],"references":{}},"tuned":{"2":{"legs":[{"n":"L","hip":[-0.39999989215549897,-0.6597160345515518,0.08773379260946369],"rest":[-0.4000000000456698,0,-0.4529817698586377],"up":1.036411580854403,"lo":0.7206128286052806,"ankle":0.9453325704978276,"ankleZ":-0.37450683161949644,"foot":1,"coxa":0,"xk":[],"hint":[0.003851147879973227,0.09754527209144329,0.995223637456734],"blk":{"upper":{"shape":"box","w":0.2,"d":0.17,"ext":0.07},"lower":{"shape":"cyl","w":0.13,"d":0.13,"ext":0.04},"foot":{"shape":"box","w":0.55,"l":0.85,"h":0.09}}},{"n":"R","hip":[0.39999989215549897,-0.6597160345515518,0.08773379260946369],"rest":[0.4000000000456698,0,-0.4529817698586377],"up":1.036411580854403,"lo":0.7206128286052806,"ankle":0.9453325704978276,"ankleZ":-0.3718309621226984,"foot":1,"coxa":0,"xk":[],"hint":[-0.003851147879973227,0.09754527209144329,0.995223637456734],"blk":{"upper":{"shape":"box","w":0.2,"d":0.17,"ext":0.07},"lower":{"shape":"cyl","w":0.13,"d":0.13,"ext":0.04},"foot":{"shape":"box","w":0.55,"l":0.85,"h":0.09}}}],"turret":[0,0.22,0.1],"blk":{"body":{"shape":"box","w":1.5,"h":0.5,"l":2.2},"turret":{"shape":"box","w":0.96,"h":0.4,"l":1},"frame":{"shape":"box","auto":true,"w":1.6,"h":0.16,"l":0.5},"extra":[]},"mounts":{"guns":[0,0.3,0.5],"racks":[0.36,0.56,-0.38],"pod":[-0.56,0.3,-0.05],"mg":[0.44,-0.07,1.14],"stack":[0.44,0.22,-0.8],"hp_lowL":[0.86,-0.1,0.15],"hp_lowR":[-0.86,-0.1,0.15],"hp_upL":[0.72,0.5,-0.1],"hp_upR":[-0.72,0.5,-0.1],"hp_topL":[0.32,0.98,-0.35],"hp_topR":[-0.32,0.98,-0.35],"hp_backL":[0.4,0.22,-0.98],"hp_backR":[-0.4,0.22,-0.98],"hp_frontL":[0.38,0,1.02],"hp_frontR":[-0.38,0,1.02]},"fit":{"cannon":false,"guns":false,"laser":false,"racks":false,"pod":false,"mg":false,"stack":false,"jets":false},"chassis":{"mount":[0,-0.03891007224851739,0.08896874498908998],"type":"rigid","hz":1.6},"ride":1.03,"hp":{"lowL":"none","lowR":"cannon","upL":"none","upR":"none","topL":"missiles","topR":"missiles","backL":"antenna","backR":"none","frontL":"none","frontR":"none"},"sensor":true}}};
 if (!hash.get('legs') && !hash.get('example')) {
-  try { const k = JSON.parse(localStorage.getItem(RIG_KEY) || 'null');
+  try { const k = JSON.parse(localStorage.getItem(RIG_KEY) || 'null') || OWNER_RIG;
     if (k?.rig) { if (k.tuned) Object.assign(TUNED, k.tuned); applyRig(k.rig, { refs: false }).catch(() => {}); S.sc = sizeFor(S.weight); undoStack.length = 0; } } catch {}
   let rigLast = '';
   setInterval(() => {
