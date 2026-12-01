@@ -397,6 +397,10 @@
   #battle .bt-score{margin-left:auto;margin-right:auto;text-align:center;line-height:1.1;text-shadow:0 1px 3px rgba(0,0,0,.7)}
   #battle .bt-score b{display:block;font-size:26px;font-weight:600;font-variant-numeric:tabular-nums}
   #battle .bt-score span{font-size:14px;color:#d5dde6}
+  #battle::before{content:"";position:absolute;inset:0;pointer-events:none;transition:opacity .6s;
+    background:radial-gradient(ellipse 62% 58% at 50% 58%,rgba(4,6,12,0) 45%,rgba(4,6,12,.5) 78%,rgba(2,3,8,.86) 100%)}
+  #battle.day::before{opacity:0}
+  #battle .bt-btns{display:flex;gap:8px}
   #battle .bt-exit{pointer-events:auto;border:0;border-radius:10px;padding:9px 14px;background:rgba(20,26,35,.78);color:var(--text);font-weight:600;cursor:pointer;
     box-shadow:inset 0 0 0 1px var(--line)}
   #battle .bt-stick{position:absolute;left:max(22px,env(safe-area-inset-left));bottom:max(26px,env(safe-area-inset-bottom));width:168px;height:168px;border-radius:50%;
@@ -450,7 +454,7 @@
       <div class="bt-g"><span>Armour</span><div class="bt-bar bt-arm" id="btArm"><i></i></div><output id="btArmOut">100</output></div>
     </div>
     <div class="bt-score"><b id="btScore">0</b><span id="btWave">Wave 1</span></div>
-    <button class="bt-exit" id="btExit">Exit<span class="bt-wide"> battle</span></button>
+    <div class="bt-btns"><button class="bt-exit" id="btNight" aria-pressed="true" data-new="battle-night-2026-12-01">Night</button><button class="bt-exit" id="btExit">Exit<span class="bt-wide"> battle</span></button></div>
   </div>
   <div class="bt-msg" id="btMsg"></div>
   <div class="bt-load" id="btLoad">Loading the map…</div>
@@ -466,7 +470,7 @@
 </div>
 
 <div class="brand">
-  <b>Walker viewer <span class="build" title="Build stamp: if this is older than the one you were told about, your browser has an old copy">build 1 Dec · battle 2</span></b>
+  <b>Walker viewer <span class="build" title="Build stamp: if this is older than the one you were told about, your browser has an old copy">build 1 Dec · battle night</span></b>
   <div class="rig">
     <div class="legs" role="group" aria-label="Legs">
       <button data-legs="2" aria-pressed="false" title="Two legs, reverse knees">2</button>
@@ -962,7 +966,7 @@ const pmrem = new THREE.PMREMGenerator(renderer);
 scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
 scene.environmentIntensity = 0.55;
 
-scene.add(new THREE.HemisphereLight(0xcdd9ff, 0x1a2029, 0.6));
+const hemiL = new THREE.HemisphereLight(0xcdd9ff, 0x1a2029, 0.6); scene.add(hemiL);
 const sun = new THREE.DirectionalLight(0xfff3e0, 2.0);
 sun.position.set(5, 10, 6);
 sun.castShadow = true;
@@ -6838,7 +6842,7 @@ function btClose() {
   for (const s of BT.shots) s.m.visible = false; BT.shots.forEach(s => s.live = false);
   const k = BT.saved; RANGE.list = k.list; RANGE.on = k.rangeOn; S.aim = k.aim; S.cursorYaw = k.yaw; SHLD.on = k.shOn;
   grid.visible = k.grid; person.visible = k.person; shadowPlane.visible = true; scene.background = k.bg; S.aimPitch = 0;
-  walkerW.position.set(0, 0, 0); walkerW.rotation.y = 0; sun.target.position.set(0, 0, 0); sun.target.updateMatrixWorld(); crShadowBox(false);
+  walkerW.position.set(0, 0, 0); walkerW.rotation.y = 0; sun.target.position.set(0, 0, 0); sun.target.updateMatrixWorld(); crShadowBox(false); btDay();
   if (isDown()) act('idle'); else act(k.loop in LOOP ? k.loop : 'idle');
   document.body.classList.remove('battle'); btEl('battle').hidden = true; btEl('btOver').hidden = true;
   if (location.hash === '#battle') history.replaceState(null, '', location.pathname + location.search);
@@ -7078,6 +7082,53 @@ function btCamera() {                                               // a chase c
   bcam.lookAt(P.x + Math.sin(a) * 6 * sc, 2.2 * sc, P.z + Math.cos(a) * 6 * sc);
   if (scene.fog) { scene.fog.color.setHex(BT_SKY); scene.fog.near = 38 * sc; scene.fog.far = 150 * sc; }
 }
+/* night (owner, 2026-12-01: "to create more drama can we darken the scene and put two headlights on the body. Have an area
+   around the walker with good visibility and darkness towards the corners"): moonlight, a dark haze, a pool of light
+   round the walker, two headlights on the body that turn with it, and a vignette. The Night button turns it off. */
+BT.night = true;
+const BT_NIGHT = { sky: 0x0b1019, sun: 0.32, rim: 0.1, hemi: 0.1, env: 0.12, moon: new THREE.Color(0x9fb6ff) };
+const btPool = new THREE.PointLight(0x8fb0e0, 0, 0, 1.4); btPool.visible = false; scene.add(btPool);
+function btHeadlights() {
+  if (BT.hl) return BT.hl;
+  // the lamps sit on the front of the body, a third of its width apart, a little above its middle
+  body.updateMatrixWorld(true); const inv = body.matrixWorld.clone().invert(), bx = new THREE.Box3(), b1 = new THREE.Box3(), mm = new THREE.Matrix4();
+  for (const o of crBones()) {                                    // the solid, visible parts of the body (no beams or glows), not its weapons
+    if (!crVis(o)) continue; let under = false, skip = false; for (let q = o; q; q = q.parent) { if (q === body) under = true; if (Object.values(HP).some(h => h.node === q) || q === TEST.node) skip = true; }
+    if (!under || skip) continue; if (!o.geometry.boundingBox) o.geometry.computeBoundingBox(); b1.copy(o.geometry.boundingBox).applyMatrix4(mm.multiplyMatrices(inv, o.matrixWorld)); bx.union(b1); }
+  const c = bx.getCenter(V()), h = bx.getSize(V()), desk = Math.min(innerWidth, innerHeight) >= 700;
+  const beamMat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false, side: THREE.DoubleSide,
+    uniforms: { uCol: { value: new THREE.Color(0xfff0d0) }, uK: { value: 0.3 } },
+    vertexShader: 'varying float vL; varying vec3 vN, vV; void main(){ vL = position.z; vec4 mv = modelViewMatrix * vec4(position,1.0); vN = normalize(normalMatrix*normal); vV = normalize(-mv.xyz); gl_Position = projectionMatrix*mv; }',
+    fragmentShader: 'uniform vec3 uCol; uniform float uK; varying float vL; varying vec3 vN, vV; void main(){ float a = pow(1.0 - clamp(vL, 0.0, 1.0), 1.6) * pow(abs(dot(vN, vV)), 1.5) * uK; gl_FragColor = vec4(uCol * a, a); }' });
+  const glowMat = new THREE.SpriteMaterial({ map: softTex, color: 0xfff2d8, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false });
+  const lamps = [-1, 1].map(sd => {
+    const g = new THREE.Group(); g.position.set(c.x + sd * h.x * 0.3, c.y + h.y * 0.12, bx.max.z + 0.02); g.rotation.x = 0.2; body.add(g);
+    const L = new THREE.SpotLight(0xfff0d6, 0, 0, 0.42, 0.55, 1.2); L.castShadow = desk; L.shadow.mapSize.set(512, 512); L.shadow.bias = -0.0005;
+    const t = new THREE.Object3D(); t.position.set(0, 0, 20); g.add(L, t); L.target = t; L.position.set(0, 0, 0);
+    const len = 1, beam = new THREE.Mesh(new THREE.ConeGeometry(Math.tan(0.36), len, 28, 1, true).translate(0, -len / 2, 0).rotateX(-Math.PI / 2), beamMat);
+    beam.renderOrder = 6; beam.frustumCulled = false; g.add(beam);
+    const glow = new THREE.Sprite(glowMat); glow.renderOrder = 7; g.add(glow);
+    return { g, L, beam, glow };
+  });
+  return BT.hl = { lamps, h };
+}
+function btNight(dt) {                                               // each frame, after the weather has set its light
+  const n = BT.on && BT.night, hl = btHeadlights(), sc = Math.max(0.6, S.sc);
+  for (const m of hl.lamps) {
+    m.g.visible = n; m.L.intensity = n ? 320 * sc * sc : 0;
+    const len = 22 * sc; m.beam.scale.set(len, len, len); m.glow.scale.setScalar(0.9 * sc);
+  }
+  btPool.visible = n; btPool.intensity = n ? 38 * sc * sc : 0; btPool.position.set(BT.P.x, 7 * sc, BT.P.z);
+  if (!n) return;
+  sun.intensity = BT_NIGHT.sun; sun.color.copy(BT_NIGHT.moon); rim.intensity = BT_NIGHT.rim; hemiL.intensity = BT_NIGHT.hemi; scene.environmentIntensity = BT_NIGHT.env;
+  scene.background.setHex(BT_NIGHT.sky);
+  if (scene.fog) { scene.fog.color.setHex(BT_NIGHT.sky); scene.fog.near = 18 * sc; scene.fog.far = 85 * sc; }
+}
+function btDay() { hemiL.intensity = 0.6; scene.environmentIntensity = 0.55; if (BT.on) scene.background.setHex(BT_SKY); }
+btEl('btNight').addEventListener('click', e => {
+  BT.night = !BT.night; e.currentTarget.setAttribute('aria-pressed', BT.night); e.currentTarget.textContent = BT.night ? 'Night' : 'Day';
+  btEl('battle').classList.toggle('day', !BT.night); if (!BT.night) btDay();
+});
 if (/(^|[#&])battle\b/.test(location.hash)) setTimeout(btOpen, 400);
 
 /* a link can open a state: #view=x&act=walk,laser */
@@ -7157,7 +7208,7 @@ function tick(now) {
   updateWeather(S.paused ? 0 : rdt * S.speed);
   wfxTick();
   crCamera(rdt); crTick(S.paused ? 0 : rdt); shieldTick(dt);
-  btTick(dt, rdt); if (BT.on) btCamera();
+  btTick(dt, rdt); if (BT.on) btCamera(); if (BT.on || BT.hl?.lamps[0].g.visible) btNight(rdt);
   updateUI();
   renderer.render(scene, BT.on ? bcam : cam);
   crStats(clamp(rdt0, 0, 1), performance.now() - tk0);
