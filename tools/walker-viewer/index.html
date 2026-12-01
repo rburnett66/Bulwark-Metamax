@@ -378,7 +378,8 @@
   }
   /* ---------- battle mode (B1–B5, 2026-12-01) ---------- */
   body.battle #tgtLayer .tl > span{display:none}
-  body.battle > :not(canvas):not(#tgtLayer):not(#battle):not(script):not(.errbox){display:none !important}
+  body.battle > :not(canvas):not(#tgtLayer):not(#battle):not(script):not(.errbox):not(#wx.open){display:none !important}
+  body.battle #wx{z-index:60}
   #battle{position:fixed;inset:0;z-index:40;pointer-events:none;user-select:none;-webkit-user-select:none;touch-action:none;
     font-family:"Barlow Semi Condensed","Barlow",system-ui,sans-serif}
   #battle .bt-top{position:absolute;left:max(14px,env(safe-area-inset-left));right:max(14px,env(safe-area-inset-right));top:max(12px,env(safe-area-inset-top));
@@ -398,8 +399,7 @@
   #battle .bt-score b{display:block;font-size:26px;font-weight:600;font-variant-numeric:tabular-nums}
   #battle .bt-score span{font-size:14px;color:#d5dde6}
   #battle::before{content:"";position:absolute;inset:0;pointer-events:none;transition:opacity .6s;
-    background:radial-gradient(ellipse 62% 58% at 50% 58%,rgba(4,6,12,0) 45%,rgba(4,6,12,.5) 78%,rgba(2,3,8,.86) 100%)}
-  #battle.day::before{opacity:0}
+    background:radial-gradient(ellipse 62% 58% at 50% 58%,rgba(4,6,12,0) 45%,rgba(4,6,12,.5) 78%,rgba(2,3,8,.86) 100%);opacity:var(--vig,1)}
   #battle .bt-btns{display:flex;gap:8px}
   #battle .bt-exit{pointer-events:auto;border:0;border-radius:10px;padding:9px 14px;background:rgba(20,26,35,.78);color:var(--text);font-weight:600;cursor:pointer;
     box-shadow:inset 0 0 0 1px var(--line)}
@@ -454,7 +454,7 @@
       <div class="bt-g"><span>Armour</span><div class="bt-bar bt-arm" id="btArm"><i></i></div><output id="btArmOut">100</output></div>
     </div>
     <div class="bt-score"><b id="btScore">0</b><span id="btWave">Wave 1</span></div>
-    <div class="bt-btns"><button class="bt-exit" id="btNight" aria-pressed="true" data-new="battle-night-2026-12-01">Night</button><button class="bt-exit" id="btExit">Exit<span class="bt-wide"> battle</span></button></div>
+    <div class="bt-btns"><button class="bt-exit" id="btWx" title="Darkness, chassis lights and weather">Weather</button><button class="bt-exit" id="btNight" aria-pressed="true" data-new="battle-night-2026-12-01">Night</button><button class="bt-exit" id="btExit">Exit<span class="bt-wide"> battle</span></button></div>
   </div>
   <div class="bt-msg" id="btMsg"></div>
   <div class="bt-load" id="btLoad">Loading the map…</div>
@@ -470,7 +470,7 @@
 </div>
 
 <div class="brand">
-  <b>Walker viewer <span class="build" title="Build stamp: if this is older than the one you were told about, your browser has an old copy">build 1 Dec · battle night</span></b>
+  <b>Walker viewer <span class="build" title="Build stamp: if this is older than the one you were told about, your browser has an old copy">build 1 Dec · night controls</span></b>
   <div class="rig">
     <div class="legs" role="group" aria-label="Legs">
       <button data-legs="2" aria-pressed="false" title="Two legs, reverse knees">2</button>
@@ -710,6 +710,10 @@
     <label class="field"><div class="top">Dust <output id="wxDustOut">off</output></div><input type="range" id="wxDust" min="0" max="1" step="0.01" value="0"></label>
     <label class="field"><div class="top">Wind speed <output id="wxWindOut">calm</output></div><input type="range" id="wxWind" min="0" max="40" step="0.5" value="0"></label>
     <label class="field"><div class="top">Wind from <output id="wxFromOut">west</output></div><input type="range" id="wxFrom" min="0" max="345" step="15" value="270"></label>
+    <div class="field" data-new="night-2026-12-01" data-new-btn="wxBtn" style="margin:0"><div class="top"><span>Night <span class="newtag" hidden>New</span></span></div>
+      <p class="note" style="margin:4px 0 0">Darkness dims the sun and sky; the chassis lights come on as it gets dark. Battle starts at night.</p></div>
+    <label class="field"><div class="top">Darkness <output id="wxDarkOut">day</output></div><input type="range" id="wxDark" min="0" max="1" step="0.01" value="0"></label>
+    <label class="field"><div class="top">Chassis lights <output id="wxLightsOut">100%</output></div><input type="range" id="wxLights" min="0" max="2" step="0.05" value="1"></label>
   </div>
 </aside>
 <aside class="drawer" id="wfx" aria-label="Weapon FX">
@@ -2539,7 +2543,7 @@ function flameBit(P, D, L, k, sc, w, boost = 1) {
    are particles in a box that follows the camera; they move with the wind and stream past a walking walker (the
    walker stays put and the world scrolls). Fog is distance haze centred on the walker, so it reads the same in every
    view and at every size. Overcast weather dims the sun; snow and dust settle on the ground and rain wets it. */
-const WX = { fog: 0, rain: 0, snow: 0, dust: 0, wind: 0, from: 270, wx: 0, wz: 0, cover: 0, wet: 0, gust: 1 };
+const WX = { dark: 0, lights: 1, fog: 0, rain: 0, snow: 0, dust: 0, wind: 0, from: 270, wx: 0, wz: 0, cover: 0, wet: 0, gust: 1 };
 const WX_PRESETS = {
   clear: { fog: 0, rain: 0, snow: 0, dust: 0, wind: 0 },
   fog:   { fog: 0.75, rain: 0, snow: 0, dust: 0, wind: 1 },
@@ -5015,12 +5019,19 @@ function showWeather() {
   set('wxFog', WX.fog, pct(WX.fog)); set('wxRain', WX.rain, pct(WX.rain)); set('wxSnow', WX.snow, pct(WX.snow)); set('wxDust', WX.dust, pct(WX.dust));
   set('wxWind', WX.wind, WX.wind < 0.5 ? 'calm' : `${WX.wind} m/s · ${Math.round(WX.wind * 3.6)} km/h`);
   set('wxFrom', WX.from, COMPASS[Math.round(WX.from / 22.5) % 16]);
+  set('wxDark', WX.dark, WX.dark < 0.01 ? 'day' : Math.round(WX.dark * 100) + '%'); set('wxLights', WX.lights, WX.lights < 0.01 ? 'off' : Math.round(WX.lights * 100) + '%');
   const match = Object.entries(WX_PRESETS).find(([, p]) => ['fog', 'rain', 'snow', 'dust', 'wind'].every(k => Math.abs(p[k] - WX[k]) < 1e-3));
   document.querySelectorAll('#wxPre button').forEach(b => b.setAttribute('aria-pressed', match?.[0] === b.dataset.wx));
 }
 document.querySelectorAll('#wxPre button').forEach(b => b.addEventListener('click', () => setWeather(WX_PRESETS[b.dataset.wx])));
 for (const [id, k] of [['wxFog', 'fog'], ['wxRain', 'rain'], ['wxSnow', 'snow'], ['wxDust', 'dust'], ['wxWind', 'wind'], ['wxFrom', 'from']])
   document.getElementById(id).addEventListener('input', e => setWeather({ [k]: +e.target.value }));
+// darkness and the chassis lights (owner, 2026-12-01), kept in this browser
+const NIGHT_KEY = 'mm-model-forge.walker-night';
+try { const n = JSON.parse(localStorage.getItem(NIGHT_KEY) || 'null'); if (n) { if (n.lights != null) WX.lights = clamp(+n.lights, 0, 2); if (n.night != null) WX.night = clamp(+n.night, 0.05, 1); } } catch {}
+const saveNight = () => { try { localStorage.setItem(NIGHT_KEY, JSON.stringify({ lights: WX.lights, night: WX.night })); } catch {} };
+document.getElementById('wxDark').addEventListener('input', e => { WX.dark = +e.target.value; if (WX.dark > 0.05) WX.night = WX.dark; saveNight(); showWeather(); syncNightBtn?.(); });
+document.getElementById('wxLights').addEventListener('input', e => { WX.lights = +e.target.value; saveNight(); showWeather(); });
 showWeather();
 document.getElementById('libClose').addEventListener('click', () => openLib(false));
 /* ---------- the Weapon FX tab (W52): pick a weapon, fire it, set its damage level 1–5 and its two colours ---------- */
@@ -6828,6 +6839,7 @@ async function btOpen() {
   btEl('btLoad').hidden = true;
   BT.saved = { bg: scene.background, aim: S.aim, yaw: S.cursorYaw, shOn: SHLD.on, rangeOn: RANGE.on, list: RANGE.list, loop: S.loop, grid: grid.visible, person: person.visible, spY: shadowPlane.position.y };
   RANGE.list = BT.list; RANGE.on = true; BT.on = true; BT.root.visible = true; BT.sunK ||= 1;
+  BT.saved.dark = WX.dark; if (WX.dark < 0.05) WX.dark = WX.night || 0.85; showWeather(); syncNightBtn(); openWx(false);
   grid.visible = false; person.visible = false; shadowPlane.visible = false; scene.background = new THREE.Color(BT_SKY);   // the map's own ground takes the shadows
   { const e = 30 * Math.max(1, S.sc); BT.sunK = Math.max(1, e / 7); Object.assign(sun.shadow.camera, { left: -e, right: e, top: e, bottom: -e, near: 1, far: 60 + e * 3 }); sun.shadow.camera.updateProjectionMatrix(); }
   S.aim = 'cursor'; SHLD.on = true;
@@ -6842,7 +6854,7 @@ function btClose() {
   for (const s of BT.shots) s.m.visible = false; BT.shots.forEach(s => s.live = false);
   const k = BT.saved; RANGE.list = k.list; RANGE.on = k.rangeOn; S.aim = k.aim; S.cursorYaw = k.yaw; SHLD.on = k.shOn;
   grid.visible = k.grid; person.visible = k.person; shadowPlane.visible = true; scene.background = k.bg; S.aimPitch = 0;
-  walkerW.position.set(0, 0, 0); walkerW.rotation.y = 0; sun.target.position.set(0, 0, 0); sun.target.updateMatrixWorld(); crShadowBox(false); btDay();
+  walkerW.position.set(0, 0, 0); walkerW.rotation.y = 0; sun.target.position.set(0, 0, 0); sun.target.updateMatrixWorld(); crShadowBox(false); WX.dark = k.dark ?? 0; if (WX.dark < 0.005) btDay(); showWeather(); openWx(false);
   if (isDown()) act('idle'); else act(k.loop in LOOP ? k.loop : 'idle');
   document.body.classList.remove('battle'); btEl('battle').hidden = true; btEl('btOver').hidden = true;
   if (location.hash === '#battle') history.replaceState(null, '', location.pathname + location.search);
@@ -7085,50 +7097,68 @@ function btCamera() {                                               // a chase c
 /* night (owner, 2026-12-01: "to create more drama can we darken the scene and put two headlights on the body. Have an area
    around the walker with good visibility and darkness towards the corners"): moonlight, a dark haze, a pool of light
    round the walker, two headlights on the body that turn with it, and a vignette. The Night button turns it off. */
-BT.night = true;
 const BT_NIGHT = { sky: 0x0b1019, sun: 0.32, rim: 0.1, hemi: 0.1, env: 0.12, moon: new THREE.Color(0x9fb6ff) };
+WX.night ??= 0.85;                                                   // the darkness Night switches to (the last one set)
 const btPool = new THREE.PointLight(0x8fb0e0, 0, 0, 1.4); btPool.visible = false; scene.add(btPool);
+const nightSky = new THREE.Color(), daySky = new THREE.Color(BT_SKY);
 function btHeadlights() {
-  if (BT.hl) return BT.hl;
-  // the lamps sit on the front of the body, a third of its width apart, a little above its middle
+  if (!BT.hl) {
+    const desk = Math.min(innerWidth, innerHeight) >= 700;
+    const beamMat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false, side: THREE.DoubleSide,
+      uniforms: { uCol: { value: new THREE.Color(0xfff0d0) }, uK: { value: 0.3 } },
+      vertexShader: 'varying float vL; varying vec3 vN, vV; void main(){ vL = position.z; vec4 mv = modelViewMatrix * vec4(position,1.0); vN = normalize(normalMatrix*normal); vV = normalize(-mv.xyz); gl_Position = projectionMatrix*mv; }',
+      fragmentShader: 'uniform vec3 uCol; uniform float uK; varying float vL; varying vec3 vN, vV; void main(){ float a = pow(1.0 - clamp(vL, 0.0, 1.0), 1.6) * pow(abs(dot(vN, vV)), 1.5) * uK; gl_FragColor = vec4(uCol * a, a); }' });
+    const glowMat = new THREE.SpriteMaterial({ map: softTex, color: 0xfff2d8, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false });
+    const lamps = [-1, 1].map(sd => {
+      const g = new THREE.Group(); g.rotation.x = 0.2; body.add(g);
+      const L = new THREE.SpotLight(0xfff0d6, 0, 0, 0.42, 0.55, 1.2); L.castShadow = desk; L.shadow.mapSize.set(512, 512); L.shadow.bias = -0.0005;
+      const t = new THREE.Object3D(); t.position.set(0, 0, 20); g.add(L, t); L.target = t;
+      const beam = new THREE.Mesh(new THREE.ConeGeometry(Math.tan(0.36), 1, 28, 1, true).translate(0, -0.5, 0).rotateX(-Math.PI / 2), beamMat);
+      beam.renderOrder = 6; beam.frustumCulled = false; g.add(beam);
+      const glow = new THREE.Sprite(glowMat); glow.renderOrder = 7; g.add(glow);
+      return { g, L, beam, glow, sd };
+    });
+    BT.hl = { lamps, beamMat, fitT: 0 };
+  }
+  return BT.hl;
+}
+function btFitLamps() {                                              // on the front of the body: a third of its width apart, a little above its middle
   body.updateMatrixWorld(true); const inv = body.matrixWorld.clone().invert(), bx = new THREE.Box3(), b1 = new THREE.Box3(), mm = new THREE.Matrix4();
   for (const o of crBones()) {                                    // the solid, visible parts of the body (no beams or glows), not its weapons
     if (!crVis(o)) continue; let under = false, skip = false; for (let q = o; q; q = q.parent) { if (q === body) under = true; if (Object.values(HP).some(h => h.node === q) || q === TEST.node) skip = true; }
-    if (!under || skip) continue; if (!o.geometry.boundingBox) o.geometry.computeBoundingBox(); b1.copy(o.geometry.boundingBox).applyMatrix4(mm.multiplyMatrices(inv, o.matrixWorld)); bx.union(b1); }
-  const c = bx.getCenter(V()), h = bx.getSize(V()), desk = Math.min(innerWidth, innerHeight) >= 700;
-  const beamMat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false, side: THREE.DoubleSide,
-    uniforms: { uCol: { value: new THREE.Color(0xfff0d0) }, uK: { value: 0.3 } },
-    vertexShader: 'varying float vL; varying vec3 vN, vV; void main(){ vL = position.z; vec4 mv = modelViewMatrix * vec4(position,1.0); vN = normalize(normalMatrix*normal); vV = normalize(-mv.xyz); gl_Position = projectionMatrix*mv; }',
-    fragmentShader: 'uniform vec3 uCol; uniform float uK; varying float vL; varying vec3 vN, vV; void main(){ float a = pow(1.0 - clamp(vL, 0.0, 1.0), 1.6) * pow(abs(dot(vN, vV)), 1.5) * uK; gl_FragColor = vec4(uCol * a, a); }' });
-  const glowMat = new THREE.SpriteMaterial({ map: softTex, color: 0xfff2d8, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false });
-  const lamps = [-1, 1].map(sd => {
-    const g = new THREE.Group(); g.position.set(c.x + sd * h.x * 0.3, c.y + h.y * 0.12, bx.max.z + 0.02); g.rotation.x = 0.2; body.add(g);
-    const L = new THREE.SpotLight(0xfff0d6, 0, 0, 0.42, 0.55, 1.2); L.castShadow = desk; L.shadow.mapSize.set(512, 512); L.shadow.bias = -0.0005;
-    const t = new THREE.Object3D(); t.position.set(0, 0, 20); g.add(L, t); L.target = t; L.position.set(0, 0, 0);
-    const len = 1, beam = new THREE.Mesh(new THREE.ConeGeometry(Math.tan(0.36), len, 28, 1, true).translate(0, -len / 2, 0).rotateX(-Math.PI / 2), beamMat);
-    beam.renderOrder = 6; beam.frustumCulled = false; g.add(beam);
-    const glow = new THREE.Sprite(glowMat); glow.renderOrder = 7; g.add(glow);
-    return { g, L, beam, glow };
-  });
-  return BT.hl = { lamps, h };
-}
-function btNight(dt) {                                               // each frame, after the weather has set its light
-  const n = BT.on && BT.night, hl = btHeadlights(), sc = Math.max(0.6, S.sc);
-  for (const m of hl.lamps) {
-    m.g.visible = n; m.L.intensity = n ? 320 * sc * sc : 0;
-    const len = 22 * sc; m.beam.scale.set(len, len, len); m.glow.scale.setScalar(0.9 * sc);
+    if (!under || skip) continue;
+    if (!o.geometry.boundingBox) o.geometry.computeBoundingBox(); b1.copy(o.geometry.boundingBox).applyMatrix4(mm.multiplyMatrices(inv, o.matrixWorld)); bx.union(b1);
   }
-  btPool.visible = n; btPool.intensity = n ? 38 * sc * sc : 0; btPool.position.set(BT.P.x, 7 * sc, BT.P.z);
-  if (!n) return;
-  sun.intensity = BT_NIGHT.sun; sun.color.copy(BT_NIGHT.moon); rim.intensity = BT_NIGHT.rim; hemiL.intensity = BT_NIGHT.hemi; scene.environmentIntensity = BT_NIGHT.env;
-  scene.background.setHex(BT_NIGHT.sky);
-  if (scene.fog) { scene.fog.color.setHex(BT_NIGHT.sky); scene.fog.near = 18 * sc; scene.fog.far = 85 * sc; }
+  if (bx.isEmpty()) return;
+  const c = bx.getCenter(V()), h = bx.getSize(V());
+  for (const m of BT.hl.lamps) m.g.position.set(c.x + m.sd * h.x * 0.3, c.y + h.y * 0.12, bx.max.z + 0.02);
 }
-function btDay() { hemiL.intensity = 0.6; scene.environmentIntensity = 0.55; if (BT.on) scene.background.setHex(BT_SKY); }
-btEl('btNight').addEventListener('click', e => {
-  BT.night = !BT.night; e.currentTarget.setAttribute('aria-pressed', BT.night); e.currentTarget.textContent = BT.night ? 'Night' : 'Day';
-  btEl('battle').classList.toggle('day', !BT.night); if (!BT.night) btDay();
-});
+// each frame, after the weather has set its light: Darkness (0 day – 1 night) and the chassis lights' brightness
+function btNight(dt) {
+  const k = smooth(clamp(WX.dark, 0, 1)), lk = WX.lights, hl = btHeadlights(), sc = Math.max(0.6, S.sc);
+  const on = k > 0.02 && lk > 0.01 && !(typeof CROWD !== 'undefined' && CROWD.on);
+  hl.fitT -= dt; if (on && hl.fitT <= 0) { hl.fitT = 1; btFitLamps(); }
+  const reach = BT.on ? 22 : 9;                                    // the beams reach further on the battle map
+  for (const m of hl.lamps) {
+    m.g.visible = on; m.L.intensity = on ? (BT.on ? 320 : 60) * sc * sc * lk * k : 0;
+    const len = reach * sc; m.beam.scale.set(len, len, len); m.glow.scale.setScalar(0.9 * sc * Math.min(1.4, 0.4 + 0.6 * lk));
+    m.glow.material.opacity = Math.min(1, lk) * k;
+  }
+  hl.beamMat.uniforms.uK.value = 0.3 * Math.min(1.6, lk) * k;
+  btPool.visible = BT.on && k > 0.02; btPool.intensity = btPool.visible ? 38 * sc * sc * k : 0; btPool.position.set(BT.P.x, 7 * sc, BT.P.z);
+  btEl('battle').style.setProperty('--vig', BT.on ? k : 0);
+  hemiL.intensity = 0.6 + (BT_NIGHT.hemi - 0.6) * k; scene.environmentIntensity = 0.55 + (BT_NIGHT.env - 0.55) * k;
+  if (k < 0.005) return;
+  sun.intensity += (BT_NIGHT.sun - sun.intensity) * k; sun.color.lerp(BT_NIGHT.moon, k); rim.intensity += (BT_NIGHT.rim - rim.intensity) * k;
+  if (BT.on) {
+    scene.background.copy(daySky).lerp(nightSky.setHex(BT_NIGHT.sky), k);
+    if (scene.fog) { scene.fog.color.copy(scene.background); scene.fog.near += (18 * sc - scene.fog.near) * k; scene.fog.far += (85 * sc - scene.fog.far) * k; }
+  }
+}
+function btDay() { hemiL.intensity = 0.6; scene.environmentIntensity = 0.55; }
+function syncNightBtn() { const b = btEl('btNight'); const n = WX.dark > 0.05; b.setAttribute('aria-pressed', n); b.textContent = n ? 'Night' : 'Day'; }
+btEl('btNight').addEventListener('click', () => { WX.dark = WX.dark > 0.05 ? 0 : (WX.night || 0.85); if (WX.dark < 0.05) btDay(); showWeather(); syncNightBtn(); });
+btEl('btWx').addEventListener('click', () => openWx());
 if (/(^|[#&])battle\b/.test(location.hash)) setTimeout(btOpen, 400);
 
 /* a link can open a state: #view=x&act=walk,laser */
@@ -7208,7 +7238,7 @@ function tick(now) {
   updateWeather(S.paused ? 0 : rdt * S.speed);
   wfxTick();
   crCamera(rdt); crTick(S.paused ? 0 : rdt); shieldTick(dt);
-  btTick(dt, rdt); if (BT.on) btCamera(); if (BT.on || BT.hl?.lamps[0].g.visible) btNight(rdt);
+  btTick(dt, rdt); if (BT.on) btCamera(); btNight(rdt);
   updateUI();
   renderer.render(scene, BT.on ? bcam : cam);
   crStats(clamp(rdt0, 0, 1), performance.now() - tk0);
