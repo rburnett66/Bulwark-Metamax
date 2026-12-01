@@ -454,9 +454,9 @@
   </div>
   <div class="bt-msg" id="btMsg"></div>
   <div class="bt-load" id="btLoad">Loading the map…</div>
-  <div class="bt-stick" id="btStick" role="application" aria-label="Joystick: push to walk, further to run, sideways to turn"><i></i><small>Move</small></div>
+  <div class="bt-stick" id="btStick" role="application" aria-label="Joystick: up to walk, further to run, left and right to turn"><i></i><small>Move</small></div>
   <div class="bt-weap" id="btWeap"></div>
-  <div class="bt-help" id="btHelp">WASD or arrows to move · hold 1–4 to fire · Esc to leave</div>
+  <div class="bt-help" id="btHelp">W or up to walk, hold to run · A and D to turn · hold 1–4 to fire · Esc to leave</div>
   <div class="bt-over" id="btOver" hidden><h2>Walker destroyed</h2><p id="btOverTxt"></p><button class="go" id="btAgain">Play again</button><button class="out" id="btOverExit">Exit</button></div>
 </div>
 <div class="joy" id="joy" hidden data-new="joystick-2026-11-27">
@@ -466,7 +466,7 @@
 </div>
 
 <div class="brand">
-  <b>Walker viewer <span class="build" title="Build stamp: if this is older than the one you were told about, your browser has an old copy">build 1 Dec · battle</span></b>
+  <b>Walker viewer <span class="build" title="Build stamp: if this is older than the one you were told about, your browser has an old copy">build 1 Dec · battle 2</span></b>
   <div class="rig">
     <div class="legs" role="group" aria-label="Legs">
       <button data-legs="2" aria-pressed="false" title="Two legs, reverse knees">2</button>
@@ -1066,7 +1066,9 @@ const UPPER = 0.86 * 0.8, LOWER = 1.0;
 const PILLAR_RAISE = 0.5;                               // pillar stance stands this much taller on straighter legs              // upper leg shortened 20% (owner, 2026-11-26)
 const legRoot = holder(scene);
 // W57: the walker and its legs hang off one group that tips over as a rigid body when it dies (identity otherwise)
-const topple = new THREE.Group(); scene.add(topple); topple.add(root); topple.add(legRoot);
+const topple = new THREE.Group(); topple.add(root); topple.add(legRoot);
+// the walker's place in the world: identity on the treadmill; in battle the walker really moves (owner, 2026-12-01: shadows and effects in world space)
+const walkerW = new THREE.Group(); walkerW.name = 'walker-world'; scene.add(walkerW); walkerW.add(topple);
 function segGroup(r, armour) {
   const g = new THREE.Group(); legRoot.add(g);
   const cg = new THREE.CylinderGeometry(r * 0.85, r, 1, 18); cg.translate(0, 0.5, 0);
@@ -1898,7 +1900,7 @@ function spawnMissile(tube, i) {
   let t = 0, trail = 0;
   fx.push(dt => {
     t += dt; const k_ = Math.min(1, t / T), u = 1 - k_;
-    if (!tg) p2.z -= S.groundV * dt;                                            // the target point rides the floor
+    if (!tg) p2.z -= S.fv * dt;                                            // the target point rides the floor
     else tgtCenter(tg, p2);
     prev.copy(m.position);
     m.position.set(u * u * p0.x + 2 * u * k_ * p1.x + k_ * k_ * p2.x, u * u * p0.y + 2 * u * k_ * p1.y + k_ * k_ * p2.y, u * u * p0.z + 2 * u * k_ * p1.z + k_ * k_ * p2.z);
@@ -1930,7 +1932,7 @@ function puff(pos, vel, { color = 0xa3abb5, r0 = 0.06, r1 = 0.35, life = 1.5, op
     t += dt; const k = t / life;
     v.multiplyScalar(Math.exp(-2.4 * dt)); v.y += rise * dt;
     m.position.addScaledVector(v, dt);
-    m.position.z -= S.groundV * drift * dt;            // the air streams past a moving walker, so effects trail behind
+    m.position.z -= S.fv * drift * dt;            // the air streams past a moving walker, so effects trail behind
     m.position.x += WX.wx * drift * dt; m.position.z += WX.wz * drift * dt;   // and the wind carries them
     m.scale.setScalar(2 * (r0 + (r1 - r0) * smooth(Math.sqrt(k))));
     mat.opacity = opacity * (1 - k) * Math.min(1, t * 12);
@@ -1951,7 +1953,7 @@ const sprMat = hex => sprMats[hex] ||= new THREE.SpriteMaterial({ map: softTex, 
 const addSprite = (hex, op = 1) => new THREE.Sprite(new THREE.SpriteMaterial({ map: softTex, color: hex, transparent: true, opacity: op, blending: THREE.AdditiveBlending, depthWrite: false }));
 const glowSprite = (hex, op = 1) => { const s = addSprite(hex, op); s.material.depthTest = false; s.renderOrder = 5; return s; };   // light that shows through the plate it hits
 function later(t, fn) { fx.push(dt => { t -= dt; if (t > 0) return true; fn(); return false; }); }   // a delay that pauses with the sim
-const ride = (o, dt) => { o.position.z -= S.groundV * dt; };       // impact debris moves with the ground, so it trails a walking walker
+const ride = (o, dt) => { o.position.z -= S.fv * dt; };       // impact debris moves with the ground, so it trails a walking walker
 
 function sparks(p, n, hex, spd = 3, sz = 0.05) {
   const sc = S.sc, mat = sprMat(hex);
@@ -2026,7 +2028,7 @@ function updGroundFx(dt) {
     if (d.t >= d.life || d.m.position.z < -40 * S.sc) dropScorch(d);
   }
   for (let i = fires.length - 1; i >= 0; i--) {
-    const f = fires[i]; f.t += dt; f.z -= S.groundV * dt;
+    const f = fires[i]; f.t += dt; f.z -= S.fv * dt;
     const k = Math.min(1, f.t * 4) * Math.max(0, Math.min(1, (f.life - f.t) / 1.2));
     for (const q of f.fl) {
       ride(q.s, dt);
@@ -2117,7 +2119,7 @@ function placeTargets() {
 }
 placeTargets();
 const tgtCenter = (t, out = V()) => t.tilt.localToWorld(out.set(0, t.cy, 0));
-const distM = t => Math.hypot(t.g.position.x, t.g.position.z) * 2.7;            // from the walker, which stays at the origin
+const distM = t => Math.hypot(t.g.position.x - walkerW.position.x, t.g.position.z - walkerW.position.z) * 2.7;            // from the walker, which stays at the origin
 const inRange = (w, t) => !t.dead && rangeF(w, distM(t)) > 0;
 function hitTarget(t, amt, hex, push = 0) {                        // the look of a hit: heat glow and a rock back
   if (!t || t.dead) return;
@@ -2237,7 +2239,7 @@ let lblT = 0;
 function updTgtLabels(dt) {
   const so = { x: 0, y: 0, on: false };
   for (let i = dmgNums.length - 1; i >= 0; i--) {
-    const n = dmgNums[i]; n.t += dt; n.p.z -= S.groundV * dt;
+    const n = dmgNums[i]; n.t += dt; n.p.z -= S.fv * dt;
     screenOf(n.p, so); const k = n.t / 1.2;
     n.el.style.transform = `translate(${so.x + n.dx}px, ${so.y - 40 * smooth(Math.min(1, k * 1.3))}px) translate(0, -50%) scale(${n.big ? 1.25 : 1})`;
     n.el.style.opacity = so.on ? Math.min(1, (1 - k) * 3) : 0;
@@ -2282,7 +2284,7 @@ function blast(p, sz, w, opt = {}) {
   const dur = 0.55 + 0.12 * L, c0 = core.position.clone(); let t = 0;
   fx.push(dt => {
     t += dt; const k = t / dur;
-    c0.z -= S.groundV * dt; if (ring) ride(ring, dt); if (dome) ride(dome, dt); boomLight.position.z -= S.groundV * dt;
+    c0.z -= S.fv * dt; if (ring) ride(ring, dt); if (dome) ride(dome, dt); boomLight.position.z -= S.fv * dt;
     core.position.copy(c0); core.scale.setScalar(sz * (0.5 + 1.3 * smooth(k * 3))); core.material.opacity = Math.max(0, 1 - k * 2.6);
     for (const f of fire) {
       const g = smooth(Math.min(1, k * 1.4));
@@ -2359,7 +2361,7 @@ function spawnGrenade(from = podMuzzle, w = 'grenade') {
     if (can.position.y <= r && v.y < 0) {
       bounces++;
       if (bounces >= 2) { scene.remove(can); can.position.y = 0; blast(can.position, 0.62 * k * sc, w); return false; }
-      can.position.y = r; v.y = -v.y * 0.42; v.x *= 0.62; v.z = -S.groundV + (v.z + S.groundV) * 0.62;   // friction pulls it toward the ground's speed
+      can.position.y = r; v.y = -v.y * 0.42; v.x *= 0.62; v.z = -S.fv + (v.z + S.fv) * 0.62;   // friction pulls it toward the ground's speed
       axis.set(rnd(1), rnd(0.3), rnd(1)).normalize(); spin *= 0.6 + Math.random() * 0.5;
       puff(can.position, V(rnd(0.4), 0.3, rnd(0.4)), { color: 0x8c8274, r0: 0.04 * sc, r1: 0.22 * sc, life: 0.8, opacity: 0.4 });
     }
@@ -2505,7 +2507,7 @@ function flameBit(P, D, L, k, sc, w, boost = 1) {
   let t = 0, landed = false;
   fx.push(dt => {
     t += dt; const q = t / life, dr = Math.exp(-2.6 * dt);
-    v.x *= dr; v.y *= dr; v.z = -S.groundV + (v.z + S.groundV) * dr;       // air drag toward the still air (the ground's frame)
+    v.x *= dr; v.y *= dr; v.z = -S.fv + (v.z + S.fv) * dr;       // air drag toward the still air (the ground's frame)
     v.y += (q < 0.3 ? -2.5 : 1.6) * sc * dt;                               // the fuel falls a little, then the burning gas rises
     s.position.addScaledVector(v, dt); s.position.x += WX.wx * q * dt; s.position.z += WX.wz * q * dt;
     if (s.position.y < floor) {
@@ -2585,7 +2587,7 @@ function updateWeather(dt) {
   const hw = (cam.right - cam.left) / 2 / cam.zoom, hh = (cam.top - cam.bottom) / 2 / cam.zoom;
   const B = Math.max(hw, hh) * 1.5 + 2, H = Math.max(hh * 2.4, 6) + 2, cx = controls.target.x, cz = controls.target.z;
   const pxPerUnit = innerHeight / (2 * hh);
-  const air = V(WX.wx, 0, WX.wz - S.groundV);                     // air relative to the scene (the floor scrolls under the walker)
+  const air = V(WX.wx, 0, WX.wz - S.fv);                     // air relative to the scene (the floor scrolls under the walker)
   const gust = WX.gust = 1 + 0.35 * Math.sin(wxT * 0.9) * Math.sin(wxT * 2.3 + 1) * Math.min(1, WX.wind / 6);   // gusts
   const adv = (U, n, vx, vy, vz, jit) => { for (let i = 0; i < n; i++) { const j = i * 3;
       U[j] += (vx + (jit ? jit(i, 0) : 0)) * dt / (2 * B); U[j + 1] += vy * dt / H; U[j + 2] += (vz + (jit ? jit(i, 2) : 0)) * dt / (2 * B);
@@ -2660,7 +2662,7 @@ function stompRing(x, z, k) {                               // a heavy footfall 
   let t = 0; const dur = 0.55;
   fx.push(dt => {
     t += dt; const q = t / dur;
-    ring.position.z -= S.groundV * dt;
+    ring.position.z -= S.fv * dt;
     ring.scale.setScalar(k * (0.25 + 1.1 * smooth(q))); mat.opacity = 0.35 * (1 - q);
     if (q >= 1) { scene.remove(ring); ring.geometry.dispose(); mat.dispose(); return false; }
     return true;
@@ -2701,14 +2703,14 @@ function addPrint(x, z, yaw, k = 1, w = 1) {
   const m = new THREE.Mesh(printGeo, mat);
   m.rotation.y = yaw; m.position.set(x, 0.003, z); m.scale.setScalar(k);
   scene.add(m);
-  prints.push({ m, mat, op, zf: z + S.scrollW, age: 0 });
+  prints.push({ m, mat, op, zf: z + S.scrollF, age: 0 });
   if (prints.length > 90) dropPrint(0);
 }
 function dropPrint(i) { const p = prints[i]; scene.remove(p.m); p.mat.dispose(); prints.splice(i, 1); }
 function updPrints(dt) {
   for (let i = prints.length - 1; i >= 0; i--) {
     const p = prints[i]; p.age += dt;
-    p.m.position.z = p.zf - S.scrollW;
+    p.m.position.z = p.zf - S.scrollF;
     p.mat.opacity = p.op * (1 - smooth((p.age - PRINT_LIFE) / PRINT_FADE));
     if (p.age > PRINT_LIFE + PRINT_FADE || p.m.position.z < -30) dropPrint(i);
   }
@@ -2759,7 +2761,7 @@ const S = {
   weap: {}, speed: 1, paused: false,
   aim: 'center', yaw: 0, pitch: 0, cursorYaw: 0,
   strideScale: 1, walkStride: 1, runStride: 1, liftScale: 1, shake: 0,
-  weight: 1, sizeFollows: true, sc: 1, scrollW: 0, thud: 0, braced: false, tuning: false, rate: 1, strength: 2.3, gw: 0, sim: true, overloaded: false, amble: false, oneAtATime: false, limb: 1, legSpeed: 0.35, jets: true, jetTW: 1.8, jetBurn: 1.2, jetForward: 6, jet: 0, stance: 0, stanceAuto: true, geomAvg: 1, look: 'art', converted: false,
+  weight: 1, sizeFollows: true, sc: 1, scrollW: 0, scrollF: 0, fv: 0, thud: 0, braced: false, tuning: false, rate: 1, strength: 2.3, gw: 0, sim: true, overloaded: false, amble: false, oneAtATime: false, limb: 1, legSpeed: 0.35, jets: true, jetTW: 1.8, jetBurn: 1.2, jetForward: 6, jet: 0, stance: 0, stanceAuto: true, geomAvg: 1, look: 'art', converted: false,
   kneeFwd: false, legStyle: 'spider', hullLook: 'std', rigid: false, upper: 0.3, twin: false, rods: false, heightM: 6, yawV: 0, recoil: 0.15,
 };
 
@@ -3428,7 +3430,7 @@ function pose(dt) {
       const th = J.thr[i];
       if (th !== J.last) {
         logEvent(th === 1 ? 'jets · ignite' : th === -1 ? 'jets · retro burn' : 'jets · cut');
-        if (th === 1 && OV.dust) addScorch(0, 0, S.sc);
+        if (th === 1 && OV.dust) addScorch(walkerW.position.x, walkerW.position.z, S.sc);
         J.last = th;
       }
       S.jet = Math.abs(th);
@@ -3479,10 +3481,12 @@ function pose(dt) {
   S.scroll += vLocal * dt;                 // rig units: feet lock against this
   S.groundV = vLocal * sc;                 // world units: grid, prints, explosions ride this
   S.scrollW += S.groundV * dt;
+  S.fv = BT?.on ? 0 : S.groundV; S.scrollF += S.fv * dt;          // effects ride the floor only on the treadmill
   grid.position.z = -(S.scrollW % 1);
 
   // legs
   frame.updateMatrixWorld(true);
+  const wInv = walkerW.matrixWorld.clone().invert(), wQ = walkerW.quaternion, toW = (x, y, z) => walkerW.localToWorld(V(x, y, z));
   const lift = S.p.lift * S.liftScale * sr * strideMul;
   const planted = [];
   // catch step: tipped past what the feet can hold (a big recoil, a hard hit), the next foot goes down under the
@@ -3530,7 +3534,7 @@ function pose(dt) {
     if (L.sz > 0) { target.z += 0.45 * buckle; target.x *= 1 + 0.25 * buckle; }
     else { target.x *= 1 + 0.15 * buckle; target.z -= 0.1 * buckle; }
     if (air > 0) target.set(L.rest.x, rootY + 0.01, L.rest.z);        // in the air the legs hang fully extended under the hips
-    hipW.copy(L.hip).applyMatrix4(frame.matrixWorld);
+    hipW.copy(L.hip).applyMatrix4(frame.matrixWorld).applyMatrix4(wInv);   // the legs work in the walker's own frame (identity off battle)
     const ank = ankleOf(L) * sc;
     // the ankle sits forward (+) or back (−) of the foot's centre. The leg keeps its reach and stance: the ankle stays
     // where the leg puts it and the foot shifts the other way under it (moving the ankle instead would overreach a
@@ -3620,19 +3624,20 @@ function pose(dt) {
     if (L.planted && !was) {
       L.landT = 0;
       if (L.maxY > 0.03) {
-        if (OV.prints) addPrint(footW.x, footW.z, L.sx * 0.22, sc * (0.55 + 0.45 * S.limb), wt);
+        if (OV.prints) { const fw = walkerW.localToWorld(V(footW.x, 0, footW.z)); addPrint(fw.x, fw.z, L.sx * 0.22 + walkerW.rotation.y, sc * (0.55 + 0.45 * S.limb), wt); }
         const impact = Math.abs(PH.vy) + Math.abs(PH.wr) * 2 + Math.abs(PH.wp) * 2;          // body speed when the foot catches it, m/s
         if (L.mech) for (const t of L.toes) t.w -= clamp(2.5 + 4 * impact, 2.5, 9);         // the load flexes the toes up
         S.shake = Math.max(S.shake, Math.min(0.3, impact * 0.08 * Math.sqrt(sc)));
-        if (wt >= 2 && sr > 0.2) stompRing(footW.x, footW.z, sc * Math.sqrt(wt / 2));
+        const fw0 = toW(footW.x, 0, footW.z);
+        if (wt >= 2 && sr > 0.2) stompRing(fw0.x, fw0.z, sc * Math.sqrt(wt / 2));
         const hard = S.body?.name === 'jump';
-        if (OV.dust) dustKick(footW.x, footW.z, sc * (0.5 + 0.35 * Math.sqrt(Math.min(wt, 6))) * (hard ? 1.6 : 1), hard ? 8 : wt >= 2 ? 6 : 4);
-        if (hard && OV.steam) steamVent(hipW, V(L.sx, 0.1, 0), sc, 4);
+        if (OV.dust) dustKick(fw0.x, fw0.z, sc * (0.5 + 0.35 * Math.sqrt(Math.min(wt, 6))) * (hard ? 1.6 : 1), hard ? 8 : wt >= 2 ? 6 : 4);
+        if (hard && OV.steam) steamVent(toW(hipW.x, hipW.y, hipW.z), V(L.sx, 0.1, 0).applyQuaternion(wQ), sc, 4);
         logEvent(hard ? `land · ${L.n}` : `plant · ${L.n}`);
       }
     }
     if (!L.planted && was && air < 0.05 && sr > 0.2) {
-      if (OV.steam) steamVent(kneeW, V(L.sx * 0.9, 0.2, -0.3), sc * Math.sqrt(Math.min(wt, 2)), 3);
+      if (OV.steam) steamVent(toW(kneeW.x, kneeW.y, kneeW.z), V(L.sx * 0.9, 0.2, -0.3).applyQuaternion(wQ), sc * Math.sqrt(Math.min(wt, 2)), 3);
       logEvent(`liftoff · ${L.n} · steam`);
     }
     if (phi > 0.001 && stance) L.footPos.set(target.x, 0, target.z);   // on its toe: still the planted point
@@ -3662,7 +3667,7 @@ function pose(dt) {
   // turret aim
   let yawT = 0, pitchT = 0;
   if (S.aim === 'sweep') yawT = 0.6 * Math.sin(S.time * 0.6);
-  if (S.aim === 'cursor') yawT = S.cursorYaw;
+  if (S.aim === 'cursor') { yawT = S.cursorYaw; pitchT += S.aimPitch || 0; }   // battle: up or down at the target too
   const rl = S.weap.reload; let rb = 0;
   if (rl) { rb = bump(rl.t / rl.dur); yawT *= 1 - smooth(rl.t / (rl.dur * 0.35)); pitchT += 0.3 * rb; }
   yawT = yawT * (1 - droop) + 0.35 * droop + yawAdd; pitchT = pitchT * (1 - droop) - 0.28 * droop;
@@ -3763,7 +3768,7 @@ function addScorch(x, z, k) {
   const mat = new THREE.MeshBasicMaterial({ map: scorchTex, color: 0x05070a, transparent: true, opacity: 0.7, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3 });
   const m = new THREE.Mesh(new THREE.PlaneGeometry(2.6 * k, 2.6 * k).rotateX(-Math.PI / 2), mat);
   m.position.set(x, 0.004, z); scene.add(m);
-  prints.push({ m, mat, op: 0.7, zf: z + S.scrollW, age: 0 });
+  prints.push({ m, mat, op: 0.7, zf: z + S.scrollF, age: 0 });
 }
 let jetAcc = 0;
 function jetFx(dt) {
@@ -6121,7 +6126,7 @@ function shFit() {                                                  // the walke
   for (const o of crBones()) { if (!crVis(o)) continue; if (!o.geometry.boundingBox) o.geometry.computeBoundingBox(); shB.copy(o.geometry.boundingBox).applyMatrix4(o.matrixWorld); shBox.union(shB); }
   if (shBox.isEmpty()) return;
   const c = shBox.getCenter(V()), h = shBox.getSize(V()).multiplyScalar(0.5), m = Math.max(h.x, h.y, h.z);
-  SHLD.tc = c; SHLD.tr = V(Math.max(h.x * 1.35, m * 0.55), Math.max(h.y * 1.3, m * 0.6), Math.max(h.z * 1.35, m * 0.55)).addScalar(0.15 * S.sc);
+  SHLD.tc = c.sub(walkerW.position); SHLD.tr = V(Math.max(h.x * 1.35, m * 0.55), Math.max(h.y * 1.3, m * 0.6), Math.max(h.z * 1.35, m * 0.55)).addScalar(0.15 * S.sc);
 }
 // sparks and a short streak glancing off along the surface, in the round's direction of travel D (N: the surface normal)
 function shGlance(p, D, N, n, H) {
@@ -6272,7 +6277,9 @@ function shieldTick(dt) {
   SHLD.t += dt; shU.uTime.value = SHLD.t;
   if (DTH?.on && SHLD.on && SHLD.state === 'up') shieldBreak();             // W57: it collapses when the walker dies
   SHLD.fitT -= dt; if (SHLD.fitT <= 0) { SHLD.fitT = 0.25; shFit(); }
-  if (SHLD.tc) { const k = 1 - Math.exp(-6 * dt); SHLD.c.lerp(SHLD.tc, k); SHLD.r.lerp(SHLD.tr, k); }
+  SHLD.cr ||= SHLD.c.clone();
+  if (SHLD.tc) { const k = 1 - Math.exp(-6 * dt); SHLD.cr.lerp(SHLD.tc, k); SHLD.r.lerp(SHLD.tr, k); }
+  SHLD.c.copy(SHLD.cr).add(walkerW.position);
   shMesh.position.copy(SHLD.c); shMesh.scale.copy(SHLD.r);
   // state
   if (SHLD.state === 'breaking') { SHLD.brk = Math.min(1, SHLD.brk + dt / 0.55); if (SHLD.brk >= 1) SHLD.state = 'down'; }
@@ -6386,7 +6393,8 @@ function deathStep(dt) {
   if (t >= DTH_FALL0 && !DTH.pivot) {
     topple.updateMatrixWorld(true);
     const bx = new THREE.Box3(), b1 = new THREE.Box3();
-    for (const o of crBones()) { if (!crVis(o)) continue; if (!o.geometry.boundingBox) o.geometry.computeBoundingBox(); b1.copy(o.geometry.boundingBox).applyMatrix4(o.matrixWorld); bx.union(b1); }
+    const toLoc = walkerW.matrixWorld.clone().invert(), mm = new THREE.Matrix4();
+    for (const o of crBones()) { if (!crVis(o)) continue; if (!o.geometry.boundingBox) o.geometry.computeBoundingBox(); b1.copy(o.geometry.boundingBox).applyMatrix4(mm.multiplyMatrices(toLoc, o.matrixWorld)); bx.union(b1); }
     const a = rnd(0.55), dir = V(Math.sin(a), 0, Math.cos(a)), c = bx.getCenter(V()), h = bx.getSize(V()).multiplyScalar(0.5);
     const e = h.x * Math.abs(dir.x) + h.z * Math.abs(dir.z);
     DTH.pivot = V(c.x + dir.x * e, 0, c.z + dir.z * e); DTH.axis = new THREE.Vector3().crossVectors(Y_AXIS, dir).normalize(); DTH.dir = dir; DTH.h = h.y;
@@ -6402,7 +6410,7 @@ function deathStep(dt) {
       if (fxOk) {
         S.shake = Math.max(S.shake, 0.22); logEvent('down · falls over');
         if (OV.dust !== false) for (let i = 0; i < 10; i++) { const f = Math.random() * DTH.h * 1.6;
-          puff(DTH.pivot.clone().addScaledVector(DTH.dir, f).add(V(rnd(0.6 * sc), 0.05, rnd(0.6 * sc))), V(rnd(1.2), 0.35, rnd(1.2)), { color: 0x8a7e6c, r0: 0.25 * sc, r1: 1.3 * sc, life: 1.6, opacity: 0.35, rise: 0.15 }); }
+          puff(walkerW.localToWorld(DTH.pivot.clone().addScaledVector(DTH.dir, f)).add(V(rnd(0.6 * sc), 0.05, rnd(0.6 * sc))), V(rnd(1.2), 0.35, rnd(1.2)), { color: 0x8a7e6c, r0: 0.25 * sc, r1: 1.3 * sc, life: 1.6, opacity: 0.35, rise: 0.15 }); }
       }
     }
   }
@@ -6643,8 +6651,10 @@ document.getElementById('ptSave').addEventListener('click', async e => {
 /* ---------- B1–B5 battle mode (owner, 2026-12-01): "a battle mode button to test a new game play mode". The walker on a
    full Bulwark map (the game's own 3D ground and obstructions, plus many new obstructions), a joystick on the left, up to
    4 weapons on the right, a battery-powered shield, enemies from every direction, and the weapons turned to the closest.
-   The viewer is a treadmill (the walker stays at the origin facing +z), so the world moves: the map and the enemies sit
-   at R(-H)(p - P) for the walker's world position P and heading H. Tech plan §2.13. ---------- */
+   The map, the enemies, shadows and effects stay put in the world and the walker really moves: walkerW carries it to its
+   world position P and heading H, while inside it the treadmill still runs (feet slide back at the floor speed and the
+   group moves forward at the same speed, so they stay planted). Effects stop riding the floor in battle (S.fv = 0).
+   Tech plan §2.13. ---------- */
 var BT = { on: false, loading: false, ready: false, slug: 'artillery-map-1', world: 'meadow', CELL: 8 * U_,
   P: V(), H: 0, camYaw: 0, zoom: 1, joy: { x: 0, y: 0, id: null }, keys: {}, hold: {}, batt: 1, lastHit: -9, hp: 100,
   wave: 0, score: 0, waveAt: 0, spawnQ: [], over: false, overAt: 0, list: [], keep: null, wasUp: true,
@@ -6711,7 +6721,13 @@ async function btLoad() {
   const mapS = new THREE.Group(); mapS.scale.setScalar(BT.CELL);
   mapS.add(ground.group, obs.group); if (decals) mapS.add(decals.group);
   mapS.add(btProps(props, palette));
-  mapS.traverse(o => { if (o.isMesh) { o.receiveShadow = true; } });
+  mapS.traverse(o => {
+    if (!o.isMesh) return; o.receiveShadow = true;
+    if (o.name === 'ground-apron') {                                // a finer grid, so the haze reaches the far ground evenly
+      const g = o.geometry; g.computeBoundingBox(); const sz = g.boundingBox.getSize(V());
+      o.geometry = new THREE.PlaneGeometry(sz.x, sz.z, 48, 48).rotateX(-Math.PI / 2); g.dispose();
+    }
+  });
   const root = new THREE.Group(); root.name = 'battle-map'; root.add(mapS); root.visible = false; scene.add(root);
   Object.assign(BT, { root, cols, rows, blk, ready: true, start: V((base.x + 0.5) * BT.CELL, 0, (base.y + 0.5) * BT.CELL), sky: light.clear });
   // the enemy pool: the target-practice targets, so every weapon's damage, splash, chaining and burning works on them
@@ -6767,11 +6783,6 @@ function btProps(props, pal) {                                      // flat-shad
   return m;
 }
 
-/* world ↔ scene: the walker is at the origin facing +z */
-function btToScene(x, z, out = V()) {
-  const dx = x - BT.P.x, dz = z - BT.P.z, c = Math.cos(BT.H), s = Math.sin(BT.H);
-  return out.set(dx * c - dz * s, 0, dx * s + dz * c);
-}
 const btCellAt = (x, z) => { const cx = Math.floor(x / BT.CELL), cz = Math.floor(z / BT.CELL); return cx < 0 || cz < 0 || cx >= BT.cols || cz >= BT.rows ? -1 : cz * BT.cols + cx; };
 function btFree(x, z, r) {                                          // the footprint circle clear of blocked cells and inside the map
   for (let k = 0; k <= 8; k++) {
@@ -6812,8 +6823,9 @@ async function btOpen() {
   }
   btEl('btLoad').hidden = true;
   BT.saved = { bg: scene.background, aim: S.aim, yaw: S.cursorYaw, shOn: SHLD.on, rangeOn: RANGE.on, list: RANGE.list, loop: S.loop, grid: grid.visible, person: person.visible, spY: shadowPlane.position.y };
-  RANGE.list = BT.list; RANGE.on = true; BT.on = true; BT.root.visible = true;
-  grid.visible = false; person.visible = false; shadowPlane.position.y = 0.03; scene.background = new THREE.Color(BT_SKY);
+  RANGE.list = BT.list; RANGE.on = true; BT.on = true; BT.root.visible = true; BT.sunK ||= 1;
+  grid.visible = false; person.visible = false; shadowPlane.visible = false; scene.background = new THREE.Color(BT_SKY);   // the map's own ground takes the shadows
+  { const e = 30 * Math.max(1, S.sc); BT.sunK = Math.max(1, e / 7); Object.assign(sun.shadow.camera, { left: -e, right: e, top: e, bottom: -e, near: 1, far: 60 + e * 3 }); sun.shadow.camera.updateProjectionMatrix(); }
   S.aim = 'cursor'; SHLD.on = true;
   btReset();
   location.hash.includes('battle') || history.replaceState(null, '', location.pathname + location.search + '#battle');
@@ -6825,7 +6837,8 @@ function btClose() {
   for (const t of BT.list) { t.free = true; t.g.visible = false; if (t.lbl) t.lbl.hidden = true; }
   for (const s of BT.shots) s.m.visible = false; BT.shots.forEach(s => s.live = false);
   const k = BT.saved; RANGE.list = k.list; RANGE.on = k.rangeOn; S.aim = k.aim; S.cursorYaw = k.yaw; SHLD.on = k.shOn;
-  grid.visible = k.grid; person.visible = k.person; shadowPlane.position.y = k.spY; scene.background = k.bg;
+  grid.visible = k.grid; person.visible = k.person; shadowPlane.visible = true; scene.background = k.bg; S.aimPitch = 0;
+  walkerW.position.set(0, 0, 0); walkerW.rotation.y = 0; sun.target.position.set(0, 0, 0); sun.target.updateMatrixWorld(); crShadowBox(false);
   if (isDown()) act('idle'); else act(k.loop in LOOP ? k.loop : 'idle');
   document.body.classList.remove('battle'); btEl('battle').hidden = true; btEl('btOver').hidden = true;
   if (location.hash === '#battle') history.replaceState(null, '', location.pathname + location.search);
@@ -6911,8 +6924,7 @@ function btSpawn(cls) {
 }
 function btPose(t, dt) {                                            // called from updRange for each enemy
   if (!t.dead && !BT.over) btAI(t, dt);
-  btToScene(t.wx, t.wz, t.g.position);
-  t.g.rotation.y = t.wyaw - BT.H;
+  t.g.position.set(t.wx, 0, t.wz); t.g.rotation.y = t.wyaw;
   if (t.cls === 'inf' && t.moving && !t.dead) t.tilt.position.y = Math.abs(Math.sin(S.time * 7 + t.bob)) * 0.05;
 }
 function btAI(t, dt) {
@@ -6950,7 +6962,7 @@ const btShotGeo = new THREE.BoxGeometry(1, 1, 1).translate(0, 0, -0.5);
 function btEnemyShot(t) {
   const F = t.F, from = tgtCenter(t).add(V(0, t.cy * 0.3, 0));
   const shield = SHLD.on && SHLD.state === 'up';
-  const toward = V(-from.x, 0, -from.z).normalize();               // from the enemy to the walker
+  const toward = V(BT.P.x - from.x, 0, BT.P.z - from.z).normalize();   // from the enemy to the walker
   let to;
   if (shield) to = SHLD.c.clone().addScaledVector(V(-toward.x * SHLD.r.x, (Math.random() - 0.2) * SHLD.r.y * 0.6, -toward.z * SHLD.r.z), 0.95);
   else { frame.getWorldPosition(tmp); to = tmp.clone().add(V(rnd(0.5 * S.sc), rnd(0.4 * S.sc), rnd(0.5 * S.sc))); }
@@ -6958,7 +6970,7 @@ function btEnemyShot(t) {
   let s = BT.shots.find(x => !x.live);
   if (!s) { s = { m: new THREE.Mesh(btShotGeo, btShotMat.clone()) }; s.m.renderOrder = 4; scene.add(s.m); BT.shots.push(s); }
   // the shot is kept in world space so it stays on its line while the walker turns
-  Object.assign(s, { live: true, t: 0, dur, t0: t, w0: { x: BT.P.x, z: BT.P.z, H: BT.H }, from: from.clone(), to: to.clone(), F, shield });
+  Object.assign(s, { live: true, t: 0, dur, t0: t, from: from.clone(), to: to.clone(), F, shield });
   s.m.material.color.setHex(F.col); s.m.visible = true;
   sparks(from, 3, F.col, 2, 0.04);
 }
@@ -6988,16 +7000,15 @@ function btTick(dt, rdt) {
   if (BT.msgT && S.time > BT.msgT) { btEl('btMsg').classList.remove('show'); BT.msgT = 0; }
   // drive
   const kx = (BT.keys.r ? 1 : 0) - (BT.keys.l ? 1 : 0), ky = (BT.keys.u ? 1 : 0) - (BT.keys.d ? 1 : 0);
-  let jx = BT.joy.x + kx, jy = -BT.joy.y + ky; const k = Math.min(1, Math.hypot(jx, jy));
+  // tank steering (owner, 2026-12-01): up walks forward (further runs), right turns right, left turns left, down stops
+  const jx = clamp(BT.joy.x + kx, -1, 1), jy = clamp(-BT.joy.y + ky, -1, 1);
   let want = 'idle';
-  if (k > 0.15 && !isDown() && !BT.over) {
-    const a = Math.atan2(jx, jy), goal = BT.camYaw + a, err = Math.atan2(Math.sin(goal - BT.H), Math.cos(goal - BT.H));
+  if (!isDown() && !BT.over) {
     const rate = 1.25 / Math.sqrt(Math.max(0.6, S.weight));
-    BT.H += clamp(err, -rate * dt, rate * dt);
-    want = Math.abs(err) > 1.9 ? 'walk' : k > 0.7 ? 'run' : 'walk';
-    // a wall just ahead: stop and only turn
-    const ahead = 0.6 * BT.wr + 1.2 * S.sc;
-    if (!btFree(BT.P.x + Math.sin(BT.H) * ahead, BT.P.z + Math.cos(BT.H) * ahead, BT.wr * 0.8)) want = 'idle';
+    if (Math.abs(jx) > 0.12) BT.H -= Math.sign(jx) * Math.min(1, (Math.abs(jx) - 0.12) / 0.6) * rate * dt;   // heading grows to the left (+x)
+    if (jy > 0.15) want = jy > 0.75 ? 'run' : 'walk';
+    const ahead = 0.6 * BT.wr + 1.2 * S.sc;                        // a wall just ahead: stop, turning still works
+    if (want !== 'idle' && !btFree(BT.P.x + Math.sin(BT.H) * ahead, BT.P.z + Math.cos(BT.H) * ahead, BT.wr * 0.8)) want = 'idle';
   }
   if (!isDown() && !BT.over && S.loop !== want && !S.body) act(want);
   if (!isDown()) {
@@ -7005,9 +7016,9 @@ function btTick(dt, rdt) {
     if (btFree(nx, nz, BT.wr)) { BT.P.x = nx; BT.P.z = nz; } else if (btFree(nx, BT.P.z, BT.wr)) BT.P.x = nx; else if (btFree(BT.P.x, nz, BT.wr)) BT.P.z = nz;
   }
   BT.camYaw += Math.atan2(Math.sin(BT.H - BT.camYaw), Math.cos(BT.H - BT.camYaw)) * Math.min(1, 1.8 * rdt);
-  // the map under the walker, and the enemies again now the walker has moved this frame
-  BT.root.rotation.y = -BT.H; btToScene(0, 0, BT.root.position);
-  for (const t of BT.list) if (!t.free) { btToScene(t.wx, t.wz, t.g.position); t.g.rotation.y = t.wyaw - BT.H; }
+  // the walker in the world; the sun and its shadow box come along, the sun's direction stays fixed
+  walkerW.position.set(BT.P.x, 0, BT.P.z); walkerW.rotation.y = BT.H; walkerW.updateMatrixWorld(true);
+  sun.target.position.set(BT.P.x, 0, BT.P.z); sun.target.updateMatrixWorld(); sun.position.set(BT.P.x + 5 * BT.sunK, 10 * BT.sunK, BT.P.z + 6 * BT.sunK);
   btFlow();
   // waves
   const alive = BT.list.filter(t => !t.free && !t.dead).length;
@@ -7024,9 +7035,12 @@ function btTick(dt, rdt) {
   btShots(dt);
   // aim at the closest live enemy
   let best = null, bd = Infinity;
-  for (const t of BT.list) { if (t.free || t.dead) continue; const d = t.g.position.lengthSq(); if (d < bd) { bd = d; best = t; } }
-  if (best && !isDown()) { turret.getWorldPosition(tmp); const c = tgtCenter(best); S.cursorYaw = clamp(Math.atan2(c.x - tmp.x, c.z - tmp.z), -2.6, 2.6); }
-  else S.cursorYaw = 0;
+  for (const t of BT.list) { if (t.free || t.dead) continue; const d = (t.g.position.x - BT.P.x) ** 2 + (t.g.position.z - BT.P.z) ** 2; if (d < bd) { bd = d; best = t; } }
+  if (best && !isDown()) {                                          // the body turns to it and the weapons tilt to it
+    const c = walkerW.worldToLocal(tgtCenter(best)), tp = walkerW.worldToLocal(turret.getWorldPosition(tmp));
+    S.cursorYaw = clamp(Math.atan2(c.x - tp.x, c.z - tp.z), -2.6, 2.6);
+    S.aimPitch = clamp(Math.atan2(c.y - tp.y, Math.hypot(c.x - tp.x, c.z - tp.z)), -0.35, 0.45);
+  } else { S.cursorYaw = 0; S.aimPitch = 0; }
   BT.aimAt = best;
   // held weapons fire again as each cycle ends
   for (const w of BT.weap || []) if (BT.hold[w] && !S.weap[w] && !isDown()) act(w);
@@ -7058,10 +7072,10 @@ function btHud() {
   }
 }
 function btCamera() {                                               // a chase camera that lags the walker's heading
-  const sc = Math.max(0.6, S.sc), a = BT.camYaw - BT.H, D = 14 * sc * BT.zoom, h = 10.5 * sc * BT.zoom;
+  const sc = Math.max(0.6, S.sc), a = BT.camYaw, D = 14 * sc * BT.zoom, h = 10.5 * sc * BT.zoom, P = BT.P;
   bcam.aspect = innerWidth / innerHeight; bcam.fov = innerWidth < innerHeight ? 62 : 48; bcam.updateProjectionMatrix();
-  bcam.position.set(-Math.sin(a) * D, h, -Math.cos(a) * D);
-  bcam.lookAt(Math.sin(a) * 6 * sc, 2.2 * sc, Math.cos(a) * 6 * sc);
+  bcam.position.set(P.x - Math.sin(a) * D, h, P.z - Math.cos(a) * D);
+  bcam.lookAt(P.x + Math.sin(a) * 6 * sc, 2.2 * sc, P.z + Math.cos(a) * 6 * sc);
   if (scene.fog) { scene.fog.color.setHex(BT_SKY); scene.fog.near = 38 * sc; scene.fog.far = 150 * sc; }
 }
 if (/(^|[#&])battle\b/.test(location.hash)) setTimeout(btOpen, 400);
