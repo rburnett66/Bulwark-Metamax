@@ -376,6 +376,62 @@
   @media (prefers-reduced-motion:reduce){
     *{transition:none!important}
   }
+  /* ---------- battle mode (B1–B5, 2026-12-01) ---------- */
+  body.battle #tgtLayer .tl > span{display:none}
+  body.battle > :not(canvas):not(#tgtLayer):not(#battle):not(script):not(.errbox){display:none !important}
+  #battle{position:fixed;inset:0;z-index:40;pointer-events:none;user-select:none;-webkit-user-select:none;touch-action:none;
+    font-family:"Barlow Semi Condensed","Barlow",system-ui,sans-serif}
+  #battle .bt-top{position:absolute;left:max(14px,env(safe-area-inset-left));right:max(14px,env(safe-area-inset-right));top:max(12px,env(safe-area-inset-top));
+    display:flex;align-items:flex-start;gap:14px}
+  #battle .bt-gauges{display:grid;gap:7px;min-width:min(42vw,260px)}
+  #battle .bt-g{display:grid;grid-template-columns:62px 1fr 38px;align-items:center;gap:8px;font-size:14px;font-weight:600;letter-spacing:.02em;
+    text-shadow:0 1px 2px rgba(0,0,0,.6)}
+  #battle .bt-bar{height:12px;border-radius:6px;background:rgba(10,14,20,.62);box-shadow:inset 0 0 0 1px rgba(255,255,255,.12);overflow:hidden}
+  #battle .bt-bar i{display:block;height:100%;width:100%;border-radius:6px;transition:width .12s linear}
+  #battle .bt-batt i{background:linear-gradient(90deg,#3fb6e0,#9be8ff)}
+  #battle .bt-batt.low i{background:linear-gradient(90deg,#c0503a,#f08a5a)}
+  #battle .bt-batt.down i{background:repeating-linear-gradient(135deg,#3a5568 0 6px,#2c4152 6px 12px)}
+  #battle .bt-arm i{background:linear-gradient(90deg,#d98a2b,#f2c46a)}
+  #battle .bt-arm.low i{background:linear-gradient(90deg,#b43a2a,#e8664a)}
+  #battle .bt-g output{font-variant-numeric:tabular-nums;text-align:right;color:var(--muted)}
+  #battle .bt-score{margin-left:auto;margin-right:auto;text-align:center;line-height:1.1;text-shadow:0 1px 3px rgba(0,0,0,.7)}
+  #battle .bt-score b{display:block;font-size:26px;font-weight:600;font-variant-numeric:tabular-nums}
+  #battle .bt-score span{font-size:14px;color:#d5dde6}
+  #battle .bt-exit{pointer-events:auto;border:0;border-radius:10px;padding:9px 14px;background:rgba(20,26,35,.78);color:var(--text);font-weight:600;cursor:pointer;
+    box-shadow:inset 0 0 0 1px var(--line)}
+  #battle .bt-stick{position:absolute;left:max(22px,env(safe-area-inset-left));bottom:max(26px,env(safe-area-inset-bottom));width:168px;height:168px;border-radius:50%;
+    pointer-events:auto;touch-action:none;background:radial-gradient(circle,rgba(255,255,255,.06) 0 58%,rgba(255,255,255,.12) 59% 61%,rgba(10,14,20,.35) 62%);
+    box-shadow:inset 0 0 0 2px rgba(255,255,255,.18)}
+  #battle .bt-stick i{position:absolute;left:50%;top:50%;width:66px;height:66px;margin:-33px 0 0 -33px;border-radius:50%;
+    background:radial-gradient(circle at 40% 35%,#56677c,#2a3442);box-shadow:0 4px 12px rgba(0,0,0,.45),inset 0 0 0 2px rgba(255,255,255,.22)}
+  #battle .bt-stick small{position:absolute;left:0;right:0;bottom:-22px;text-align:center;font-size:13px;color:#cfd8e2;text-shadow:0 1px 2px #000}
+  #battle .bt-weap{position:absolute;right:max(22px,env(safe-area-inset-right));bottom:max(26px,env(safe-area-inset-bottom));display:grid;
+    grid-template-columns:repeat(2,84px);grid-auto-rows:84px;gap:12px;direction:rtl}
+  #battle .bt-w{direction:ltr;pointer-events:auto;touch-action:none;position:relative;border:0;border-radius:50%;cursor:pointer;color:#fff;
+    background:radial-gradient(circle at 45% 35%,#4a3a26,#241c13);box-shadow:0 4px 14px rgba(0,0,0,.45),inset 0 0 0 2px rgba(242,165,65,.55);
+    display:grid;place-items:center;align-content:center;gap:1px;padding:0}
+  #battle .bt-w svg.ic{width:30px;height:30px;fill:none;stroke:#ffd9a3;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+  #battle .bt-w span{font-size:12.5px;font-weight:600;line-height:1}
+  #battle .bt-w kbd{position:absolute;top:4px;right:10px;font:600 11px "Barlow",sans-serif;color:#c9b08c}
+  #battle .bt-w svg.ring{position:absolute;inset:-5px;width:calc(100% + 10px);height:calc(100% + 10px);transform:rotate(-90deg);pointer-events:none}
+  #battle .bt-w svg.ring circle{fill:none;stroke:var(--weap);stroke-width:4;stroke-linecap:round}
+  #battle .bt-w.held{background:radial-gradient(circle at 45% 35%,#6a5232,#3a2c1a)}
+  #battle .bt-w.far{opacity:.55}
+  #battle .bt-msg{position:absolute;left:50%;top:22%;transform:translateX(-50%);font-size:30px;font-weight:600;letter-spacing:.02em;
+    text-shadow:0 2px 6px rgba(0,0,0,.7);opacity:0;transition:opacity .35s}
+  #battle .bt-msg.show{opacity:1}
+  #battle .bt-over{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);pointer-events:auto;text-align:center;padding:26px 30px;border-radius:var(--radius-panel);
+    background:rgba(20,26,35,.9);box-shadow:inset 0 0 0 1px var(--line),0 16px 40px rgba(0,0,0,.5);min-width:260px}
+  #battle .bt-over h2{margin:0 0 6px;font-size:30px;font-weight:600}
+  #battle .bt-over p{margin:0 0 18px;color:#cfd8e2;font-size:17px}
+  #battle .bt-over button{border:0;border-radius:10px;padding:11px 20px;font-weight:600;cursor:pointer;margin:0 5px}
+  #battle .bt-over .go{background:var(--weap);color:#1d1408}
+  #battle .bt-over .out{background:#2c3746;color:var(--text)}
+  #battle .bt-load{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-size:20px;text-shadow:0 1px 3px #000;max-width:80vw;text-align:center}
+  #battle .bt-help{position:absolute;left:50%;bottom:max(14px,env(safe-area-inset-bottom));transform:translateX(-50%);font-size:13.5px;color:#d5dde6;
+    text-shadow:0 1px 2px #000;white-space:nowrap}
+  @media (max-width:640px){#battle .bt-weap{grid-template-columns:repeat(2,72px);grid-auto-rows:72px;gap:10px}#battle .bt-stick{width:146px;height:146px}
+    #battle .bt-help{display:none}#battle .bt-score b{font-size:22px}#battle .bt-wide{display:none}#battle .bt-score span{font-size:12.5px;white-space:nowrap}}
 </style>
 <script type="importmap">
 { "imports": {
@@ -387,6 +443,22 @@
 <body>
 <canvas id="c" tabindex="0" aria-label="3D view of the walker"></canvas>
 <div id="tgtLayer" aria-hidden="true"></div>
+<div id="battle" hidden aria-label="Battle">
+  <div class="bt-top">
+    <div class="bt-gauges">
+      <div class="bt-g"><span>Shield</span><div class="bt-bar bt-batt" id="btBatt"><i></i></div><output id="btBattOut">100%</output></div>
+      <div class="bt-g"><span>Armour</span><div class="bt-bar bt-arm" id="btArm"><i></i></div><output id="btArmOut">100</output></div>
+    </div>
+    <div class="bt-score"><b id="btScore">0</b><span id="btWave">Wave 1</span></div>
+    <button class="bt-exit" id="btExit">Exit<span class="bt-wide"> battle</span></button>
+  </div>
+  <div class="bt-msg" id="btMsg"></div>
+  <div class="bt-load" id="btLoad">Loading the map…</div>
+  <div class="bt-stick" id="btStick" role="application" aria-label="Joystick: push to walk, further to run, sideways to turn"><i></i><small>Move</small></div>
+  <div class="bt-weap" id="btWeap"></div>
+  <div class="bt-help" id="btHelp">WASD or arrows to move · hold 1–4 to fire · Esc to leave</div>
+  <div class="bt-over" id="btOver" hidden><h2>Walker destroyed</h2><p id="btOverTxt"></p><button class="go" id="btAgain">Play again</button><button class="out" id="btOverExit">Exit</button></div>
+</div>
 <div class="joy" id="joy" hidden data-new="joystick-2026-11-27">
   <div class="joy-top"><span id="joyLabel">Move</span><span class="newtag" hidden>New</span></div>
   <div class="joy-pad" id="joyPad" role="application" aria-label="Joystick: drag to move the selected joint"><div class="joy-knob" id="joyKnob"></div></div>
@@ -394,7 +466,7 @@
 </div>
 
 <div class="brand">
-  <b>Walker viewer <span class="build" title="Build stamp: if this is older than the one you were told about, your browser has an old copy">build 29 Nov · run hop</span></b>
+  <b>Walker viewer <span class="build" title="Build stamp: if this is older than the one you were told about, your browser has an old copy">build 1 Dec · battle</span></b>
   <div class="rig">
     <div class="legs" role="group" aria-label="Legs">
       <button data-legs="2" aria-pressed="false" title="Two legs, reverse knees">2</button>
@@ -445,6 +517,9 @@
   </button>
   <button class="tool" id="crowdBtn" aria-expanded="false" title="Crowd test: many walkers, recorded animation, one draw call per type (K)">
     <svg viewBox="0 0 24 24"><circle cx="6" cy="7" r="2.2"/><circle cx="12" cy="7" r="2.2"/><circle cx="18" cy="7" r="2.2"/><circle cx="6" cy="15" r="2.2"/><circle cx="12" cy="15" r="2.2"/><circle cx="18" cy="15" r="2.2"/></svg><span>Crowd</span><span class="newdot" data-new-dot="crowdBtn" hidden></span>
+  </button>
+  <button class="tool" id="battleBtn" title="Battle: drive this walker on a Bulwark map against waves of enemies" data-new="battle-2026-12-01" data-new-btn="battleBtn">
+    <svg viewBox="0 0 24 24"><path d="M4 20L14 10M14 10l2-6 4 4-6 2z"/><path d="M20 20L10 10M10 10L8 4 4 8l6 2z"/></svg><span>Battle</span><span class="newdot" data-new-dot="battleBtn" hidden></span>
   </button>
   <button class="tool" id="adv" aria-expanded="false" title="Speed, turret aim, overlays">
     <svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg><span>Advanced</span><span class="newdot" data-new-dot="adv" hidden></span>
@@ -2068,6 +2143,7 @@ function killTarget(t, w) {
   t.dead = S.time; t.hp = 0; t.char = 1; t.burn = 0;
   blast(tgtCenter(t), Math.max(0.5, t.r * 0.55), w, { noDmg: true, fire: t.cls !== 'inf' });
   tagNum(t, 'Destroyed');
+  if (BT?.on) btKilled(t);
 }
 function pickTarget(P, D, cone = 0.6, skip, keep, w) {           // keep: stay on this target while it is still in the cone; w: only targets in its range
   if (!RANGE.on) return null;
@@ -2110,14 +2186,16 @@ function updRange(dt) {
   RANGE.zoom = damp(RANGE.zoom, RANGE.on ? 1 : 0, 3, dt);
   let x0 = 0, x1 = 0, z1 = 0;                                       // the box around the walker and the targets, for the camera
   for (const t of RANGE.list) {
-    t.g.visible = RANGE.on; if (!RANGE.on) continue;
+    t.g.visible = RANGE.on && !(BT?.on && t.free); if (!t.g.visible) continue;
+    if (BT?.on) btPose(t, dt); else {                              // battle: the enemy's own world position
     t.zr -= S.groundV * dt;
     if (t.zr < -4) { const cls = t.cls; t.zr = t.home[1] * U_; t.heat = t.char = 0; t.dead = 0; t.hp = t.max = TCLS[cls].hp; t.burn = 0; t.ang = t.av = 0; t.tilt.position.set(0, 0, 0); t.tilt.rotation.set(0, 0, 0); }   // walked past: it comes back ahead
-    t.g.position.set(t.home[0] * U_, 0, t.zr);
+    t.g.position.set(t.home[0] * U_, 0, t.zr); }
     if (t.dead) {                                                  // down: infantry fall, vehicles slump and smoke; back after 4 s
       const k = smooth(Math.min(1, (S.time - t.dead) * 2.5));
       if (t.cls === 'inf') t.tilt.rotation.x = 1.45 * k; else { t.tilt.position.y = -0.12 * t.r * k; t.tilt.rotation.z = 0.07 * k; }
-      if (S.time - t.dead > 4) { t.dead = 0; t.hp = t.max = TCLS[t.cls].hp; t.char = t.heat = 0; t.tilt.position.set(0, 0, 0); t.tilt.rotation.set(0, 0, 0); tagNum(t, 'Back'); }
+      if (BT?.on) { if (S.time - t.dead > 6) { t.free = true; t.g.visible = false; if (t.lbl) t.lbl.hidden = true; } }   // a wreck, then gone
+      else if (S.time - t.dead > 4) { t.dead = 0; t.hp = t.max = TCLS[t.cls].hp; t.char = t.heat = 0; t.tilt.position.set(0, 0, 0); t.tilt.rotation.set(0, 0, 0); tagNum(t, 'Back'); }
     } else {
       t.av += (-60 * t.ang - 7 * t.av) * dt; t.ang = clamp(t.ang + t.av * dt, -0.2, 0.6); t.tilt.rotation.x = t.ang;   // rocks back and springs up
       t.jolt *= Math.exp(-10 * dt); t.tilt.position.x = rnd(t.jolt);
@@ -2137,7 +2215,7 @@ function updRange(dt) {
 }
 /* labels over the targets (class, distance, health, whether the picked weapon reaches it) and the damage numbers */
 const tgtLayer = document.getElementById('tgtLayer'), dmgNums = [], lblP = V();
-const screenOf = (p, out = { x: 0, y: 0, on: false }) => { lblP.copy(p).project(cam); out.x = (lblP.x + 1) / 2 * innerWidth; out.y = (1 - lblP.y) / 2 * innerHeight; out.on = lblP.z < 1 && lblP.z > -1; return out; };
+const screenOf = (p, out = { x: 0, y: 0, on: false }) => { lblP.copy(p).project(BT?.on ? bcam : cam); out.x = (lblP.x + 1) / 2 * innerWidth; out.y = (1 - lblP.y) / 2 * innerHeight; out.on = lblP.z < 1 && lblP.z > -1; return out; };
 function dmgNum(t, dmg, e) {
   if (dmgNums.length > 40) { dmgNums[0].el.remove(); dmgNums.shift(); }
   const el = document.createElement('div'), r = effRate(e.mult);
@@ -2168,7 +2246,7 @@ function updTgtLabels(dt) {
   lblT -= dt; const refresh = lblT <= 0; if (refresh) lblT = 0.2;
   for (const t of RANGE.list) {
     if (!t.lbl) { t.lbl = document.createElement('div'); t.lbl.className = 'tl'; t.lbl.innerHTML = '<b></b><div class="hb"><i></i></div><span></span>'; tgtLayer.appendChild(t.lbl); }
-    const show = RANGE.on && RANGE.zoom > 0.5;
+    const show = RANGE.on && (BT?.on ? !t.free : RANGE.zoom > 0.5);  // battle: just name, distance and health
     t.lbl.style.display = show ? '' : 'none'; if (!show) continue;
     screenOf(tgtCenter(t, tmpT).add(V(0, t.cy + 0.25, 0)), so);
     t.lbl.style.transform = `translate(${so.x}px, ${so.y}px) translate(-50%, -100%)`; t.lbl.style.opacity = so.on ? 1 : 0;
@@ -6562,6 +6640,432 @@ document.getElementById('ptSave').addEventListener('click', async e => {
   setTimeout(() => { b.textContent = was; b.disabled = false; }, 2000);
 });
 
+/* ---------- B1–B5 battle mode (owner, 2026-12-01): "a battle mode button to test a new game play mode". The walker on a
+   full Bulwark map (the game's own 3D ground and obstructions, plus many new obstructions), a joystick on the left, up to
+   4 weapons on the right, a battery-powered shield, enemies from every direction, and the weapons turned to the closest.
+   The viewer is a treadmill (the walker stays at the origin facing +z), so the world moves: the map and the enemies sit
+   at R(-H)(p - P) for the walker's world position P and heading H. Tech plan §2.13. ---------- */
+var BT = { on: false, loading: false, ready: false, slug: 'artillery-map-1', world: 'meadow', CELL: 8 * U_,
+  P: V(), H: 0, camYaw: 0, zoom: 1, joy: { x: 0, y: 0, id: null }, keys: {}, hold: {}, batt: 1, lastHit: -9, hp: 100,
+  wave: 0, score: 0, waveAt: 0, spawnQ: [], over: false, overAt: 0, list: [], keep: null, wasUp: true,
+  root: null, cols: 0, rows: 0, blk: null, flow: null, flowCell: -1, shots: [], saved: null, start: V(), wr: 1, msgT: 0 };
+const BT_BASE = new URL('../../prototype/test-game/', location.href).href;
+const BT_SKY = 0xa8c8e0;                                          // sky and haze
+const BT_ORDER = ['cannon', 'salvo', 'laser', 'mg', 'arc', 'flame', 'grenade'];
+// enemies: speed (m/s), the range they stop and fire at (m), seconds between shots, armour damage, how the shield shows it, score
+const BT_FOE = {
+  inf:   { spd: 3.2, rng: 42, every: 2.4, dmg: 2,  kind: 'salvo',  speed: 140, pts: 50,  col: 0xffd27a },
+  light: { spd: 8.5, rng: 58, every: 1.7, dmg: 4,  kind: 'salvo',  speed: 180, pts: 100, col: 0xffe08a },
+  heavy: { spd: 4.8, rng: 85, every: 4.2, dmg: 12, kind: 'cannon', speed: 120, pts: 250, col: 0xffa040 },
+};
+const bcam = new THREE.PerspectiveCamera(48, 1, 0.3, 3000);
+const btEl = id => document.getElementById(id);
+
+/* the map: a committed Bulwark level drawn with the game's own modules (imported only when Battle opens) */
+function btRng(seed) { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+async function btLoad() {
+  const R = BT_BASE + 'src/', [lp, ob, dc, pal, tg] = await Promise.all([
+    import(R + 'render3d/ground/lowpoly.js'), import(R + 'render3d/obstructions/lowpoly.js'), import(R + 'render3d/ground/decals.js'),
+    import(R + 'render3d/styles/lowpoly-palettes.js'), import(R + 'terrain/terrainGen.js')]);
+  const res = await fetch(BT_BASE + `content/maps/baked/${BT.slug}/level.json`);
+  if (!res.ok) throw new Error(`no map at ${BT.slug} (HTTP ${res.status})`);
+  const L = await res.json(), cols = L.cols, rows = L.rows, N = cols * rows, T = tg.TERRAIN;
+  const terrain = L.terrain.slice(), blk = new Uint8Array(N);
+  for (const i of L.blocked || []) blk[i] = 1;
+  for (const i of L.water || []) blk[i] = 1;
+  const base = L.base || { x: cols >> 1, y: rows >> 1 }, rand = btRng(0xB417 + cols * 31 + rows);
+  const nearStart = (x, y) => Math.hypot(x - base.x, y - base.y) < 5;
+  const open = (x, y) => x >= 1 && y >= 1 && x < cols - 1 && y < rows - 1 && !blk[y * cols + x] && !nearStart(x, y);
+  // more obstructions, drawn by the game's own builder: rock and tree clusters on about 9% of the open cells
+  let want = Math.round(N * 0.09), guard = 0;
+  while (want > 0 && guard++ < 4000) {
+    let x = 1 + Math.floor(rand() * (cols - 2)), y = 1 + Math.floor(rand() * (rows - 2));
+    if (!open(x, y)) continue;
+    const code = rand() < 0.55 ? T.ROCKS : T.TREES, n = 2 + Math.floor(rand() * 5);
+    for (let k = 0; k < n && want > 0; k++) {
+      if (open(x, y)) { blk[y * cols + x] = 1; terrain[y * cols + x] = code; want--; }
+      const d = Math.floor(rand() * 4); x += [1, -1, 0, 0][d]; y += [0, 0, 1, -1][d];
+    }
+  }
+  // new kinds of obstruction: concrete barriers, ruined walls, burnt-out tank wrecks
+  const props = [], free = (x, y) => open(x, y) && terrain[y * cols + x] !== T.WATER;
+  const tryRun = (len) => {
+    for (let a = 0; a < 30; a++) {
+      const x = 1 + Math.floor(rand() * (cols - 2)), y = 1 + Math.floor(rand() * (rows - 2)), ax = rand() < 0.5, cells = [];
+      for (let k = 0; k < len; k++) cells.push(ax ? [x + k, y] : [x, y + k]);
+      if (cells.every(([cx, cy]) => free(cx, cy))) return { cells, ax };
+    }
+    return null;
+  };
+  for (let i = 0; i < 26; i++) { const r = tryRun(2 + Math.floor(rand() * 3)); if (r) props.push({ kind: 'barrier', ...r }); }
+  for (let i = 0; i < 18; i++) { const r = tryRun(2 + Math.floor(rand() * 3)); if (r) props.push({ kind: 'ruin', ...r }); }
+  for (let i = 0; i < 16; i++) { const r = tryRun(1); if (r) props.push({ kind: 'wreck', ...r }); }
+  for (const p of props) for (const [x, y] of p.cells) blk[y * cols + x] = 1;
+  const blockedCells = []; for (let i = 0; i < N; i++) if (blk[i] && terrain[i] !== T.WATER) blockedCells.push({ x: i % cols, y: Math.floor(i / cols) });
+  const map = { cols, rows, terrain, blockedCells, base, decor: L.decor || [], resources: [], seed: L.seed ?? 7, waterCells: (L.water || []).map(i => ({ x: i % cols, y: Math.floor(i / cols) })) };
+  const palette = pal.LOWPAL[BT.world], light = pal.WORLD_LIGHT[BT.world];
+  const phone = Math.min(innerWidth, innerHeight) < 700;
+  const ground = lp.buildLowPolyGround(THREE, map, palette, { apron: light.apron, grid: lp.GRID, tufts: !phone, grassDetail: !phone, splat: phone ? null : { world: BT.world, taps: 1 } });
+  const obs = ob.buildLowPolyObstructions(THREE, map, palette, { plants: phone ? 0.5 : 1 });
+  const decals = null;                                            // the game's decals are written for three r128's shader chunks; the viewer runs r170
+  const mapS = new THREE.Group(); mapS.scale.setScalar(BT.CELL);
+  mapS.add(ground.group, obs.group); if (decals) mapS.add(decals.group);
+  mapS.add(btProps(props, palette));
+  mapS.traverse(o => { if (o.isMesh) { o.receiveShadow = true; } });
+  const root = new THREE.Group(); root.name = 'battle-map'; root.add(mapS); root.visible = false; scene.add(root);
+  Object.assign(BT, { root, cols, rows, blk, ready: true, start: V((base.x + 0.5) * BT.CELL, 0, (base.y + 0.5) * BT.CELL), sky: light.clear });
+  // the enemy pool: the target-practice targets, so every weapon's damage, splash, chaining and burning works on them
+  for (let i = 0; i < 16; i++) {
+    const g = new THREE.Group(); g.visible = false; scene.add(g);
+    const tilt = holder(g, 0, 0, 0);
+    BT.list.push({ g, tilt, mats: [], cls: null, home: [0, 0], zr: 0, heat: 0, char: 0, hc: new THREE.Color(0xff7a30), ang: 0, av: 0, jolt: 0, smokeT: 0,
+      hp: 1, max: 1, dead: 0, burn: 0, burnW: null, acc: 0, accT: 0, accE: null, lbl: null, lblTxt: '', free: true, wx: 0, wz: 0, wyaw: 0, next: 0 });
+  }
+}
+function btProps(props, pal) {                                      // flat-shaded low poly, in cell units like the game's obstructions
+  const pos = [], col = [], C = new THREE.Color(), m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler();
+  const rand = btRng(991);
+  const box = (cx, cy, cz, sx, sy, sz, hex, ry = 0, rx = 0, rz = 0) => {
+    const g = new THREE.BoxGeometry(sx, sy, sz).toNonIndexed();
+    m4.compose(V(cx, cy, cz), q.setFromEuler(e.set(rx, ry, rz)), V(1, 1, 1)); g.applyMatrix4(m4);
+    const a = g.attributes.position.array; C.set(hex);
+    for (let i = 0; i < a.length; i += 9) { const k = 0.9 + rand() * 0.16; for (let v = 0; v < 3; v++) { pos.push(a[i + v * 3], a[i + v * 3 + 1], a[i + v * 3 + 2]); col.push(C.r * k, C.g * k, C.b * k); } }
+    g.dispose();
+  };
+  const conc = '#b9b4a8', concD = '#8e8a80', stone = pal.struct?.stone || '#d8d0c0', stoneD = pal.struct?.stoneDark || '#a89f90', rust = '#4a3a30', char = '#2b2623', charL = '#3d3530';
+  for (const p of props) {
+    const [x0, y0] = p.cells[0], n = p.cells.length;
+    const cx = (p.ax ? x0 + n / 2 : x0 + 0.5), cz = (p.ax ? y0 + 0.5 : y0 + n / 2), ry = p.ax ? 0 : Math.PI / 2;
+    if (p.kind === 'barrier') {                                     // a row of jersey barriers, 3.6 m blocks
+      const segs = Math.round(n * 2.2);
+      for (let s = 0; s < segs; s++) {
+        const u = (s + 0.5) / segs * n - n / 2, jx = (rand() - 0.5) * 0.06, rot = ry + (rand() - 0.5) * 0.12;
+        const px = cx + (p.ax ? u : jx), pz = cz + (p.ax ? jx : u);
+        box(px, 0.06, pz, 0.42, 0.12, 0.2, concD, rot); box(px, 0.17, pz, 0.4, 0.12, 0.12, conc, rot);
+      }
+    } else if (p.kind === 'ruin') {                                 // a broken wall with fallen blocks
+      const segs = n * 3;
+      for (let s = 0; s < segs; s++) {
+        const u = (s + 0.5) / segs * n - n / 2, h = 0.2 + rand() * 0.55 * (1 - Math.abs(u) / n * 0.6);
+        const px = cx + (p.ax ? u : 0), pz = cz + (p.ax ? 0 : u);
+        box(px, h / 2, pz, p.ax ? 0.34 : 0.14, h, p.ax ? 0.14 : 0.34, rand() < 0.5 ? stone : stoneD);
+        if (rand() < 0.35) box(px + (rand() - 0.5) * 0.5, 0.05, pz + (rand() - 0.5) * 0.5, 0.14, 0.1, 0.12, stoneD, rand() * 3, 0.2, 0.1);
+      }
+    } else {                                                        // a burnt-out tank, turret knocked askew
+      const rot = rand() * Math.PI * 2;
+      const at = (dx, dz) => [cx + Math.cos(rot) * dx + Math.sin(rot) * dz, cz - Math.sin(rot) * dx + Math.cos(rot) * dz];
+      let [px, pz] = at(0, 0); box(px, 0.1, pz, 0.46, 0.16, 0.78, char, rot);
+      for (const sx of [-0.27, 0.27]) { [px, pz] = at(sx, 0); box(px, 0.08, pz, 0.12, 0.15, 0.8, rust, rot); }
+      [px, pz] = at(0.04, -0.05); box(px, 0.25, pz, 0.32, 0.13, 0.34, charL, rot + 0.5, 0.05, 0.12);
+      [px, pz] = at(0.2, 0.3); box(px, 0.22, pz, 0.05, 0.05, 0.5, char, rot + 0.5, -0.25, 0);
+    }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  g.computeVertexNormals();
+  const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true })); m.name = 'battle-props'; m.castShadow = m.receiveShadow = true;
+  return m;
+}
+
+/* world ↔ scene: the walker is at the origin facing +z */
+function btToScene(x, z, out = V()) {
+  const dx = x - BT.P.x, dz = z - BT.P.z, c = Math.cos(BT.H), s = Math.sin(BT.H);
+  return out.set(dx * c - dz * s, 0, dx * s + dz * c);
+}
+const btCellAt = (x, z) => { const cx = Math.floor(x / BT.CELL), cz = Math.floor(z / BT.CELL); return cx < 0 || cz < 0 || cx >= BT.cols || cz >= BT.rows ? -1 : cz * BT.cols + cx; };
+function btFree(x, z, r) {                                          // the footprint circle clear of blocked cells and inside the map
+  for (let k = 0; k <= 8; k++) {
+    const a = k * Math.PI / 4, px = x + (k < 8 ? Math.cos(a) * r : 0), pz = z + (k < 8 ? Math.sin(a) * r : 0), i = btCellAt(px, pz);
+    if (i < 0 || BT.blk[i]) return false;
+  }
+  return true;
+}
+function btFlow() {                                                 // breadth-first distance to the walker's cell, for the enemies
+  const i0 = btCellAt(BT.P.x, BT.P.z); if (i0 === BT.flowCell && BT.flow) return; BT.flowCell = i0;
+  const N = BT.cols * BT.rows, d = BT.flow = new Int16Array(N).fill(-1); if (i0 < 0) return;
+  const qu = new Int32Array(N); let h = 0, t = 0; d[i0] = 0; qu[t++] = i0;
+  while (h < t) {
+    const i = qu[h++], x = i % BT.cols, y = (i / BT.cols) | 0;
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]]) {
+      const nx = x + dx, ny = y + dy; if (nx < 0 || ny < 0 || nx >= BT.cols || ny >= BT.rows) continue;
+      const j = ny * BT.cols + nx; if (d[j] >= 0 || BT.blk[j]) continue;
+      if (dx && dy && (BT.blk[y * BT.cols + nx] || BT.blk[ny * BT.cols + x])) continue;   // no corner cutting
+      d[j] = d[i] + 1; qu[t++] = j;
+    }
+  }
+}
+
+/* open and close */
+async function btOpen() {
+  if (BT.on || BT.loading) return;
+  if (typeof CROWD !== 'undefined' && CROWD.on) document.getElementById('crowdBtn').click();
+  document.body.classList.add('battle'); btEl('battle').hidden = false; btEl('btLoad').hidden = false; btEl('btLoad').textContent = 'Loading the map…';
+  if (!BT.ready) {
+    BT.loading = true;
+    try { await btLoad(); }
+    catch (e) {
+      BT.loading = false; console.error('[battle]', e);
+      btEl('btLoad').innerHTML = `Could not load the battle map.<br><small>${e.message}. Battle needs the Bulwark game files beside the viewer, so open it from the repo link, not a downloaded copy.</small><br><br><button class="bt-exit" onclick="document.getElementById('btExit').click()">Back to the viewer</button>`;
+      return;
+    }
+    BT.loading = false;
+  }
+  btEl('btLoad').hidden = true;
+  BT.saved = { bg: scene.background, aim: S.aim, yaw: S.cursorYaw, shOn: SHLD.on, rangeOn: RANGE.on, list: RANGE.list, loop: S.loop, grid: grid.visible, person: person.visible, spY: shadowPlane.position.y };
+  RANGE.list = BT.list; RANGE.on = true; BT.on = true; BT.root.visible = true;
+  grid.visible = false; person.visible = false; shadowPlane.position.y = 0.03; scene.background = new THREE.Color(BT_SKY);
+  S.aim = 'cursor'; SHLD.on = true;
+  btReset();
+  location.hash.includes('battle') || history.replaceState(null, '', location.pathname + location.search + '#battle');
+  btBuildWeapons();
+}
+function btClose() {
+  if (!BT.on) { document.body.classList.remove('battle'); btEl('battle').hidden = true; return; }
+  BT.on = false; BT.root.visible = false;
+  for (const t of BT.list) { t.free = true; t.g.visible = false; if (t.lbl) t.lbl.hidden = true; }
+  for (const s of BT.shots) s.m.visible = false; BT.shots.forEach(s => s.live = false);
+  const k = BT.saved; RANGE.list = k.list; RANGE.on = k.rangeOn; S.aim = k.aim; S.cursorYaw = k.yaw; SHLD.on = k.shOn;
+  grid.visible = k.grid; person.visible = k.person; shadowPlane.position.y = k.spY; scene.background = k.bg;
+  if (isDown()) act('idle'); else act(k.loop in LOOP ? k.loop : 'idle');
+  document.body.classList.remove('battle'); btEl('battle').hidden = true; btEl('btOver').hidden = true;
+  if (location.hash === '#battle') history.replaceState(null, '', location.pathname + location.search);
+}
+function btReset() {
+  BT.P.copy(BT.start); BT.H = 0; BT.camYaw = 0; BT.hp = 100; BT.batt = 1; BT.wave = 0; BT.score = 0; BT.over = false; BT.spawnQ.length = 0;
+  BT.waveAt = S.time + 1.5; BT.flowCell = -1; BT.wasUp = true;
+  for (const t of BT.list) { t.free = true; t.dead = 0; t.g.visible = false; }
+  BT.shots.forEach(s => { s.live = false; s.m.visible = false; });
+  SHLD.state = 'up'; SHLD.brk = 0; shFill();
+  BT.wr = Math.max(0.9, LEGS.reduce((a, L) => Math.max(a, Math.hypot(L.rest.x, L.rest.z)), 0) + 0.35) * S.sc;
+  btEl('btOver').hidden = true;
+  act('idle');
+  btMsg('Wave 1 incoming');
+}
+function btMsg(t) { const m = btEl('btMsg'); m.textContent = t; m.classList.add('show'); BT.msgT = S.time + 2.2; }
+
+/* weapons: the walker's own weapon kinds, at most four */
+function btBuildWeapons() {
+  const host = btEl('btWeap'); host.innerHTML = '';
+  const list = BT_ORDER.filter(k => fittedFor(k)).slice(0, 4);
+  BT.weap = list;
+  list.forEach((k, i) => {
+    const b = document.createElement('button'); b.className = 'bt-w'; b.dataset.k = k; b.title = `${LABEL[k]} (hold ${i + 1})`;
+    b.innerHTML = `<svg class="ring" viewBox="0 0 100 100"><circle cx="50" cy="50" r="46" pathLength="100" stroke-dasharray="100 100"/></svg><kbd>${i + 1}</kbd><svg class="ic" viewBox="0 0 24 24">${ICON[k]}</svg><span>${LABEL[k]}</span>`;
+    const down = e => { e.preventDefault(); b.setPointerCapture?.(e.pointerId); BT.hold[k] = true; b.classList.add('held'); act(k); };
+    const up = () => { BT.hold[k] = false; b.classList.remove('held'); };
+    b.addEventListener('pointerdown', down); b.addEventListener('pointerup', up); b.addEventListener('pointercancel', up); b.addEventListener('lostpointercapture', up);
+    host.appendChild(b);
+  });
+  if (!list.length) host.innerHTML = '<p style="pointer-events:auto;max-width:200px;text-align:right;text-shadow:0 1px 2px #000">This walker carries no weapons. Fit some in Build rig, Hard points.</p>';
+}
+
+/* the joystick: pushed direction relative to the camera, how far = idle, walk or run */
+{
+  const pad = btEl('btStick'), knob = pad.firstElementChild;
+  const set = e => {
+    const r = pad.getBoundingClientRect(), R = r.width / 2, dx = e.clientX - (r.left + R), dy = e.clientY - (r.top + R), L = Math.hypot(dx, dy), k = Math.min(1, L / (R * 0.8));
+    const ux = L ? dx / L : 0, uy = L ? dy / L : 0; BT.joy.x = ux * k; BT.joy.y = uy * k;
+    knob.style.transform = `translate(${ux * k * R * 0.62}px, ${uy * k * R * 0.62}px)`;
+  };
+  pad.addEventListener('pointerdown', e => { e.preventDefault(); BT.joy.id = e.pointerId; pad.setPointerCapture(e.pointerId); set(e); });
+  pad.addEventListener('pointermove', e => { if (e.pointerId === BT.joy.id) set(e); });
+  const end = e => { if (e.pointerId !== BT.joy.id) return; BT.joy.id = null; BT.joy.x = BT.joy.y = 0; knob.style.transform = ''; };
+  pad.addEventListener('pointerup', end); pad.addEventListener('pointercancel', end);
+}
+const BT_KEYS = { w: 'u', arrowup: 'u', s: 'd', arrowdown: 'd', a: 'l', arrowleft: 'l', d: 'r', arrowright: 'r' };
+addEventListener('keydown', e => {
+  if (!BT.on) return;
+  const k = e.key.toLowerCase();
+  if (k === 'escape') { btClose(); e.preventDefault(); e.stopImmediatePropagation(); return; }
+  if (BT_KEYS[k]) BT.keys[BT_KEYS[k]] = true;
+  else if (/^[1-4]$/.test(k)) { const w = BT.weap?.[+k - 1]; if (w && !BT.hold[w]) { BT.hold[w] = true; act(w); } }
+  e.preventDefault(); e.stopImmediatePropagation();
+}, true);
+addEventListener('keyup', e => {
+  if (!BT.on) return;
+  const k = e.key.toLowerCase();
+  if (BT_KEYS[k]) BT.keys[BT_KEYS[k]] = false;
+  else if (/^[1-4]$/.test(k)) { const w = BT.weap?.[+k - 1]; if (w) BT.hold[w] = false; }
+  e.stopImmediatePropagation();
+}, true);
+canvas.addEventListener('wheel', e => { if (!BT.on) return; BT.zoom = clamp(BT.zoom * Math.exp(e.deltaY * 0.0012), 0.45, 2.2); e.preventDefault(); e.stopImmediatePropagation(); }, { capture: true, passive: false });
+btEl('btExit').addEventListener('click', btClose);
+btEl('btOverExit').addEventListener('click', btClose);
+btEl('btAgain').addEventListener('click', btReset);
+btEl('battleBtn').addEventListener('click', () => { revealNew('battleBtn'); BT.on ? btClose() : btOpen(); });
+
+/* enemies */
+function btSpawn(cls) {
+  const t = BT.list.find(x => x.free); if (!t) return false;
+  for (let a = 0; a < 40; a++) {
+    const ang = Math.random() * Math.PI * 2, d = (70 + Math.random() * 40) * U_;
+    const x = BT.P.x + Math.sin(ang) * d, z = BT.P.z + Math.cos(ang) * d;
+    if (!btFree(x, z, 0.4 * BT.CELL)) continue;
+    if (t.cls !== cls) tgtModel(t, cls); else { t.max = TCLS[cls].hp; t.hp = t.max; }
+    Object.assign(t, { free: false, wx: x, wz: z, wyaw: Math.atan2(x - BT.P.x, z - BT.P.z), dead: 0, heat: 0, char: 0, ang: 0, av: 0, burn: 0, acc: 0,
+      next: S.time + 1 + Math.random() * 2, F: BT_FOE[cls], bob: Math.random() * 6 });
+    t.tilt.position.set(0, 0, 0); t.tilt.rotation.set(0, 0, 0); t.g.visible = true;
+    return true;
+  }
+  return false;
+}
+function btPose(t, dt) {                                            // called from updRange for each enemy
+  if (!t.dead && !BT.over) btAI(t, dt);
+  btToScene(t.wx, t.wz, t.g.position);
+  t.g.rotation.y = t.wyaw - BT.H;
+  if (t.cls === 'inf' && t.moving && !t.dead) t.tilt.position.y = Math.abs(Math.sin(S.time * 7 + t.bob)) * 0.05;
+}
+function btAI(t, dt) {
+  const F = t.F, dx = BT.P.x - t.wx, dz = BT.P.z - t.wz, d = Math.hypot(dx, dz), dm = d * 2.7;
+  t.moving = false;
+  if (dm <= F.rng) {                                                // in range: face the walker and fire
+    const want = Math.atan2(-dx, -dz);
+    t.wyaw += Math.atan2(Math.sin(want - t.wyaw), Math.cos(want - t.wyaw)) * Math.min(1, 4 * dt);
+    if (S.time >= t.next) { t.next = S.time + F.every * (0.75 + 0.5 * Math.random()); btEnemyShot(t); }
+    return;
+  }
+  // follow the flow field to the walker's cell, keep apart from the others
+  const i = btCellAt(t.wx, t.wz); let gx = dx / d, gz = dz / d;
+  if (i >= 0 && BT.flow && BT.flow[i] > 0) {
+    const x = i % BT.cols, y = (i / BT.cols) | 0; let best = BT.flow[i], bx = 0, bz = 0;
+    for (let ox = -1; ox <= 1; ox++) for (let oy = -1; oy <= 1; oy++) {
+      const nx = x + ox, ny = y + oy; if ((!ox && !oy) || nx < 0 || ny < 0 || nx >= BT.cols || ny >= BT.rows) continue;
+      const v = BT.flow[ny * BT.cols + nx]; if (v >= 0 && v < best) { best = v; bx = (nx + 0.5) * BT.CELL - t.wx; bz = (ny + 0.5) * BT.CELL - t.wz; }
+    }
+    const L = Math.hypot(bx, bz); if (L > 1e-3) { gx = bx / L; gz = bz / L; }
+  }
+  for (const o of BT.list) if (o !== t && !o.free && !o.dead) {
+    const ex = t.wx - o.wx, ez = t.wz - o.wz, e = Math.hypot(ex, ez), m = (t.r + o.r) * 1.3;
+    if (e > 1e-3 && e < m) { gx += ex / e * (m - e) / m * 1.5; gz += ez / e * (m - e) / m * 1.5; }
+  }
+  const G = Math.hypot(gx, gz) || 1, sp = F.spd * U_ * dt, nx = t.wx + gx / G * sp, nz = t.wz + gz / G * sp, rr = 0.3 * BT.CELL;
+  if (btFree(nx, nz, rr)) { t.wx = nx; t.wz = nz; } else if (btFree(nx, t.wz, rr)) t.wx = nx; else if (btFree(t.wx, nz, rr)) t.wz = nz;
+  const want = Math.atan2(-gx, -gz);
+  t.wyaw += Math.atan2(Math.sin(want - t.wyaw), Math.cos(want - t.wyaw)) * Math.min(1, 5 * dt);
+  t.moving = true;
+}
+// enemy fire: a tracer from the enemy to the shield (or the walker when the shield is down)
+const btShotMat = new THREE.MeshBasicMaterial({ color: 0xffd080, transparent: true, opacity: 0.95, blending: THREE.AdditiveBlending, depthWrite: false });
+const btShotGeo = new THREE.BoxGeometry(1, 1, 1).translate(0, 0, -0.5);
+function btEnemyShot(t) {
+  const F = t.F, from = tgtCenter(t).add(V(0, t.cy * 0.3, 0));
+  const shield = SHLD.on && SHLD.state === 'up';
+  const toward = V(-from.x, 0, -from.z).normalize();               // from the enemy to the walker
+  let to;
+  if (shield) to = SHLD.c.clone().addScaledVector(V(-toward.x * SHLD.r.x, (Math.random() - 0.2) * SHLD.r.y * 0.6, -toward.z * SHLD.r.z), 0.95);
+  else { frame.getWorldPosition(tmp); to = tmp.clone().add(V(rnd(0.5 * S.sc), rnd(0.4 * S.sc), rnd(0.5 * S.sc))); }
+  const L = from.distanceTo(to), dur = Math.max(0.05, L * 2.7 / F.speed);
+  let s = BT.shots.find(x => !x.live);
+  if (!s) { s = { m: new THREE.Mesh(btShotGeo, btShotMat.clone()) }; s.m.renderOrder = 4; scene.add(s.m); BT.shots.push(s); }
+  // the shot is kept in world space so it stays on its line while the walker turns
+  Object.assign(s, { live: true, t: 0, dur, t0: t, w0: { x: BT.P.x, z: BT.P.z, H: BT.H }, from: from.clone(), to: to.clone(), F, shield });
+  s.m.material.color.setHex(F.col); s.m.visible = true;
+  sparks(from, 3, F.col, 2, 0.04);
+}
+function btShots(dt) {
+  for (const s of BT.shots) {
+    if (!s.live) continue;
+    s.t += dt; const u = Math.min(1, s.t / s.dur);
+    const p = s.from.clone().lerp(s.to, u), q = s.from.clone().lerp(s.to, Math.max(0, u - Math.min(0.5, 6 / Math.max(6, s.from.distanceTo(s.to)))));
+    s.m.position.copy(p); s.m.lookAt(q); const len = Math.max(0.05, p.distanceTo(q)); s.m.scale.set(0.05 * S.sc, 0.05 * S.sc, len);
+    if (u < 1) continue;
+    s.live = false; s.m.visible = false;
+    if (BT.over) continue;
+    const dirIn = s.to.clone().sub(s.from).normalize();
+    if (SHLD.on && SHLD.state === 'up') { BT.lastHit = S.time; shieldImpact(s.to.clone(), s.F.kind, dirIn); }
+    else {
+      BT.hp = Math.max(0, BT.hp - s.F.dmg); sparks(s.to, 10, 0xffc070, 3.5, 0.06);
+      if (s.F.dmg >= 10 && !isDown()) { act.through = true; act('hit'); act.through = false; }
+      if (BT.hp <= 0 && !isDown()) { act('die'); BT.over = true; BT.overAt = S.time; }
+    }
+  }
+}
+function btKilled(t) { if (BT.on && t.F) { BT.score += t.F.pts; } }
+
+/* each frame */
+function btTick(dt, rdt) {
+  if (!BT.on) return;
+  if (BT.msgT && S.time > BT.msgT) { btEl('btMsg').classList.remove('show'); BT.msgT = 0; }
+  // drive
+  const kx = (BT.keys.r ? 1 : 0) - (BT.keys.l ? 1 : 0), ky = (BT.keys.u ? 1 : 0) - (BT.keys.d ? 1 : 0);
+  let jx = BT.joy.x + kx, jy = -BT.joy.y + ky; const k = Math.min(1, Math.hypot(jx, jy));
+  let want = 'idle';
+  if (k > 0.15 && !isDown() && !BT.over) {
+    const a = Math.atan2(jx, jy), goal = BT.camYaw + a, err = Math.atan2(Math.sin(goal - BT.H), Math.cos(goal - BT.H));
+    const rate = 1.25 / Math.sqrt(Math.max(0.6, S.weight));
+    BT.H += clamp(err, -rate * dt, rate * dt);
+    want = Math.abs(err) > 1.9 ? 'walk' : k > 0.7 ? 'run' : 'walk';
+    // a wall just ahead: stop and only turn
+    const ahead = 0.6 * BT.wr + 1.2 * S.sc;
+    if (!btFree(BT.P.x + Math.sin(BT.H) * ahead, BT.P.z + Math.cos(BT.H) * ahead, BT.wr * 0.8)) want = 'idle';
+  }
+  if (!isDown() && !BT.over && S.loop !== want && !S.body) act(want);
+  if (!isDown()) {
+    const v = S.groundV * dt, nx = BT.P.x + Math.sin(BT.H) * v, nz = BT.P.z + Math.cos(BT.H) * v;
+    if (btFree(nx, nz, BT.wr)) { BT.P.x = nx; BT.P.z = nz; } else if (btFree(nx, BT.P.z, BT.wr)) BT.P.x = nx; else if (btFree(BT.P.x, nz, BT.wr)) BT.P.z = nz;
+  }
+  BT.camYaw += Math.atan2(Math.sin(BT.H - BT.camYaw), Math.cos(BT.H - BT.camYaw)) * Math.min(1, 1.8 * rdt);
+  // the map under the walker, and the enemies again now the walker has moved this frame
+  BT.root.rotation.y = -BT.H; btToScene(0, 0, BT.root.position);
+  for (const t of BT.list) if (!t.free) { btToScene(t.wx, t.wz, t.g.position); t.g.rotation.y = t.wyaw - BT.H; }
+  btFlow();
+  // waves
+  const alive = BT.list.filter(t => !t.free && !t.dead).length;
+  if (!BT.over) {
+    if (!alive && !BT.spawnQ.length && S.time >= BT.waveAt) {
+      BT.wave++; const n = Math.min(16, 3 + 2 * BT.wave);
+      for (let i = 0; i < n; i++) { const r = Math.random(), hv = Math.min(0.45, 0.12 + 0.05 * BT.wave); BT.spawnQ.push({ at: S.time + i * 0.45, cls: r < hv ? 'heavy' : r < hv + 0.38 ? 'light' : 'inf' }); }
+      if (BT.wave > 1) btMsg(`Wave ${BT.wave}`);
+    }
+    while (BT.spawnQ.length && BT.spawnQ[0].at <= S.time) { const q = BT.spawnQ.shift(); if (!btSpawn(q.cls)) break; }
+    if (!alive && !BT.spawnQ.length && BT.wave && BT.waveAt < S.time) BT.waveAt = S.time + 4;
+  }
+  if (alive || BT.spawnQ.length) BT.waveAt = Math.max(BT.waveAt, S.time + 4);
+  btShots(dt);
+  // aim at the closest live enemy
+  let best = null, bd = Infinity;
+  for (const t of BT.list) { if (t.free || t.dead) continue; const d = t.g.position.lengthSq(); if (d < bd) { bd = d; best = t; } }
+  if (best && !isDown()) { turret.getWorldPosition(tmp); const c = tgtCenter(best); S.cursorYaw = clamp(Math.atan2(c.x - tmp.x, c.z - tmp.z), -2.6, 2.6); }
+  else S.cursorYaw = 0;
+  BT.aimAt = best;
+  // held weapons fire again as each cycle ends
+  for (const w of BT.weap || []) if (BT.hold[w] && !S.weap[w] && !isDown()) act(w);
+  // the shield runs on the battery: every side reads it, each hit drains it, it charges over time
+  const up = SHLD.state === 'up';
+  if (up) BT.batt = Math.min(BT.batt, Math.min(...SHLD.side) / SHLD.hits);
+  else if (BT.wasUp) { BT.batt = 0; btMsg('Shield down'); }
+  if (S.time - BT.lastHit > 0.8) BT.batt = Math.min(1, BT.batt + 0.07 * dt);
+  if (SHLD.state === 'down') { SHLD.downAt = SHLD.t; if (BT.batt >= 0.35) { SHLD.state = 'up'; SHLD.brk = 0; SHLD.on01 = 0; btMsg('Shield back up'); } }
+  if (SHLD.state === 'up') { SHLD.side = SHLD.side.map(() => BT.batt * SHLD.hits); SHLD.hp = BT.batt * SHLD.hits; }
+  BT.wasUp = SHLD.state === 'up';
+  if (BT.over && btEl('btOver').hidden && S.time - BT.overAt > 3) {
+    btEl('btOverTxt').textContent = `Wave ${BT.wave} · score ${BT.score.toLocaleString()}`; btEl('btOver').hidden = false;
+  }
+  btHud();
+}
+function btHud() {
+  const b = btEl('btBatt'), a = btEl('btArm'), down = SHLD.state !== 'up';
+  b.firstElementChild.style.width = `${BT.batt * 100}%`; b.classList.toggle('low', BT.batt < 0.3 && !down); b.classList.toggle('down', down);
+  btEl('btBattOut').textContent = down ? 'down' : `${Math.round(BT.batt * 100)}%`;
+  a.firstElementChild.style.width = `${BT.hp}%`; a.classList.toggle('low', BT.hp < 30); btEl('btArmOut').textContent = Math.ceil(BT.hp);
+  const left = BT.list.filter(t => !t.free && !t.dead).length + BT.spawnQ.length;
+  btEl('btScore').textContent = BT.score.toLocaleString();
+  btEl('btWave').textContent = BT.wave ? `Wave ${BT.wave} · ${left} left` : 'Get ready';
+  for (const el of btEl('btWeap').children) {
+    const k = el.dataset.k; if (!k) continue; const w = S.weap[k], f = w ? Math.min(1, w.t / w.dur) : 1;
+    el.querySelector('circle').setAttribute('stroke-dasharray', `${f * 100} 100`);
+    el.classList.toggle('far', !!BT.aimAt && !inRange(k, BT.aimAt));
+  }
+}
+function btCamera() {                                               // a chase camera that lags the walker's heading
+  const sc = Math.max(0.6, S.sc), a = BT.camYaw - BT.H, D = 14 * sc * BT.zoom, h = 10.5 * sc * BT.zoom;
+  bcam.aspect = innerWidth / innerHeight; bcam.fov = innerWidth < innerHeight ? 62 : 48; bcam.updateProjectionMatrix();
+  bcam.position.set(-Math.sin(a) * D, h, -Math.cos(a) * D);
+  bcam.lookAt(Math.sin(a) * 6 * sc, 2.2 * sc, Math.cos(a) * 6 * sc);
+  if (scene.fog) { scene.fog.color.setHex(BT_SKY); scene.fog.near = 38 * sc; scene.fog.far = 150 * sc; }
+}
+if (/(^|[#&])battle\b/.test(location.hash)) setTimeout(btOpen, 400);
+
 /* a link can open a state: #view=x&act=walk,laser */
 const hash = new URLSearchParams(location.hash.slice(1));
 setView(VIEWS[hash.get('view')] ? hash.get('view') : 'iso');
@@ -6639,8 +7143,9 @@ function tick(now) {
   updateWeather(S.paused ? 0 : rdt * S.speed);
   wfxTick();
   crCamera(rdt); crTick(S.paused ? 0 : rdt); shieldTick(dt);
+  btTick(dt, rdt); if (BT.on) btCamera();
   updateUI();
-  renderer.render(scene, cam);
+  renderer.render(scene, BT.on ? bcam : cam);
   crStats(clamp(rdt0, 0, 1), performance.now() - tk0);
 }
 requestAnimationFrame(tick);
