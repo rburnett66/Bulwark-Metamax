@@ -458,9 +458,9 @@
   </div>
   <div class="bt-msg" id="btMsg"></div>
   <div class="bt-load" id="btLoad">Loading the map…</div>
-  <div class="bt-stick" id="btStick" role="application" aria-label="Joystick: up to walk, further to run, left and right to turn"><i></i><small>Move</small></div>
+  <div class="bt-stick" id="btStick" role="application" aria-label="Joystick: up to walk, further to run, down to back up, left and right to turn"><i></i><small>Move</small></div>
   <div class="bt-weap" id="btWeap"></div>
-  <div class="bt-help" id="btHelp">W or up to walk, hold to run · A and D to turn · hold 1–4 to fire · Esc to leave</div>
+  <div class="bt-help" id="btHelp">W or up to walk, hold to run · S or down to back up · A and D to turn · hold 1–4 to fire · Esc to leave</div>
   <div class="bt-over" id="btOver" hidden><h2>Walker destroyed</h2><p id="btOverTxt"></p><button class="go" id="btAgain">Play again</button><button class="out" id="btOverExit">Exit</button></div>
 </div>
 <div class="joy" id="joy" hidden data-new="joystick-2026-11-27">
@@ -470,7 +470,7 @@
 </div>
 
 <div class="brand">
-  <b>Walker viewer <span class="build" title="Build stamp: if this is older than the one you were told about, your browser has an old copy">build 1 Dec · big fx</span></b>
+  <b>Walker viewer <span class="build" title="Build stamp: if this is older than the one you were told about, your browser has an old copy">build 1 Dec · back up</span></b>
   <div class="rig">
     <div class="legs" role="group" aria-label="Legs">
       <button data-legs="2" aria-pressed="false" title="Two legs, reverse knees">2</button>
@@ -1840,7 +1840,7 @@ function setSensorBall(on) {
 }
 // every frame: aim pitch, recoil, missile pods elevating, gun spin, arms swinging with the walk
 function poseHardpoints(dt, rk) {
-  const walk = S.p.stride > 0.05 ? 1 : 0, sw = Math.sin(2 * Math.PI * S.phase);
+  const walk = Math.abs(S.p.stride) > 0.05 ? 1 : 0, sw = Math.sin(2 * Math.PI * S.phase);
   for (const h of hpAll()) {
     const m = h.mod; if (!m) continue;
     if (m.pilot) m.pilot.scale.setScalar(0.06 + 0.025 * Math.random());          // the pilot flame flickers
@@ -2839,6 +2839,7 @@ const LOOP = {
   idle: { stride: 0,    lift: 0,    freq: 0.9,  duty: 0.62, height: 1.11, pitch: 0 },
   walk: { stride: 0.85, lift: 0.22, freq: 1.05, duty: 0.62, height: 1.09, pitch: 0.025 },
   run:  { stride: 1.5,  lift: 0.38, freq: 1.75, duty: 0.46, height: 1.13, pitch: 0.09 },   // owner, 2026-11-29: runs a little high
+  back: { stride: -0.42, lift: 0.2, freq: 0.72, duty: 0.66, height: 1.1, pitch: -0.02 },  // owner, 2026-12-01: "steps back slowly"; a negative stride walks the gait backwards
 };
 const BODY_ONESHOT = { warmup: 2.4, jump: 1.3, die: 2.2, deploy: 1.9, undeploy: 1.3 };
 const WEAPON = { turret: 1.0, reload: 1.7, cannon: 1.4, mg: 1.25, laser: 1.5, grenade: 1.5, salvo: 2.7, arc: 1.4, flame: 2.3 };
@@ -3456,7 +3457,7 @@ function swingY(s, hw) {                                          // light: a sm
 }
 function pose(dt) {
   const strideBase = S.p.stride * (RIGS[S.rig]?.stride ?? 1);   // walk / run stride settings are in the gait's stride
-  const sr = clamp(S.p.stride / 0.6, 0, 1);
+  const sr = clamp(Math.abs(S.p.stride) / 0.6, 0, 1);   // backing up lifts its feet too
   const wt = S.weight, sc = S.sc, give = Math.pow(wt, -0.8);   // heavier: less give in every reaction
   const hw = heavyOf(wt);
   let height = S.p.height, pitch = S.p.pitch, roll = 0, bx = 0, rootY = 0;
@@ -4132,6 +4133,7 @@ const ICON = {
   warmup: '<path d="M12 3v8"/><path d="M6.6 7.4a7.5 7.5 0 1 0 10.8 0"/>',
   walk:   '<path d="M9 6l6 6-6 6"/>',
   run:    '<path d="M5 6l6 6-6 6M12 6l6 6-6 6"/>',
+  back:   '<path d="M15 6l-6 6 6 6"/>',
   jump:   '<path d="M4 19c3-8 13-8 16 0"/><path d="M12 3v8M9 6l3-3 3 3"/>',
   hit:    '<path d="M12 3l1.9 5.1L19 7l-3.1 4.3L19 15.5l-5.2-.9L12 20l-1.8-5.4-5.2.9 3.1-4.2L5 7l5.1 1.1z"/>',
   die:    '<path d="M6 5l11 11"/><path d="M17 8v8H9"/><path d="M4 20h16"/>',
@@ -4148,7 +4150,7 @@ const ICON = {
 };
 const BODY_KEYS = [
   ['idle', 'Idle', '1', 'Stand and breathe'], ['warmup', 'Warm up', '2', 'Power up from a crouch'],
-  ['walk', 'Walk', '3', 'Walk loop'], ['run', 'Run', '4', 'Run loop'], ['jump', 'Jump', '5', 'Crouch, jump, land'],
+  ['walk', 'Walk', '3', 'Walk loop'], ['run', 'Run', '4', 'Run loop'], ['back', 'Back up', 'B', 'Step backwards slowly'], ['jump', 'Jump', '5', 'Crouch, jump, land'],
   ['hit', 'Take hit', '6', 'Hit reaction, plays over the current move'], ['die', 'Die', '7', 'Die forward'],
   ['deploy', 'Deploy', '8', 'Stop and brace for attack; press again or pick a move to pack up'],
 ];
@@ -4170,6 +4172,7 @@ function buildKeys(list, host) {
   }
 }
 buildKeys(BODY_KEYS, document.getElementById('bodyKeys'));
+keyEls.back.dataset.new = 'back-2026-12-01'; keyEls.back.insertAdjacentHTML('beforeend', '<span class="newtag" hidden>New</span>');
 buildKeys(WEAP_KEYS, document.getElementById('weapKeys'));
 const KEYMAP = {};
 [...BODY_KEYS, ...WEAP_KEYS].forEach(([id, , k]) => KEYMAP[k.toLowerCase()] = id);
@@ -7108,14 +7111,14 @@ function btTick(dt, rdt) {
   if (BT.msgT && S.time > BT.msgT) { btEl('btMsg').classList.remove('show'); BT.msgT = 0; }
   // drive
   const kx = (BT.keys.r ? 1 : 0) - (BT.keys.l ? 1 : 0), ky = (BT.keys.u ? 1 : 0) - (BT.keys.d ? 1 : 0);
-  // tank steering (owner, 2026-12-01): up walks forward (further runs), right turns right, left turns left, down stops
+  // tank steering (owner, 2026-12-01): up walks forward (further runs), right turns right, left turns left, down backs up slowly
   const jx = clamp(BT.joy.x + kx, -1, 1), jy = clamp(-BT.joy.y + ky, -1, 1);
   let want = 'idle';
   if (!isDown() && !BT.over) {
     const rate = 1.25 / Math.sqrt(Math.max(0.6, S.weight));
     if (Math.abs(jx) > 0.12) BT.H -= Math.sign(jx) * Math.min(1, (Math.abs(jx) - 0.12) / 0.6) * rate * dt;   // heading grows to the left (+x)
-    if (jy > 0.15) want = jy > 0.75 ? 'run' : 'walk';
-    const ahead = 0.6 * BT.wr + 1.2 * S.sc;                        // a wall just ahead: stop, turning still works
+    if (jy > 0.15) want = jy > 0.75 ? 'run' : 'walk'; else if (jy < -0.25) want = 'back';   // down steps back slowly
+    const ahead = (want === 'back' ? -1 : 1) * (0.6 * BT.wr + 1.2 * S.sc);   // a wall just ahead (or behind): stop, turning still works
     if (want !== 'idle' && !btFree(BT.P.x + Math.sin(BT.H) * ahead, BT.P.z + Math.cos(BT.H) * ahead, BT.wr * 0.8)) want = 'idle';
   }
   if (!isDown() && !BT.over && S.loop !== want && !S.body) act(want);
