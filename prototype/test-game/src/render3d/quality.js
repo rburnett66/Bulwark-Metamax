@@ -6,6 +6,10 @@
  *   Low                                 DPR ≤ 1.5  shadow map 1024   no live shadows, half-resolution ground,
  *                                                                    effect cap 120
  *
+ * Decor [MM-story_mx6fihvl_13]: `decorDetail` is the rocks / trees / cover detail level (obstructions/families.js DETAIL:
+ * High 3, Standard 2, Low 1 = the original pieces) and `sway` turns on the wind shader (obstructions/wind.js) — Low
+ * keeps still decor. The baked shading and richer colours cost nothing a frame, so every tier has them.
+ *
  * Picked automatically at boot from what the browser reports (autoTier), unless the player chose one in
  * Settings — that choice is stored per device (localStorage) and wins; `?quality=` wins over both for testing.
  * Everything here is pure and node-tested; index.js applies the tier, main.js/hud.js offer the Settings menu.
@@ -18,16 +22,16 @@ import { DEFAULT_IMPACT_CAPS, LOW_IMPACT_CAPS } from './fx/impacts.js';
 export const TIERS = Object.freeze({
   high: Object.freeze({
     key: 'high', label: 'High', dprCap: 2, shadowSize: 4096, liveShadows: true, trackCap: 2400, wakeCap: 900, casingCap: 400,
-    groundRes: 1, tufts: true, grassDetail: true, cloudDetail: true, effects: Object.freeze({ maxShots: 400, maxFlashes: 200 }), impactCaps: DEFAULT_IMPACT_CAPS,
+    groundRes: 1, tufts: true, grassDetail: true, cloudDetail: true, decorDetail: 3, sway: true, effects: Object.freeze({ maxShots: 400, maxFlashes: 200 }), impactCaps: DEFAULT_IMPACT_CAPS,
   }),
   standard: Object.freeze({
     key: 'standard', label: 'Standard', dprCap: 2, shadowSize: 2048, liveShadows: true, trackCap: 1600, wakeCap: 600, casingCap: 260,
-    groundRes: 1, tufts: true, grassDetail: true, cloudDetail: false, effects: Object.freeze({ maxShots: 400, maxFlashes: 200 }), impactCaps: DEFAULT_IMPACT_CAPS,
+    groundRes: 1, tufts: true, grassDetail: true, cloudDetail: false, decorDetail: 2, sway: true, effects: Object.freeze({ maxShots: 400, maxFlashes: 200 }), impactCaps: DEFAULT_IMPACT_CAPS,
   }),
   low: Object.freeze({
     // effect cap 120 = everything the combat FX layer may have alive at once (shots + flashes)
     key: 'low', label: 'Low', dprCap: 1.5, shadowSize: 1024, liveShadows: false, trackCap: 600, wakeCap: 250, casingCap: 100,
-    groundRes: 0.5, tufts: false, grassDetail: false, cloudDetail: false, effects: Object.freeze({ maxShots: 80, maxFlashes: 40 }), impactCaps: LOW_IMPACT_CAPS,
+    groundRes: 0.5, tufts: false, grassDetail: false, cloudDetail: false, decorDetail: 1, sway: false, effects: Object.freeze({ maxShots: 80, maxFlashes: 40 }), impactCaps: LOW_IMPACT_CAPS,
   }),
 });
 export const TIER_KEYS = Object.freeze(['high', 'standard', 'low']);

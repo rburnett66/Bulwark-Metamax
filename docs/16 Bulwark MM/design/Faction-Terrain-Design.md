@@ -181,6 +181,19 @@ Ground cover is what keeps the nearly treeless maps dressed (Kessra map 1 has on
 
 Emissive parts (embers, crystals, mushroom caps, spire tips, bog blisters) are one unlit mesh. A planet costs at most four draw calls: rocks, trees, glow and cover. The per-map triangle budget is a node test (`planetKits.test.mjs`): rocks + trees + glow ≤ 30k, cover ≤ 16k, and at least 150 plants and trees on every map 1.
 
+**High-res decor, wind and baked shading** (owner, 2026-12-02 [MM-story_mx6fihvl_13]: "Let's create the high res decor for all faction worlds and maps. Add wind sway and baked shadows, and more complex color palettes."). The decor now comes at three detail levels, picked by the quality tier. The plan (where every piece stands) is the same at every level.
+
+| Tier | Detail | Rocks + trees + glow | Cover | Wind sway |
+|---|---|---|---|---|
+| Low | 1, the original pieces | ≤ 32k (the worst forge map was 30.8k) | ≤ 16k | no |
+| Standard | 2 | ≤ 60k | ≤ 40k | yes |
+| High | 3 | ≤ 85k | ≤ 40k | yes |
+
+- **Detail:** higher levels subdivide the rounded pieces (boulders, canopies, pods, shrubs), add sides to cones, trunks and sticks, and give broadleaf, blossom and acacia crowns extra lumps in the neighbouring palette tones. Hexagonal basalt, crystal shafts and three-sided blades keep their shape; those worlds gain more columns, shards, crystals and spikes per cluster instead. The facets stay hard. The budget is checked on all 81 forge maps at every level.
+- **Wind sway:** a vertex-shader lean on trees, ground cover, glow bits and grass tufts. It is rooted at the ground (weight grows with height, squared) and scaled per family: crystals, ice and stone needles are rigid, a cactus barely moves. Gusts roll across the map along the one wind the smoke uses. It runs on the view clock, never the sim, so replays are untouched. No new draw calls.
+- **Baked shadows:** worked out once at build time into the vertex colours. Faces darken near the ground and when they look down (a canopy's belly), and the ground darkens in a soft disc under every tree. The static shadow map is unchanged.
+- **Richer palettes:** every piece takes a small seeded hue, saturation and value step off its palette colour, and every face is warmed toward sunlight at the top of its piece and cooled toward sky shade at the bottom. Near-greys (snow, white caps) only shift in value.
+
 ### 2.5 Atmosphere, light and air
 
 Each planet already defines a haze colour, a sun colour and an airborne kind (`planets.js`); `WORLD_LIGHT` sets the light levels per palette. The per-planet tables in §3 list them. PLN-ATM (distance haze, drifting cloud shadows) and PLN-AIR (camera particles, at most 2 draws) are where they get built. The cloud **fog of war** should tint toward each planet's haze, so the edge of the map feels like that world's sky.

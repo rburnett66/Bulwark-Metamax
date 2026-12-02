@@ -24,6 +24,8 @@
 import { rng, onCleared } from '../obstructions/placement.js';
 import { GRASS, createGrassGroundMaterial } from './grassDetail.js';
 import { SPLAT, createSplatGroundMaterial } from './splat.js';
+import { contactShadow } from '../obstructions/shade.js';
+import { swayWeight, patchSway, WIND } from '../obstructions/wind.js';
 
 export const GRID = 0.5;          // vertex spacing, in cells
 export const JITTER = 0.42;       // interior vertex jitter, × GRID (±21%)
@@ -159,7 +161,7 @@ export function createGroundColour(map, palette, roadAt = () => 0) {
  * The ground triangles. Returns { position, normal, color } (Float32Arrays, non-indexed, 3 verts per
  * triangle, wound to face UP) and `triangles`.
  */
-export function buildGroundArrays(map, palette, roadAt = () => 0, grid = GRID, { grass = false, tile = GRASS.tileCells, splat = false } = {}) {
+export function buildGroundArrays(map, palette, roadAt = () => 0, grid = GRID, { grass = false, tile = GRASS.tileCells, splat = false, occluders = null } = {}) {
   const { cols, rows } = map;
   const colAt = createGroundColour(map, palette, roadAt);
   const NX = Math.round(cols / grid), NZ = Math.round(rows / grid);
@@ -169,6 +171,10 @@ export function buildGroundArrays(map, palette, roadAt = () => 0, grid = GRID, {
     vx[k] = i * grid + (edge ? 0 : (h2(i, j) - 0.5) * grid * JITTER);
     vz[k] = j * grid + (edge ? 0 : (h2(j + 0.37, i + 1.7) - 0.5) * grid * JITTER);
   }
+  // baked shadows [MM-story_mx6fihvl_13]: the ground darkens in a soft disc under every tree (obstructions occluders)
+  const occAt = occluders && occluders.length ? contactShadow(occluders) : null;
+  const occ = occAt ? new Float32Array((NX + 1) * (NZ + 1)) : null;
+  if (occ) for (let k = 0; k < occ.length; k++) occ[k] = occAt(vx[k], vz[k]);
   const tris = NX * NZ * 2;
   const position = new Float32Array(tris * 9), normal = new Float32Array(tris * 9), color = new Float32Array(tris * 9);
   // the grass detail (High / Standard): a smooth per-VERTEX mask (patch edges blend across facets) + world-space uv
@@ -196,8 +202,9 @@ export function buildGroundArrays(map, palette, roadAt = () => 0, grid = GRID, {
     for (const v of [a, c, b]) {        // a, c, b: counter-clockwise seen from above → the front face is up
       position[o] = vx[v]; position[o + 1] = 0; position[o + 2] = vz[v];
       normal[o] = nx / nl; normal[o + 1] = 1 / nl; normal[o + 2] = nz / nl;
-      if (vcol && !flatWater) { color[o] = vcol[v * 3] * k; color[o + 1] = vcol[v * 3 + 1] * k; color[o + 2] = vcol[v * 3 + 2] * k; }
-      else { color[o] = cc[0] * k; color[o + 1] = cc[1] * k; color[o + 2] = cc[2] * k; }
+      const kk = occ ? k * occ[v] : k;
+      if (vcol && !flatWater) { color[o] = vcol[v * 3] * kk; color[o + 1] = vcol[v * 3 + 1] * kk; color[o + 2] = vcol[v * 3 + 2] * kk; }
+      else { color[o] = cc[0] * kk; color[o + 1] = cc[1] * kk; color[o + 2] = cc[2] * kk; }
       if (aSplat) { const q = o / 3; for (let c = 0; c < 4; c++) aSplat[q * 4 + c] = vw[v * 4 + c]; aSUv[q * 2] = vx[v] / SPLAT.tileCells; aSUv[q * 2 + 1] = vz[v] / SPLAT.tileCells; }
       if (aGrass) { const q = o / 3; aGrass[q] = mask[v]; aSand[q] = smask[v]; aGUv[q * 2] = vx[v] / tile; aGUv[q * 2 + 1] = vz[v] / tile; }
       o += 3;
@@ -244,10 +251,11 @@ export function planTufts(map, palette, roadAt = () => 0, colAt = createGroundCo
  * ({ width, height, data }). `apron` = the off-map colour. `grid` (vertex spacing) and `tufts` are the quality
  * tier's ground resolution (render3d/quality.js — Low builds a 1-cell grid without tufts). Returns { group, stats }.
  */
-export function buildLowPolyGround(THREE, map, palette, { roadMask = null, apron = 0x5cbf6c, grid = GRID, tufts: withTufts = true, grassDetail = false, splat = null, cleared = null } = {}) {
+export function buildLowPolyGround(THREE, map, palette, { roadMask = null, apron = 0x5cbf6c, grid = GRID, tufts: withTufts = true, grassDetail = false, splat = null, cleared = null, occluders = null, sway = false } = {}) {
   const roadAt = roadSampler(roadMask, map.cols, map.rows);
   // splat = { world, taps } → the tiled terrain shader instead of the grass / sand detail [MM-story_mw2qkmb1_2]
-  const G = buildGroundArrays(map, palette, roadAt, grid, { grass: grassDetail && !splat, splat: !!splat });
+  // occluders (the trees) darken the ground beneath them; sway bends the tufts in the wind [MM-story_mx6fihvl_13]
+  const G = buildGroundArrays(map, palette, roadAt, grid, { grass: grassDetail && !splat, splat: !!splat, occluders });
   const group = new THREE.Group();
   group.name = 'ground';
 
@@ -271,7 +279,7 @@ export function buildLowPolyGround(THREE, map, palette, { roadMask = null, apron
   group.add(ground);
 
   // Grass tufts (their own mesh, rebuilt alone when the cleared cells change — retuft below)
-  const tuftsOf = (clr) => buildTuftsMesh(THREE, withTufts && !palette.bare ? planTufts(map, palette, roadAt, G.colAt, { cleared: clr }) : []);   // Low tier / a bare world: no grass tufts
+  const tuftsOf = (clr) => buildTuftsMesh(THREE, withTufts && !palette.bare ? planTufts(map, palette, roadAt, G.colAt, { cleared: clr }) : [], { sway });   // Low tier / a bare world: no grass tufts
   let tufts = tuftsOf(cleared);
   group.add(tufts.mesh);
 
@@ -300,7 +308,7 @@ export function buildLowPolyGround(THREE, map, palette, { roadMask = null, apron
 
 /** The grass tufts of `plan` (planTufts) as one merged mesh: 3-sided open cones, normals forced up so blades light
  *  like the grass they grow from. → { mesh, count, triangles } */
-function buildTuftsMesh(THREE, plan) {
+function buildTuftsMesh(THREE, plan, { sway = false } = {}) {
   // three's open cone emits two triangles per side, one of them zero-area at the tip: keep only the real ones
   const blade = new THREE.ConeGeometry(1, 1, 3, 1, true).toNonIndexed();
   const bp = [], src = blade.attributes.position.array;
@@ -311,6 +319,7 @@ function buildTuftsMesh(THREE, plan) {
   }
   const per = bp.length;
   const pos = new Float32Array(plan.length * 3 * per), col = new Float32Array(plan.length * 3 * per);
+  const bend = new Float32Array(plan.length * per);   // the wind weight per vertex (wind.js): 0 at the root
   const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), V = new THREE.Vector3(), S = new THREE.Vector3(), p = new THREE.Vector3();
   let o = 0;
   for (const t of plan) for (const b of t.blades) {
@@ -320,6 +329,7 @@ function buildTuftsMesh(THREE, plan) {
       p.set(bp[i], bp[i + 1], bp[i + 2]).applyMatrix4(m4);
       pos[o] = p.x; pos[o + 1] = p.y; pos[o + 2] = p.z;
       col[o] = t.base[0] * b.k; col[o + 1] = t.base[1] * b.k; col[o + 2] = t.base[2] * b.k;
+      bend[o / 3] = swayWeight(p.y, WIND.ref.tufts);
       o += 3;
     }
   }
@@ -330,7 +340,10 @@ function buildTuftsMesh(THREE, plan) {
   const nrm = new Float32Array(pos.length);
   for (let i = 1; i < nrm.length; i += 3) nrm[i] = 1;
   tg.setAttribute('normal', new THREE.BufferAttribute(nrm, 3));
-  const tufts = new THREE.Mesh(tg, new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }));
+  tg.setAttribute('aSway', new THREE.BufferAttribute(bend, 1));
+  const tmat = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
+  if (sway) patchSway(tmat);
+  const tufts = new THREE.Mesh(tg, tmat);
   tufts.name = 'ground-tufts';
   tufts.receiveShadow = true;
   return { mesh: tufts, count: plan.length, triangles: (pos.length / 9) | 0 };

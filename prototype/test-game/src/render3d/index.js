@@ -65,6 +65,7 @@ import { createLowPolyStructures } from './structures/lowpoly.js';
 import { createSystemStructures, SYSTEM_KINDS } from './structures/system3d.js';
 import { createUnits3D } from './units/models3d.js';
 import { buildLowPolyObstructions } from './obstructions/lowpoly.js';
+import { setWindTime } from './obstructions/wind.js';
 import { createPathLines } from './overlays/pathLinesModel.js';
 import { createPathLinesView } from './overlays/pathLines.js';
 import { buildUnitViews, createModelResolver } from './units/unitViews.js';
@@ -483,7 +484,10 @@ function buildObstructions(r, world, palette = LOWPAL[world]) {
   // the planet's prop kit — its trees, rock shapes and walkable ground cover [MM-story_mvk4auz0_n]; under ?world= with
   // no battle planet, the kit of the planet that palette belongs to
   const kit = foliageKitKey(r.planet, world, Object.fromEntries(Object.entries(PLANETS).map(([k, p]) => [k, p.palette])));
-  r.obstructions = buildLowPolyObstructions(THREE, gm, palette, { kit, roadAt: roadSampler(r.roadMask, gm.cols, gm.rows), plants: (r.groundTier || r.tier).tufts ? 1 : 0.5, cleared: r.cleared });
+  const gt = r.groundTier || r.tier;
+  // the tier's decor detail + wind sway [MM-story_mx6fihvl_13]
+  r.obstructions = buildLowPolyObstructions(THREE, gm, palette, { kit, roadAt: roadSampler(r.roadMask, gm.cols, gm.rows), plants: gt.tufts ? 1 : 0.5, cleared: r.cleared,
+    detail: gt.decorDetail || 1, sway: !!gt.sway });
   if (r.obstructions) scene.add(r.obstructions.group);
   // per-cell obstruction tops — aircraft fly over them [MM-story_mvegnpxf_i]
   r.heightField = r.obstructions ? buildHeightField(r.obstructions.group.children, gm.cols, gm.rows) : null;
@@ -537,7 +541,8 @@ export function setWorld(r, key) {
     // the tiled splat shader + decals on High / Standard; Low keeps the flat ground [MM-story_mw2qkmb1_2]
     const gt = r.groundTier || r.tier, tiled = r.tiledGround && !!gt.grassDetail;
     r.ground = buildLowPolyGround(THREE, gm, palette, { roadMask: r.roadMask, apron: WORLD_LIGHT[world].apron, grid: GROUND_GRID / gt.groundRes, tufts: gt.tufts, grassDetail: !!gt.grassDetail,
-      splat: tiled ? { world, taps: tapsForTier(gt.key) } : null, cleared: r.cleared });
+      splat: tiled ? { world, taps: tapsForTier(gt.key) } : null, cleared: r.cleared,
+      occluders: r.obstructions && r.obstructions.occluders, sway: !!gt.sway });   // shade under the trees; tufts in the wind [MM-story_mx6fihvl_13]
     scene.add(r.ground.group);
     buildGroundDecals(r, world);
     r.lights.setWorld(WORLD_LIGHT[world]);
@@ -738,6 +743,7 @@ export function renderFrame(r, state, ui, events, dt) {
 
   // Expected-path lines (T3b): which origins are live, their routes on the sim's current grid, fades.
   r.clock += Math.max(0, dt || 0);
+  setWindTime(r.clock);   // the decor's wind sway runs on the view clock, never the sim [MM-story_mx6fihvl_13]
   if (state) {
     const { geometryDirty } = r.pathLines.update(state, r.map, dt || 0);
     r.stats.lines = r.pathLinesView.sync(r.pathLines.lines, geometryDirty, r.clock);

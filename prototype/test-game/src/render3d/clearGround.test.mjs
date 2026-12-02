@@ -71,7 +71,8 @@ test('render3d: setCleared rebuilds the clutter only when the set changes; the o
   const src = readFileSync(new URL('./index.js', import.meta.url), 'utf8');
   assert.match(src, /export function setCleared\(r, cells\)/);
   assert.match(src, /if \(key === \(r\.clearedKey \|\| ''\)\) return false;/, 'no rebuild when nothing changed');
-  assert.match(src, /cleared: r\.cleared \}\);\r?\n {4}scene\.add\(r\.ground\.group\);/, 'a world switch keeps the cleared cells');
+  // (the ground call also takes the trees' shade and the tier's sway since [MM-story_mx6fihvl_13])
+  assert.match(src, /cleared: r\.cleared(,[^;]*)? \}\);[^\n]*\r?\n {4}scene\.add\(r\.ground\.group\);/, 'a world switch keeps the cleared cells');
   assert.match(src, /r\.ground\.retuft\(r\.cleared\)/);
   assert.match(src, /r\.setCleared = \(cells\) => setCleared\(r, cells\);/);
   const scene = readFileSync(new URL('../outpost/view/outpostScene.js', import.meta.url), 'utf8');
