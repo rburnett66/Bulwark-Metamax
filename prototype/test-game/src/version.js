@@ -5,5 +5,5 @@
  * "which build is this tab running?" never depends on the server: the /__version git stamp is appended
  * when available, but this constant alone answers it. Date-based so newest is obvious at a glance.
  */
-export const VERSION = 'v2026.11.30-b';
-export const VERSION_NOTE = 'Farm crops never expire; ripe embers show only near a harvester';
+export const VERSION = 'v2026.11.30-c';
+export const VERSION_NOTE = 'Ripe embers glow over the whole farm; on battle maps only near a harvester';
