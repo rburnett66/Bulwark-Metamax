@@ -9,18 +9,16 @@
  *     tools/farming/scale.html): more, higher and longer per level. The count is the level's in full; only the pool
  *     (the tier's additive cap, BURST.poolShare of it) thins it, every plot of a HARVEST ALL alike.
  *   · IDLE — a Fruited plot lets a few embers drift up while it waits (1 a tick, 2 from Rare up, every IDLE.every s),
- *     capped per frame and kept to a share of the pool, and ONLY while a harvester is within IDLE.nearCells of the plot
- *     (owner 2026-11-30 [MM-story_mx3dn3w7_i]: "emit the ripe particles anytime a harvester gets within 4 cells (this will help limit
- *     particle count)"). A harvester is an outpost harvester truck or the farm avatar, who does the harvesting.
- *     Crops never expire, so there is no dead plot and no dead-plot dust.
+ *     capped per frame and kept to a share of the pool. Every Fruited plot on the farm, always (owner 2026-11-30
+ *     [MM-story_mx3tk71a_j]: "ripe embers 100% of map on farm, ripe embers near harvest on combat map"; the battle
+ *     map's fields are render3d/resources/ripeEmbers.js). Crops never expire, so there is no dead-plot dust.
  *
  * No new particle engine: every particle goes through the battle's world-impact emitter (r.impacts.emit, impacts.js),
  * the embers on their own shade (EMBER_SHADE.farm: the level colour, value-noise drift, fade at the top). Pure apart
  * from that emitter: seeded per plot and cycle (never Math.random), so the same harvest throws the same embers.
  *
- * createFarmEmbers({ safe }) → { harvest(plots, o, impacts, K), step(dt, o, impacts, K, near), stats }
+ * createFarmEmbers({ safe }) → { harvest(plots, o, impacts, K), step(dt, o, impacts, K), stats }
  *   plots   — the session's result `farm.plots`: [{ plot, kind: 'crop', level, cycle }]
- *   near    — the harvesters' positions in cells: [{ x, y }] (y is the map row, the world z)
  *   impacts — { emit, caps, counts } (the renderer's world-impact model)
  */
 import { POD_LEVELS } from '../../data/farm.js';
@@ -33,19 +31,9 @@ import { EMBER_SHADE } from '../../render3d/fx/impacts.js';
 // 0.05 … 0.08, which reads as specks from the outpost's (owner 2026-11-16 [MM-task_mwjs94o2_23]).
 export const BURST = Object.freeze({ y: 0.3, yJit: 0.2, side: 0.4, riseJit: [0.7, 1.5], lifeJit: [0.6, 1.4], size: [0.13, 0.2], poolShare: 0.85 });
 /** The idle embers over a waiting Fruited plot (scale.html: every .12 s, 1 or 2 from Rare up, rise .45, life 1.4). */
-export const IDLE = Object.freeze({ every: 0.12, n: 1, nRare: 2, y: 0.45, rise: 0.6, life: 1.5, size: [0.1, 0.15], maxPerFrame: 16, poolShare: 0.4, nearCells: 4 });
+export const IDLE = Object.freeze({ every: 0.12, n: 1, nRare: 2, y: 0.45, rise: 0.6, life: 1.5, size: [0.1, 0.15], maxPerFrame: 16, poolShare: 0.4 });
 /** Safe mode (the phone that lost the tab): the idle embers still show, at a quarter the rate and a few a tick. */
 export const SAFE_IDLE = Object.freeze({ every: 0.3, maxPerFrame: 4 });
-
-/** Whether any harvester in `near` ([{ x, y }], cells) is within `cells` of plot p's bed (its nearest edge). Pure. */
-export function harvesterNear(p, near, cells = IDLE.nearCells) {
-  if (!near || !near.length) return false;
-  for (const h of near) {
-    const dx = Math.max(p.x - h.x, 0, h.x - (p.x + p.w)), dy = Math.max(p.y - h.y, 0, h.y - (p.y + p.h));
-    if (dx * dx + dy * dy <= cells * cells) return true;
-  }
-  return false;
-}
 
 const hexRgb = (h) => { const n = parseInt(String(h).replace('#', ''), 16); return [(n >> 16 & 255) / 255, (n >> 8 & 255) / 255, (n & 255) / 255]; };
 /** A pod level's ember look: { level, colour, col: [r, g, b], count, life, rise } (level 1 … 5; anything else → Common). */
@@ -109,11 +97,8 @@ export function createFarmEmbers({ safe = false } = {}) {
       stats.burst += nE;
       return { embers: nE };
     },
-    /**
-     * Idle embers over every Fruited plot a harvester is within IDLE.nearCells of, at most IDLE.maxPerFrame a frame
-     * (SAFE_IDLE in safe mode). near: the harvesters' positions in cells. → embers emitted
-     */
-    step(dt, o, impacts, K, near) {
+    /** Idle embers over every Fruited plot, at most IDLE.maxPerFrame a frame (SAFE_IDLE in safe mode). → embers emitted */
+    step(dt, o, impacts, K) {
       if (!impacts || !o || !o.farm) { idle.clear(); return 0; }
       acc += dt;
       if (acc < (safe ? SAFE_IDLE.every : IDLE.every)) return 0;
@@ -125,8 +110,7 @@ export function createFarmEmbers({ safe = false } = {}) {
         const p = o.farm.plots[id];
         if (plotState(o, p) !== 'fruited') continue;
         const key = id + ':' + p.cycle;
-        seen.add(key);   // keep its stream while it waits, so embers resume where they left off when a harvester returns
-        if (!harvesterNear(p, near)) continue;
+        seen.add(key);
         let R = idle.get(key);
         if (!R) idle.set(key, (R = prng(emberSeed(o.seed, id, p.cycle, 2))));
         const look = emberParams(p.level), spots = plantSpots(p);

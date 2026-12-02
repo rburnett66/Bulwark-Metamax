@@ -707,10 +707,12 @@ colour is the pod's level:
 | Legendary | gold |
 
 A higher level throws more embers, higher, for longer (proposed: count and lifetime ×1.5 per level), so a Legendary
-harvest is unmistakable from across the map. A Fruited plot also lets a few embers drift up while it waits, but only
-while a harvester (an outpost harvester truck, or the avatar who harvests) is within **4 cells** of the plot (owner,
-2026-11-30 [MM-story_mx3dn3w7_i]: "this will help limit particle count"). A dead plot's harvest plays no embers: a puff of dry dust,
-and the pods fly back to the Farmhouse. The embers rise around the avatar or the bot doing the harvest. The scale prototype (§4.4)
+harvest is unmistakable from across the map. Every Fruited plot on the farm also lets a few embers drift up while it
+waits, so ripe plots can be spotted before the player taps. On a battle map the same ripe embers rise off a
+harvest-ready resource field only while a harvester is within **4 cells** of it, which keeps the particle count down
+(owner, 2026-11-30 [MM-story_mx3tk71a_j]: "ripe embers 100% of map on farm, ripe embers near harvest on combat map";
+src/render3d/resources/ripeEmbers.js). A dead plot's harvest plays no embers: a puff of dry dust, and the pods fly back
+to the Farmhouse. The embers rise around the avatar or the bot doing the harvest. The scale prototype (§4.4)
 plays both, with bloom.
 
 ### 5.4 Grow times (proposed defaults)
