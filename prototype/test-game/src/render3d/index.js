@@ -101,6 +101,7 @@ import { createHealthBarView } from './overlays/healthBars.js';
 import { createGoldPopups, createGoldPopupView } from './overlays/goldPopups.js';
 import { createUnloads, createUnloadView } from './overlays/unloadFx.js';
 import { createResources3D } from './resources/resources3d.js';
+import { createRipeEmbers } from './resources/ripeEmbers.js';
 import { getUnitDef, getStructureDef } from '../data/tables.js';
 import { emitMuzzleSmoke } from './fx/muzzleSmoke.js';
 import { createBaseBlast } from './fx/baseBlast.js';
@@ -415,6 +416,7 @@ export async function createRenderer3D(mountEl, map, opts = {}) {
   // fake light flashes: a ground glow under every combat flash — no point lights (owner: the old fake flash was
   // "effective … to preserve performance") [MM-story_mvehp8ca_l]
   r.flashGlows = createFlashGlows(r.impacts);
+  r.ripeEmbers = createRipeEmbers();   // ripe embers over fields a harvester is near [MM-story_mx3tk71a_j]
 
   // The baked level: content/maps/baked/<slug>/ — checked against the sim's map; its road mask paints the
   // low-poly roads; its tiles are the ground only under ?ground=baked. Missing or stale → say so on screen.
@@ -690,6 +692,8 @@ export function renderFrame(r, state, ui, events, dt) {
   if (r.resources) { if (state && r.resources.setResources(state)) r.lights.invalidateShadows(); }
   if (r.resources && r.resources.tick) r.resources.tick(r.clock || 0);   // field rings pulse [MM-task_mvk37bu6_k]   // LC-RES planet resources
   else if (state && r.markers.setResources && r.markers.setResources(state)) r.lights.invalidateShadows();   // LPS crystal fields
+  // harvest-ready fields let ripe embers drift up while a harvester is within 4 cells (owner 2026-11-30) [MM-story_mx3tk71a_j]
+  if (state && r.ripeEmbers) r.ripeEmbers.step(dt, state, r.impacts, FXK);
 
   // LC: the landing sequence, then the roof weapon follows the base cannon's aim
   if (r.craft) {
