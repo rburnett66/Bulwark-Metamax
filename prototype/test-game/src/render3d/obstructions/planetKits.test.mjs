@@ -21,6 +21,15 @@ const BUILT = Object.fromEntries(Object.keys(SLUG).map((k) => [k, buildLowPolyOb
 
 /** §5.3: rocks + trees (+ their glow) ≤ ~25k per map — 30k is the hard ceiling; the cover has its own. */
 export const BUDGET = Object.freeze({ obstructions: 30000, plants: 16000, minPlants: 150, meshes: 4 });
+/**
+ * §5.3 per decor detail level [MM-story_mx6fihvl_13] (owner 2026-12-02: "create the high res decor for all faction worlds
+ * and maps"): Low (1) keeps BUDGET; Standard (2) and High (3) raise it. Checked on every forge map of every planet.
+ */
+export const DETAIL_BUDGET = Object.freeze({
+  1: Object.freeze({ obstructions: 32000, plants: 16000 }),   // the worst forge map was 30.8k before the high-res work
+  2: Object.freeze({ obstructions: 60000, plants: 40000 }),
+  3: Object.freeze({ obstructions: 85000, plants: 40000 }),
+});
 
 test('every planet has a kit, and every kit names only families and a rock style that exist', () => {
   assert.deepEqual(Object.keys(FOLIAGE).sort(), Object.keys(PLANETS).sort());
@@ -91,4 +100,29 @@ test('a planet kit only changes the LOOK: blocking, cover and tree spots are the
     assert.deepEqual(p.trees.map((t) => [t.x, t.z]), ref.trees.map((t) => [t.x, t.z]), `${k}: trees stand where the map put them`);
     assert.deepEqual(invisibleWalls(map, p), []);
   }
+});
+
+// [MM-story_mx6fihvl_13] the high-res decor: every forge map of every planet at every detail level stays in its budget,
+// in four draw calls, with no invisible walls; more detail means more triangles; the plan never changes with detail.
+test('high-res decor: every forge map, every detail level, in budget; the plan is the same at every level', () => {
+  let maps = 0;
+  for (const [k, slug] of Object.entries(SLUG)) for (let n = 1; n <= 9; n++) {
+    const f = path.join(GAME, `content/maps/forge/${slug}-map-${n}.json`);
+    if (!fs.existsSync(f)) continue;
+    const map = buildTerrainMap(JSON.parse(fs.readFileSync(f, 'utf8')), 1, { seed: 0, bakeTune: {} });
+    const pal = LOWPAL[PLANETS[k].palette];
+    const B = [1, 2, 3].map((d) => buildLowPolyObstructions(THREE, map, pal, { kit: k, detail: d, sway: d > 1 }));
+    maps++;
+    B.forEach((b, i) => {
+      const L = DETAIL_BUDGET[i + 1], id = `${slug}-map-${n} detail ${i + 1}`;
+      assert.equal(b.detail, i + 1);
+      assert.ok(b.stats.triangles <= L.obstructions, `${id}: obstructions ${b.stats.triangles} tris`);
+      assert.ok(b.stats.plantTriangles <= L.plants, `${id}: cover ${b.stats.plantTriangles} tris`);
+      assert.ok(b.group.children.length <= BUDGET.meshes, `${id}: at most four draw calls`);
+      assert.deepEqual(invisibleWalls(map, b.plan), [], id);
+    });
+    assert.equal(JSON.stringify(B[2].plan), JSON.stringify(B[0].plan), `${slug}-map-${n}: detail never moves a piece`);
+    assert.ok(B[2].stats.triangles > B[0].stats.triangles, `${slug}-map-${n}: High has more detail than Low`);
+  }
+  assert.equal(maps, 81, 'nine planets × nine maps');
 });

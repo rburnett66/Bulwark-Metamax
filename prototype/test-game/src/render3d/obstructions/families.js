@@ -41,33 +41,51 @@ function dropBottom(THREE, geo) {
 }
 
 /**
- * The shared geometries one build uses; dispose() frees them. Kept lean for the §5.3 budget (rocks + trees + glow
- * ≤ ~30k triangles per map): columns and slabs lose their unseen bottoms, thin blades and sticks are open tubes.
+ * The decor DETAIL levels [MM-story_mx6fihvl_13] (owner 2026-12-02: "create the high res decor for all faction worlds
+ * and maps"), picked by the quality tier (quality.js decorDetail): 1 = Low, the original pieces exactly; 2 = Standard;
+ * 3 = High. Higher levels subdivide the rounded pieces (boulders, canopies, pods), add sides to the cones, trunks and
+ * sticks, and give canopies extra lumps (drawTree). The facets stay hard: more, smaller facets, never smoothing.
+ * Hexagonal pieces (basalt columns, crystal shafts) and the three-sided blades keep their shape on purpose; those
+ * worlds gain detail as MORE pieces per cluster instead (`extra`: more columns, shards and crystals).
  */
-export function createGeoms(THREE, rng) {
+export const DETAIL = Object.freeze({
+  1: Object.freeze({ blob: 1, small: 0, ico: [0, 1], shard: 0, trunk: 5, stick: 4, cone: [6, 5, 4], cyl: 7, cyl5: 5, dome: [6, 2], rim: 6, lumps: 0, extra: 0 }),
+  2: Object.freeze({ blob: 1, small: 1, ico: [1, 1], shard: 0, trunk: 7, stick: 5, cone: [8, 7, 5], cyl: 9, cyl5: 7, dome: [9, 3], rim: 8, lumps: 2, extra: 1 }),
+  3: Object.freeze({ blob: 2, small: 1, ico: [1, 2], shard: 1, trunk: 8, stick: 6, cone: [10, 8, 6], cyl: 11, cyl5: 8, dome: [12, 4], rim: 10, lumps: 3, extra: 2 }),
+});
+/** A tier's detail → a DETAIL level (1–3). */
+export const detailLevel = (d) => (d >= 3 ? 3 : d >= 2 ? 2 : 1);
+
+/**
+ * The shared geometries one build uses; dispose() frees them. Kept to the §5.3 budget for the detail level (BUDGET in
+ * planetKits.test.mjs): columns and slabs lose their unseen bottoms, thin blades and sticks are open tubes.
+ */
+export function createGeoms(THREE, rng, detail = 1) {
+  const L = DETAIL[detailLevel(detail)];
   const G = {
-    BLOBS: [0, 1, 2, 3, 4, 5].map((i) => blob(THREE, 1, 100 + i, 0.32, rng)),
-    SMALL: [0, 1, 2].map((i) => blob(THREE, 0, 200 + i, 0.3, rng)),
-    ico: [blob(THREE, 0, 300, 0.15, rng), blob(THREE, 1, 301, 0.12, rng)],
-    shard: [0, 1, 2].map((i) => blob(THREE, 0, 400 + i, 0.75, rng)),   // Lumen: strongly displaced → angular
-    trunk: new THREE.CylinderGeometry(0.05, 0.07, 1, 5),
-    stick: new THREE.CylinderGeometry(1, 1, 1, 4, 1, true),           // thin branches, twigs, stalks (unit radius, open)
-    cone6: new THREE.ConeGeometry(1, 1, 6),
-    cone5: new THREE.ConeGeometry(1, 1, 5),
-    cone4: new THREE.ConeGeometry(1, 1, 4),
+    detail: detailLevel(detail), lumps: L.lumps, extra: L.extra,
+    BLOBS: [0, 1, 2, 3, 4, 5].map((i) => blob(THREE, L.blob, 100 + i, 0.32, rng)),
+    SMALL: [0, 1, 2].map((i) => blob(THREE, L.small, 200 + i, 0.3, rng)),
+    ico: [blob(THREE, L.ico[0], 300, 0.15, rng), blob(THREE, L.ico[1], 301, 0.12, rng)],
+    shard: [0, 1, 2].map((i) => blob(THREE, L.shard, 400 + i, 0.75, rng)),   // Lumen: strongly displaced → angular
+    trunk: new THREE.CylinderGeometry(0.05, 0.07, 1, L.trunk),
+    stick: new THREE.CylinderGeometry(1, 1, 1, L.stick, 1, true),           // thin branches, twigs, stalks (unit radius, open)
+    cone6: new THREE.ConeGeometry(1, 1, L.cone[0]),
+    cone5: new THREE.ConeGeometry(1, 1, L.cone[1]),
+    cone4: new THREE.ConeGeometry(1, 1, L.cone[2]),
     blade: new THREE.ConeGeometry(1, 1, 3, 1, true),
     hex: dropBottom(THREE, new THREE.CylinderGeometry(1, 1, 1, 6)),
     hexTube: new THREE.CylinderGeometry(1, 1, 1, 6, 1, true),          // crystal shafts (a pyramid caps them)
-    hexTaper: dropBottom(THREE, new THREE.CylinderGeometry(0.82, 1, 1, 6)),
-    cyl5: new THREE.CylinderGeometry(1, 1, 1, 5, 1, true),
-    slab: dropBottom(THREE, new THREE.CylinderGeometry(0.93, 1, 1, 6)),
-    slabSide: new THREE.CylinderGeometry(0.93, 1, 1, 6, 1, true),
-    cyl8: new THREE.CylinderGeometry(1, 1, 1, 7, 1, true),
+    hexTaper: dropBottom(THREE, new THREE.CylinderGeometry(0.82, 1, 1, L.rim)),   // hoodoo courses (rounder with detail)
+    cyl5: new THREE.CylinderGeometry(1, 1, 1, L.cyl5, 1, true),
+    slab: dropBottom(THREE, new THREE.CylinderGeometry(0.93, 1, 1, L.rim)),
+    slabSide: new THREE.CylinderGeometry(0.93, 1, 1, L.rim, 1, true),
+    cyl8: new THREE.CylinderGeometry(1, 1, 1, L.cyl, 1, true),
     octa: new THREE.OctahedronGeometry(1, 0),
-    dome: new THREE.SphereGeometry(1, 6, 2, 0, Math.PI * 2, 0, Math.PI / 2),
+    dome: new THREE.SphereGeometry(1, L.dome[0], L.dome[1], 0, Math.PI * 2, 0, Math.PI / 2),
     tinyCap: new THREE.ConeGeometry(1, 1, 5, 1, true),
   };
-  G.dispose = () => { for (const v of Object.values(G)) for (const g of [].concat(v)) if (g && g.dispose) g.dispose(); };
+  G.dispose = () => { for (const v of Object.values(G)) if (typeof v === 'object') for (const g of [].concat(v)) if (g && g.dispose) g.dispose(); };
   return G;
 }
 
@@ -136,13 +154,17 @@ export function drawRock(D, G, r, c) {
       putIn('rocks', G.slabSide, B, 0, y0 + 0.17, 0, w, 0.34, w, 0, 0, 0, dark, 0.04);
       putIn('rocks', G.slab, B, 0, y0 + 0.47, 0, w * 0.78, 0.26, w * 0.78, 0, 0.4, 0, light, 0.04);
       putIn('rocks', G.slab, B, 0, y0 + 0.7, 0, w * 0.55, 0.2, w * 0.55, 0, 0.9, 0, base, 0.04);
+      for (let k = 0; k < G.extra; k++) {   // higher detail: a fallen block at the butte's foot
+        const a = r.ry + 1.3 + k * 2.4, d = w * (0.95 + k * 0.1);
+        putIn('rocks', G.SMALL[(r.variant + k) % 3], B, Math.cos(a) * d, y0 + 0.08, Math.sin(a) * d, w * 0.22, 0.14, w * 0.2, 0, a, 0, k % 2 ? light : dark, 0.08);
+      }
       return;
     }
     case 'iceShard': {   // Rime: clusters of tilted ice blades, snow on their upper faces
       const ice = C(kc.ice || pal.ground.shore), deep = C(kc.iceDeep || pal.ground.waterL), snow = { col: C(kc.snow || '#ffffff'), ny: 0.82 };
       if (small) return put('rocks', G.octa, r.x, r.y, r.z, r.sx * 0.9, r.sy * 1.5, r.sz * 0.9, r.rx, r.ry, r.rz, ice, 0.1);
       const H = course ? r.sy * 2.1 : r.sy * 3.2, y0 = course ? -r.sy * 0.9 : -r.y, w = r.sx;
-      const n = course ? 3 : 2 + (r.variant % 2);
+      const n = (course ? 3 : 2 + (r.variant % 2)) + G.extra;
       for (let k = 0; k < n; k++) {
         const a = r.ry + k * (TAU / n), off = k ? 0.3 * w : 0, h = H * (k ? 0.7 : 1);
         putIn('rocks', G.cone4, B, Math.cos(a) * off, y0 + h / 2, Math.sin(a) * off, w * (k ? 0.32 : 0.42), h, w * (k ? 0.32 : 0.42),
@@ -154,9 +176,10 @@ export function drawRock(D, G, r, c) {
       const top = { col: base.clone().multiplyScalar(1.45), ny: 0.9 };
       if (small) return putIn('rocks', G.hex, B, 0, 0, 0, r.sx * 0.7, r.sy * 1.4, r.sx * 0.7, 0, 0, 0, base, 0.06, top);
       const Hc = course ? r.sy * 1.9 : r.sy * 2.6, y0 = course ? -r.sy * 0.95 : -r.y, w = r.sx * (course ? 0.44 : 0.36);
-      const cols = 3;
+      const cols = 3 + G.extra * 2;   // higher detail: a fuller cluster of columns
       for (let k = 0; k < cols; k++) {
-        const a = k * (TAU / cols) + r.variant, off = k === 0 ? 0 : w * 1.15, h = Hc * (0.62 + ((r.variant * 7 + k * 3) % 5) * 0.1);
+        // Low keeps the original three-column spacing
+        const a = k * (TAU / (cols === 3 ? 3 : cols - 1)) + r.variant, off = k === 0 ? 0 : w * (k < 3 ? 1.15 : 0.95), h = Hc * (0.62 + ((r.variant * 7 + k * 3) % 5) * 0.1);
         const tone = base.clone().multiplyScalar(0.9 + ((k * 5 + r.variant) % 3) * 0.08);
         putIn('rocks', G.hex, B, Math.cos(a) * off, y0 + h / 2, Math.sin(a) * off, w, h, w, 0, 0, 0, tone, 0.04, top);
       }
@@ -174,7 +197,7 @@ export function drawRock(D, G, r, c) {
       if (small) return put('glow', G.cone6, r.x, r.y + r.sy * 0.4, r.z, r.sx * 0.45, r.sy * 2.2, r.sx * 0.45, r.rx, r.ry, r.rz, glow, 0.15);
       const body = base.clone().multiplyScalar(0.55);
       put('rocks', G.SMALL[r.variant % 3], r.x, r.y * (course ? 1 : 0.7), r.z, r.sx, r.sy * (course ? 0.95 : 0.7), r.sz, r.rx, r.ry, r.rz, body, 0.06);
-      const n = course ? 2 : 3;
+      const n = (course ? 2 : 3) + G.extra;
       for (let k = 0; k < n; k++) {
         const a = r.ry + k * (TAU / n) + 0.4, off = r.sx * 0.35, h = r.sy * (1.4 + (k % 2) * 0.6);
         putIn('glow', G.cone6, B, Math.cos(a) * off, r.sy * 0.35 + h * 0.4, Math.sin(a) * off, r.sx * 0.22, h, r.sx * 0.22,
@@ -208,14 +231,21 @@ export function drawTree(D, G, t, c) {
   const { put, rod } = D, { C, pal, kc } = c;
   const trunkC = C(pal.trunk);
   switch (t.kind) {
-    case 'broadleaf': {   // the approved Verdance tree, exactly as before
+    case 'broadleaf': {   // the approved Verdance tree (Low: exactly as before)
       put('trees', G.trunk, t.x, t.h * 0.5, t.z, t.s, t.h, t.s, 0, t.ry, 0, trunkC, 0.05);
       for (const d of [-1, 1]) {
         put('trees', G.trunk, t.x + d * 0.12 * t.s * Math.cos(t.ry), t.h * 0.78, t.z - d * 0.12 * t.s * Math.sin(t.ry),
           t.s * 0.8, t.h * 0.45, t.s * 0.8, 0, t.ry, d * 0.6, trunkC, 0.05);
       }
-      return put('trees', G.ico[t.variant % 2], t.x, t.h + t.rc * 0.75, t.z, t.rc, t.rc * 0.95, t.rc, 0, t.ry, 0,
+      put('trees', G.ico[t.variant % 2], t.x, t.h + t.rc * 0.75, t.z, t.rc, t.rc * 0.95, t.rc, 0, t.ry, 0,
         C(t.rare ? pal.rare : pal.canopy[t.canopy % pal.canopy.length]), 0.1);
+      // higher detail: lumps round the crown in the neighbouring canopy tones, so a crown is several masses, two-toned
+      for (let k = 0; k < G.lumps; k++) {
+        const a = t.ry + k * (TAU / G.lumps) + 0.5, r = t.rc * (0.55 - (k % 2) * 0.08), off = t.rc * 0.62;
+        put('trees', G.ico[(t.variant + k + 1) % 2], t.x + Math.cos(a) * off, t.h + t.rc * (0.55 + (k % 3) * 0.18), t.z - Math.sin(a) * off,
+          r, r * 0.9, r, 0, t.ry + k, 0, C(t.rare ? pal.rare : pal.canopy[(t.canopy + k + 1) % pal.canopy.length]), 0.1);
+      }
+      return;
     }
     case 'pine': case 'snowPine': {
       const col = C(pal.pine[t.tone % pal.pine.length]), snow = C(kc.snow || '#ffffff');
@@ -234,13 +264,17 @@ export function drawTree(D, G, t, c) {
         const a = t.ry + k * 2.1, end = k ? rod('trees', G.stick, top[0], top[1] - 0.05, top[2], 0.9, a, 0.26 * t.s, 0.035 * t.s, trunkC) : top;
         const rr = (k ? 0.24 : 0.32) * t.s;
         put('trees', G.ico[0], end[0], end[1] + rr * 0.5, end[2], rr, rr * 0.85, rr, 0, a, 0, pink(k), 0.12);
+        if (G.lumps && k) {   // higher detail: a second, smaller puff beside each bough's
+          const b = a + 1.2, r2 = rr * 0.62;
+          put('trees', G.ico[0], end[0] + Math.cos(b) * rr * 0.6, end[1] + rr * 0.3, end[2] - Math.sin(b) * rr * 0.6, r2, r2 * 0.85, r2, 0, b, 0, pink(k + 1), 0.12);
+        }
       }
       return;
     }
     case 'spike': {   // Kessra / Cinder: a tall bare trunk bristling with spikes (Cinder's tips glow like embers)
       const col = C(kc.spike || pal.trunk), H = 1.45 * t.h * t.s;
       const top = rod('trees', G.cone5, t.x, 0, t.z, Math.abs(t.lean) * 0.4, t.ry, H, 0.09 * t.s, col, 0.05);
-      const n = 4 + t.n, ember = C(kc.ember || '#ff7a1a');
+      const n = 4 + t.n + G.extra * 2, ember = C(kc.ember || '#ff7a1a');   // higher detail: a denser bristle of spikes
       for (let k = 0; k < n; k++) {
         const f = 0.3 + 0.6 * (k / n), x0 = t.x + (top[0] - t.x) * f, y0 = top[1] * f, z0 = t.z + (top[2] - t.z) * f;
         const end = rod('trees', G.cone4, x0, y0, z0, 0.75 + (k % 3) * 0.2, t.ry + k * 2.4, (0.5 - 0.25 * f) * t.s, 0.03 * t.s, col, 0.05);
@@ -279,6 +313,8 @@ export function drawTree(D, G, t, c) {
       for (const d of [-1, 1]) {
         const end = rod('trees', G.stick, fork[0], fork[1], fork[2], 0.55, t.ry + (d > 0 ? 0 : Math.PI), H * 0.5, 0.04 * t.s, trunkC);
         put('trees', G.ico[0], end[0], end[1] + 0.05 * t.s, end[2], 0.42 * t.s, 0.11 * t.s, 0.36 * t.s, 0, t.ry, 0, d > 0 ? canopy : canopy.clone().multiplyScalar(0.9), 0.08);
+        if (G.lumps) put('trees', G.ico[0], end[0] - d * 0.12 * t.s * Math.cos(t.ry), end[1] + 0.12 * t.s, end[2] + d * 0.12 * t.s * Math.sin(t.ry),
+          0.28 * t.s, 0.08 * t.s, 0.24 * t.s, 0, t.ry + 0.7, 0, C(pal.canopy[(t.tone + 1) % pal.canopy.length]), 0.08);   // a smaller upper pad
       }
       return;
     }
