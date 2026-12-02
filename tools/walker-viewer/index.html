@@ -479,7 +479,7 @@
 </div>
 
 <div class="brand">
-  <b>Walker viewer <span class="build" title="Build stamp: if this is older than the one you were told about, your browser has an old copy">build 1 Dec · radar</span></b>
+  <b>Walker viewer <span class="build" title="Build stamp: if this is older than the one you were told about, your browser has an old copy">build 2 Dec · faster back up</span></b>
   <div class="rig">
     <div class="legs" role="group" aria-label="Legs">
       <button data-legs="2" aria-pressed="false" title="Two legs, reverse knees">2</button>
@@ -2848,7 +2848,7 @@ const LOOP = {
   idle: { stride: 0,    lift: 0,    freq: 0.9,  duty: 0.62, height: 1.11, pitch: 0 },
   walk: { stride: 0.85, lift: 0.22, freq: 1.05, duty: 0.62, height: 1.09, pitch: 0.025 },
   run:  { stride: 1.5,  lift: 0.38, freq: 1.75, duty: 0.46, height: 1.13, pitch: 0.09 },   // owner, 2026-11-29: runs a little high
-  back: { stride: -0.42, lift: 0.2, freq: 0.72, duty: 0.66, height: 1.1, pitch: -0.02 },  // owner, 2026-12-01: "steps back slowly"; a negative stride walks the gait backwards
+  back: { stride: -0.6, lift: 0.22, freq: 1.0, duty: 0.66, height: 1.1, pitch: -0.02 },  // owner, 2026-12-01: "steps back slowly"; 12-02: "double the walk back speed". A negative stride walks the gait backwards
 };
 const BODY_ONESHOT = { warmup: 2.4, jump: 1.3, die: 2.2, deploy: 1.9, undeploy: 1.3 };
 const WEAPON = { turret: 1.0, reload: 1.7, cannon: 1.4, mg: 1.25, laser: 1.5, grenade: 1.5, salvo: 2.7, arc: 1.4, flame: 2.3 };
