@@ -384,7 +384,11 @@
     font-family:"Barlow Semi Condensed","Barlow",system-ui,sans-serif}
   #battle .bt-top{position:absolute;left:max(14px,env(safe-area-inset-left));right:max(14px,env(safe-area-inset-right));top:max(12px,env(safe-area-inset-top));
     display:flex;align-items:flex-start;gap:14px}
-  #battle .bt-gauges{display:grid;gap:7px;min-width:min(42vw,260px)}
+  #battle .bt-left{position:absolute;left:max(14px,env(safe-area-inset-left));top:max(12px,env(safe-area-inset-top));display:grid;gap:10px;width:200px}
+  #battle .bt-radar{width:150px;height:150px;border-radius:50%;background:rgba(6,14,12,.72);box-shadow:inset 0 0 0 1.5px rgba(120,230,170,.45),0 4px 16px rgba(0,0,0,.45)}
+  #battle .bt-radar canvas{position:static !important;inset:auto !important;width:100% !important;height:100% !important;display:block;border-radius:50%;z-index:auto;touch-action:auto}
+  #battle .bt-gauges{display:grid;gap:7px}
+  #battle .bt-top{padding-left:calc(200px + 14px)}
   #battle .bt-g{display:grid;grid-template-columns:62px 1fr 38px;align-items:center;gap:8px;font-size:14px;font-weight:600;letter-spacing:.02em;
     text-shadow:0 1px 2px rgba(0,0,0,.6)}
   #battle .bt-bar{height:12px;border-radius:6px;background:rgba(10,14,20,.62);box-shadow:inset 0 0 0 1px rgba(255,255,255,.12);overflow:hidden}
@@ -434,7 +438,9 @@
   #battle .bt-load{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-size:20px;text-shadow:0 1px 3px #000;max-width:80vw;text-align:center}
   #battle .bt-help{position:absolute;left:50%;bottom:max(14px,env(safe-area-inset-bottom));transform:translateX(-50%);font-size:13.5px;color:#d5dde6;
     text-shadow:0 1px 2px #000;white-space:nowrap}
-  @media (max-width:640px){#battle .bt-weap{grid-template-columns:repeat(2,72px);grid-auto-rows:72px;gap:10px}#battle .bt-stick{width:146px;height:146px}
+  @media (max-width:640px){#battle .bt-left{width:150px;gap:8px}#battle .bt-radar{width:108px;height:108px}#battle .bt-top{padding-left:0;justify-content:flex-end}
+    #battle .bt-score{position:absolute;right:0;top:54px;text-align:right}#battle .bt-g{grid-template-columns:52px 1fr 34px;font-size:12.5px}
+    #battle .bt-weap{grid-template-columns:repeat(2,72px);grid-auto-rows:72px;gap:10px}#battle .bt-stick{width:146px;height:146px}
     #battle .bt-help{display:none}#battle .bt-score b{font-size:22px}#battle .bt-wide{display:none}#battle .bt-score span{font-size:12.5px;white-space:nowrap}}
 </style>
 <script type="importmap">
@@ -448,11 +454,14 @@
 <canvas id="c" tabindex="0" aria-label="3D view of the walker"></canvas>
 <div id="tgtLayer" aria-hidden="true"></div>
 <div id="battle" hidden aria-label="Battle">
-  <div class="bt-top">
+  <div class="bt-left">
+    <div class="bt-radar" data-new="battle-radar-2026-12-01"><canvas id="btRadar" width="300" height="300" aria-label="Radar: forward is up, red dots are enemies"></canvas></div>
     <div class="bt-gauges">
       <div class="bt-g"><span>Shield</span><div class="bt-bar bt-batt" id="btBatt"><i></i></div><output id="btBattOut">100%</output></div>
       <div class="bt-g"><span>Armour</span><div class="bt-bar bt-arm" id="btArm"><i></i></div><output id="btArmOut">100</output></div>
     </div>
+  </div>
+  <div class="bt-top">
     <div class="bt-score"><b id="btScore">0</b><span id="btWave">Wave 1</span></div>
     <div class="bt-btns"><button class="bt-exit" id="btWx" title="Darkness, chassis lights and weather">Weather</button><button class="bt-exit" id="btNight" aria-pressed="true" data-new="battle-night-2026-12-01">Night</button><button class="bt-exit" id="btExit">Exit<span class="bt-wide"> battle</span></button></div>
   </div>
@@ -470,7 +479,7 @@
 </div>
 
 <div class="brand">
-  <b>Walker viewer <span class="build" title="Build stamp: if this is older than the one you were told about, your browser has an old copy">build 1 Dec · back up</span></b>
+  <b>Walker viewer <span class="build" title="Build stamp: if this is older than the one you were told about, your browser has an old copy">build 1 Dec · radar</span></b>
   <div class="rig">
     <div class="legs" role="group" aria-label="Legs">
       <button data-legs="2" aria-pressed="false" title="Two legs, reverse knees">2</button>
@@ -7169,6 +7178,7 @@ function btTick(dt, rdt) {
   btHud();
 }
 function btHud() {
+  btRadar();
   const b = btEl('btBatt'), a = btEl('btArm'), down = SHLD.state !== 'up';
   b.firstElementChild.style.width = `${BT.batt * 100}%`; b.classList.toggle('low', BT.batt < 0.3 && !down); b.classList.toggle('down', down);
   btEl('btBattOut').textContent = down ? 'down' : `${Math.round(BT.batt * 100)}%`;
@@ -7181,6 +7191,62 @@ function btHud() {
     el.querySelector('circle').setAttribute('stroke-dasharray', `${f * 100} 100`);
     el.classList.toggle('far', !!BT.aimAt && !inRange(k, BT.aimAt));
   }
+}
+/* radar (owner, 2026-12-01: "the radar minimap in the upper left corner"): forward is up; obstacles, the map edge, a sweep,
+   the headlight cone and a line to the aimed-at enemy; enemies are red blips sized by type, off-radar ones sit on the rim */
+const BT_RADAR_M = 130;                                              // metres from the centre to the rim
+function btRadarMap() {                                              // the blocked cells, drawn once in map space (4 px per cell)
+  const c = document.createElement('canvas'), k = 4; c.width = BT.cols * k; c.height = BT.rows * k;
+  const g = c.getContext('2d'); g.fillStyle = 'rgba(40,70,58,.55)'; g.fillRect(0, 0, c.width, c.height);
+  g.fillStyle = 'rgba(150,215,185,.55)';
+  for (let i = 0; i < BT.blk.length; i++) if (BT.blk[i]) g.fillRect((i % BT.cols) * k, Math.floor(i / BT.cols) * k, k, k);
+  return BT.radarImg = c;
+}
+function btRadar() {
+  const cv = btEl('btRadar'), g = cv.getContext('2d'), W = cv.width, R = W / 2 - 4, cx = W / 2, cy = W / 2;
+  const s = R / (BT_RADAR_M * U_), cH = Math.cos(BT.H), sH = Math.sin(BT.H);
+  // world (x, z) → radar: right is the walker's right, up is its forward
+  const a = -cH * s, b = -sH * s, c = sH * s, d = -cH * s, e = cx - (a * BT.P.x + c * BT.P.z), f = cy - (b * BT.P.x + d * BT.P.z);
+  const toR = (x, z) => [a * x + c * z + e, b * x + d * z + f];
+  g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, W, W);
+  g.save(); g.beginPath(); g.arc(cx, cy, R, 0, Math.PI * 2); g.clip();
+  g.fillStyle = 'rgba(4,10,9,.9)'; g.fillRect(0, 0, W, W);           // off the map
+  const img = BT.radarImg || btRadarMap(), kk = BT.CELL / 4;
+  g.setTransform(a * kk, b * kk, c * kk, d * kk, e, f); g.drawImage(img, 0, 0); g.setTransform(1, 0, 0, 1, 0, 0);
+  g.strokeStyle = 'rgba(120,230,170,.22)'; g.lineWidth = 1.5;          // range rings
+  for (const q of [1 / 3, 2 / 3]) { g.beginPath(); g.arc(cx, cy, R * q, 0, Math.PI * 2); g.stroke(); }
+  g.beginPath(); g.moveTo(cx, cy - R); g.lineTo(cx, cy + R); g.moveTo(cx - R, cy); g.lineTo(cx + R, cy); g.stroke();
+  // the headlight cone, toward where the body faces
+  const yaw = S.yaw || 0, k = smooth(clamp(WX.dark, 0, 1));
+  if (k > 0.02 && WX.lights > 0.01) {
+    const ang = -Math.PI / 2 - yaw, spread = 0.42;
+    const gr = g.createRadialGradient(cx, cy, 0, cx, cy, R * 0.55); gr.addColorStop(0, `rgba(255,236,190,${0.32 * k})`); gr.addColorStop(1, 'rgba(255,236,190,0)');
+    g.fillStyle = gr; g.beginPath(); g.moveTo(cx, cy); g.arc(cx, cy, R * 0.55, ang - spread, ang + spread); g.closePath(); g.fill();
+  }
+  // the sweep
+  const sw = (performance.now() / 1000 * 2.2) % (Math.PI * 2);
+  const sg = g.createConicGradient ? g.createConicGradient(sw - 0.9, cx, cy) : null;
+  if (sg) { sg.addColorStop(0, 'rgba(120,230,170,0)'); sg.addColorStop(0.143, 'rgba(120,230,170,.28)'); sg.addColorStop(0.1431, 'rgba(120,230,170,0)'); g.fillStyle = sg; g.fillRect(0, 0, W, W); }
+  // enemies
+  for (const t of BT.list) {
+    if (t.free) continue;
+    let [x, y] = toR(t.g.position.x, t.g.position.z); const dx = x - cx, dy = y - cy, L = Math.hypot(dx, dy);
+    const sz = t.cls === 'heavy' ? 7 : t.cls === 'light' ? 5.5 : 4.5;
+    if (t.dead) { g.fillStyle = 'rgba(160,160,160,.5)'; if (L < R) { g.beginPath(); g.arc(x, y, sz * 0.6, 0, Math.PI * 2); g.fill(); } continue; }
+    if (L > R - sz) {                                                 // off the radar: a mark on the rim, pointing the way
+      const ux = dx / L, uy = dy / L, rx = cx + ux * (R - 6), ry = cy + uy * (R - 6);
+      g.fillStyle = '#ff5a48'; g.beginPath(); g.moveTo(rx + ux * 6, ry + uy * 6); g.lineTo(rx - uy * 5, ry + ux * 5); g.lineTo(rx + uy * 5, ry - ux * 5); g.fill(); continue;
+    }
+    if (t === BT.aimAt) { g.strokeStyle = 'rgba(255,190,120,.7)'; g.lineWidth = 2; g.setLineDash([5, 4]); g.beginPath(); g.moveTo(cx, cy); g.lineTo(x, y); g.stroke(); g.setLineDash([]); }
+    g.fillStyle = '#ff4a3a'; g.shadowColor = '#ff4a3a'; g.shadowBlur = 8;
+    g.beginPath(); if (t.cls === 'heavy') g.rect(x - sz / 2 - 1, y - sz / 2 - 1, sz + 2, sz + 2); else g.arc(x, y, sz / 2 + 1, 0, Math.PI * 2); g.fill();
+    g.shadowBlur = 0;
+  }
+  g.restore();
+  // the walker: a triangle pointing forward
+  g.fillStyle = '#e8fff2'; g.beginPath(); g.moveTo(cx, cy - 9); g.lineTo(cx - 6.5, cy + 6); g.lineTo(cx + 6.5, cy + 6); g.closePath(); g.fill();
+  g.strokeStyle = 'rgba(120,230,170,.6)'; g.lineWidth = 2; g.beginPath(); g.arc(cx, cy, R, 0, Math.PI * 2); g.stroke();
+  g.fillStyle = 'rgba(200,240,220,.75)'; g.font = '600 20px "Barlow Semi Condensed",sans-serif'; g.textAlign = 'center'; g.fillText(`${BT_RADAR_M} m`, cx, W - 14);
 }
 function btCamera() {                                               // a chase camera that lags the walker's heading
   const sc = Math.max(0.6, S.sc), a = BT.camYaw, D = 14 * sc * BT.zoom, h = 10.5 * sc * BT.zoom, P = BT.P;
