@@ -452,6 +452,8 @@
   #chs .seg button{font-size:12.5px;white-space:nowrap;padding:0 4px}
   #chs .chp{background:var(--panel-solid)}
   #chs .chcut .chc-name{white-space:nowrap}
+  #chs .chharn{border-top:1px solid var(--line-soft);padding-top:4px;display:flex;flex-direction:column;gap:8px}
+  #chs .chharn summary{padding:6px 0;font-size:13.5px}
   #chs .chheld{color:var(--weap);font-size:11.5px;margin:-2px 0 2px 6px}
   #chs .size{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
   #chs .size label{display:flex;flex-direction:column;gap:3px;color:var(--muted);font-size:12px}
@@ -507,7 +509,7 @@
 </div>
 
 <div class="brand">
-  <b>Walker viewer <span class="build" title="Build stamp: if this is older than the one you were told about, your browser has an old copy">build 4 Dec · weapon mount pads</span></b>
+  <b>Walker viewer <span class="build" title="Build stamp: if this is older than the one you were told about, your browser has an old copy">build 4 Dec · weapon harness</span></b>
   <div class="rig">
     <div class="legs" role="group" aria-label="Legs">
       <button data-legs="2" aria-pressed="false" title="Two legs, reverse knees">2</button>
@@ -598,6 +600,15 @@
     <p class="note" style="margin:0"><span style="color:var(--weap)">Amber</span> pads are weapon mounts. Cuts and rounding stop at them so every weapon keeps a flat surface.</p>
     <label class="field"><div class="top">Rounding <output id="chRoundOut">Sharp</output></div><input type="range" id="chRound" min="0" max="1" step="0.05" value="0"></label>
     <label class="tog">Armour edges (front and top) <input type="checkbox" id="chArmour" checked></label>
+    <details class="chharn" id="chHarn">
+      <summary>Weapon harness</summary>
+      <p class="note" style="margin:0">The weapons attach to an invisible harness, the amber box and dots. It never shows in the game.</p>
+      <label class="tog">Follow the chassis size <input type="checkbox" id="chHFit" checked></label>
+      <label class="field"><div class="top">Width <output id="chHWo">100%</output></div><input type="range" id="chHW" min="0.5" max="2" step="0.01" value="1"></label>
+      <label class="field"><div class="top">Height <output id="chHHo">100%</output></div><input type="range" id="chHH" min="0.5" max="2" step="0.01" value="1"></label>
+      <label class="field"><div class="top">Length <output id="chHLo">100%</output></div><input type="range" id="chHL" min="0.5" max="2" step="0.01" value="1"></label>
+      <button class="reset" id="chHReset">Reset the harness</button>
+    </details>
     <div class="row2"><button class="reset" id="chClear">Back to a box</button><button class="reset" id="chDone" style="border-color:var(--body);color:var(--body)">Done</button></div>
     <div class="chkeys"><kbd>C</kbd> then two clicks: cut · <kbd>X</kbd> flip · <kbd>M</kbd> mirror · <kbd>Shift</kbd> 15° · <kbd>Alt</kbd> off grid · drag a dot or line to move · <kbd>[</kbd> <kbd>]</kbd> rounding · wheel zoom, middle-drag pan, <kbd>F</kbd> fit · <kbd>Tab</kbd> next block · <kbd>Ctrl</kbd>+<kbd>Z</kbd> undo · <kbd>Esc</kbd> done</div>
   </div>
@@ -1474,10 +1485,11 @@ function applyFit() {
   breech.visible = S.look === 'art' && S.hullLook === 'cab' && FIT.cannon;
   // the cannon's own visibility (single or twin) is set each frame in pose()
 }
-function setMount(k, arr) {
+function setMount(k, arr, space = 'harness') {
   const M_ = MOUNTS[k]; if (!M_ || !arr) return;
   if (M_.pair) { const x = Math.abs(arr[0]); racks.forEach(R => R.pivot.position.set(R.s * x, arr[1], arr[2])); }
-  else { M_.node.position.fromArray(arr); if (k.startsWith('hp_')) { M_.node.userData.chBase = M_.node.position.clone(); chReseat(); } }
+  else if (k.startsWith('hp_')) { M_.node.userData.hb = space === 'hull' ? hullToHarn(arr) : arr.slice(); chReseat(); }   // through the harness
+  else M_.node.position.fromArray(arr);
 }
 
 /* ---------- sizing blocks and parts: a block per segment between joints, then real parts ---------- */
@@ -1487,6 +1499,27 @@ const CARRIER = { body: 'turret hull', turret: 'turret top', frame: 'frame' };
 const carrierOf = on => on === 'turret' ? turret : on === 'frame' ? frame : body;
 const partOf = on => on === 'turret' ? 'turret' : on === 'frame' ? 'frame' : 'body';
 let BLK = JSON.parse(JSON.stringify(BLK_HOME));
+/* C10 weapon harness (owner, 2026-12-04: "the attach points for the weapons should be on an invisible harness which can
+   also be scaled to fit the new chassis"). The hard points live on a harness, not on the hull: each keeps its spot in
+   harness space (hb), and the harness maps that onto the hull, hull = o + s ⊙ hb. With Follow the chassis on, the
+   scale is the chassis now over the chassis the points were placed on (ref: hull width and length, hull underside to
+   turret top), and the underside stays put; the Width, Height and Length sliders scale it further. It is never drawn
+   in the game; the Chassis workspace shows it. */
+const HARN_REF_HOME = { w: 1.5, l: 2.2, y0: -0.25, y1: 0.65 };
+let HARN = { fit: true, ref: { ...HARN_REF_HOME }, sw: 1, sh: 1, sl: 1 };
+const harnChassis = () => ({ w: BLK.body.w, l: BLK.body.l, y0: -BLK.body.h / 2, y1: turret.position.y + 0.03 + BLK.turret.h });
+function harnXf() {                                                 // → { s, o }: hull = o + s ⊙ harness
+  const c = harnChassis(), r = HARN.ref, f = HARN.fit;
+  const s = V((f ? c.w / r.w : 1) * HARN.sw, (f ? (c.y1 - c.y0) / (r.y1 - r.y0) : 1) * HARN.sh, (f ? c.l / r.l : 1) * HARN.sl);
+  return { s, o: V(0, f ? c.y0 - s.y * r.y0 : 0, 0) };
+}
+const harnToHull = (b, X = harnXf()) => V(X.o.x + X.s.x * b[0], X.o.y + X.s.y * b[1], X.o.z + X.s.z * b[2]);
+const hullToHarn = (q, X = harnXf()) => [(q[0] - X.o.x) / X.s.x, (q[1] - X.o.y) / X.s.y, (q[2] - X.o.z) / X.s.z];
+function hpPlace() {                                                // every hard point from its harness spot
+  let hps; try { hps = Object.values(HP); } catch { return; }
+  const X = harnXf();
+  for (const h of hps) { const u = h.node.userData; u.hb ||= h.slot.pos.slice(); u.chBase = harnToHull(u.hb, X); }
+}
 const LEG_BLK_HOME = { upper: { shape: 'box', w: 0.2, d: 0.17, ext: 0.07 }, lower: { shape: 'cyl', w: 0.13, d: 0.13, ext: 0.04 }, foot: { shape: 'box', w: 0.34, l: 0.4, h: 0.09 } };
 const blockMat = new THREE.MeshStandardMaterial({ color: 0x8b97a6, roughness: 0.82, metalness: 0.08 });
 const blockSelMat = new THREE.MeshStandardMaterial({ color: 0x9aa6b4, roughness: 0.8, metalness: 0.08, emissive: 0xf2a541, emissiveIntensity: 0.35 });
@@ -1675,6 +1708,7 @@ function chVolume(spec) { if (!chShaped(spec)) return null; chassisGeo(spec).dis
 // ---- hard points stay on the surface a cut leaves ----
 function chReseat() {
   let hps; try { hps = Object.values(HP); } catch { return; }   // before the hard points exist
+  hpPlace();
   for (const h of hps) {
     const nd = h.node; nd.userData.chBase ||= nd.position.clone();
     const p = nd.userData.chBase.clone();
@@ -1728,7 +1762,7 @@ function placeHullBlocks() {
   turretBlk = ensureBlock(hb, 't', turret, chWithPads('turret', BLK.turret), 0, 'turret', { kind: 'turret', part: 'turret', leg: null });
   turretBlk.position.set(0, BLK.turret.h / 2 + 0.03, 0);
   placeExtras();
-  const rk = JSON.stringify([BLK.body.cuts, BLK.body.w, BLK.body.h, BLK.body.l, BLK.turret.cuts, BLK.turret.w, BLK.turret.h, BLK.turret.l, Object.values(HP).map(h => h.type)]);
+  const rk = JSON.stringify([BLK.body.cuts, BLK.body.w, BLK.body.h, BLK.body.l, BLK.turret.cuts, BLK.turret.w, BLK.turret.h, BLK.turret.l, Object.values(HP).map(h => h.type), HARN, turret.position.y]);
   if (rk !== placeHullBlocks.rk) { placeHullBlocks.rk = rk; chReseat(); }   // hard points stay on what the cuts leave
 }
 /* free blocks: the designer's own boxes and cylinders on the hull or the upper body, to shape the vehicle over a
@@ -3161,7 +3195,7 @@ function buildLegs(n) {
 function snapshot() {
   return { legs: LEGS.map(L => ({ n: L.n, hip: L.hip.toArray(), rest: L.rest.toArray(), up: L.up, lo: L.lo, ankle: ankleOf(L), ankleZ: L.ankleZ || 0, foot: L.footLen, coxa: L.coxa || 0, xk: L.xk.map(j => ({ ...j })), hint: L.hint.toArray(), blk: JSON.parse(JSON.stringify(L.blk)) })),
            turret: turret.position.toArray(), blk: JSON.parse(JSON.stringify(BLK)),
-           mounts: Object.fromEntries(Object.entries(MOUNTS).map(([k, m]) => [k, (m.node.userData.chBase || m.node.position).toArray()])), fit: { ...FIT },
+           mounts: Object.fromEntries(Object.entries(MOUNTS).map(([k, m]) => [k, k.startsWith('hp_') ? (m.node.userData.hb || m.node.position.toArray()).slice() : m.node.position.toArray()])), harness: JSON.parse(JSON.stringify(HARN)), fit: { ...FIT },
            chassis: { mount: CH.mount.toArray(), type: CH.type, hz: CH.hz }, ride: RIDE.k, hp: hpConfig(), sensor: !!S.sensorBall };
 }
 function applySnap(sn) {
@@ -3177,6 +3211,7 @@ function applySnap(sn) {
   if (sn.turret) turret.position.fromArray(sn.turret);
   if (sn.blk) BLK = JSON.parse(JSON.stringify(sn.blk));
   if (!BLK.extra) BLK.extra = [];
+  HARN = sn.harness ? JSON.parse(JSON.stringify(sn.harness)) : { fit: true, ref: harnChassis(), sw: 1, sh: 1, sl: 1 };   // an older rig: its points were placed on this chassis
   if (sn.mounts) for (const k in sn.mounts) setMount(k, sn.mounts[k]);
   if (sn.fit) { FIT = { ...FIT_HOME, ...sn.fit }; applyFit(); }
   if (!BLK.frame) BLK.frame = { ...BLK_HOME.frame };
@@ -4706,7 +4741,7 @@ function moveJoint(m, p) {
     // carrier and cannot go below the main body's underside (or below the cab ring, for cab mounts)
     const node = MOUNTS[m.key].node, q = node.parent.worldToLocal(p.clone());
     const floor = node.parent === turret ? -BLK.body.h : -BLK.body.h / 2;   // cab mounts may hang down the hull's flank
-    setMount(m.key, [MOUNTS[m.key].pair ? Math.abs(q.x) : q.x, Math.max(floor, q.y), q.z]);
+    setMount(m.key, [MOUNTS[m.key].pair ? Math.abs(q.x) : q.x, Math.max(floor, q.y), q.z], 'hull');
   } else if (m.kind === 'turret') {
     const q = body.worldToLocal(p.clone());
     turret.position.set(sym ? 0 : q.x, clamp(q.y, 0.15, 0.6), clamp(q.z, -0.7, 0.6));
@@ -5130,7 +5165,7 @@ showNewMarks();
 document.getElementById('tuneDone').addEventListener('click', () => setTuning(false));
 document.getElementById('tuneUndo').addEventListener('click', tuneUndo);
 document.getElementById('tuneReset').addEventListener('click', () => {
-  undoStack.push(snapshot()); delete TUNED[S.rig]; BLK = JSON.parse(JSON.stringify(BLK_HOME));
+  undoStack.push(snapshot()); delete TUNED[S.rig]; BLK = JSON.parse(JSON.stringify(BLK_HOME)); HARN = { fit: true, ref: { ...HARN_REF_HOME }, sw: 1, sh: 1, sl: 1 };
   for (const k in MOUNT_HOME) setMount(k, MOUNT_HOME[k]); FIT = { ...FIT_HOME }; applyFit(); showFit(); setChassis(CH_HOME); setRide(1);
   buildLegs(S.rig); buildMarkers(); blkSel = null; showBlockSel();
 });
@@ -5211,7 +5246,7 @@ const uid = p => `${p}${Date.now().toString(36)}${Math.random().toString(36).sli
 
 // back to a plain walker before a built-in template is laid down, so nothing carries over from the last unit
 function resetUnit() {
-  BLK = JSON.parse(JSON.stringify(BLK_HOME));
+  BLK = JSON.parse(JSON.stringify(BLK_HOME)); HARN = { fit: true, ref: { ...HARN_REF_HOME }, sw: 1, sh: 1, sl: 1 };
   for (const k in MOUNT_HOME) setMount(k, MOUNT_HOME[k]); FIT = { ...FIT_HOME }; applyFit();
   setChassis(CH_HOME); setRide(1); turret.position.copy(TURRET_HOME);
   S.legStyle = 'spider'; document.querySelectorAll('#legLook button').forEach(b => b.setAttribute('aria-pressed', b.dataset.look === 'spider'));
@@ -7551,9 +7586,9 @@ const CHS = { on: false, sel: 'body', tool: 'select', views: {}, pick: null, dra
 const chEl = id => document.getElementById(id);
 const chSpec = () => BLK[CHS.sel];
 const mpuNow = () => M_PER_UNIT * S.sc;
-function chSnapshot() { return JSON.stringify({ body: BLK.body, turret: BLK.turret, frame: BLK.frame }); }
+function chSnapshot() { return JSON.stringify({ body: BLK.body, turret: BLK.turret, frame: BLK.frame, harn: HARN }); }
 function chPush() { CHS.undo.push(chSnapshot()); if (CHS.undo.length > 80) CHS.undo.shift(); CHS.redo.length = 0; }
-function chRestore(js) { const o = JSON.parse(js); BLK.body = o.body; BLK.turret = o.turret; BLK.frame = o.frame; chApply(); }
+function chRestore(js) { const o = JSON.parse(js); BLK.body = o.body; BLK.turret = o.turret; BLK.frame = o.frame; if (o.harn) HARN = o.harn; chApply(); chHarnSync(); }
 function chApply() {                                                // rebuild the blocks, re-seat hard points, redraw
   if (BLK.frame && BLK.frame.auto === false && !BLK.frame.w) Object.assign(BLK.frame, { w: FRAME_SIZE.x, h: FRAME_SIZE.y, l: FRAME_SIZE.z });
   placeHullBlocks(); placeFrameArt(); chReseat(); chDrawAll(); chList();
@@ -7569,11 +7604,11 @@ function chOpen() {
   CHS.on = true; CHS.prevLook = S.look; chEl('chassisBtn').setAttribute('aria-pressed', 'true'); if (S.look === 'art') setLook('blocks');
   chEl('chs').hidden = false; document.body.classList.add('chassis');
   for (const k of Object.keys(CH_VIEWS)) chEl('chv-' + k).dataset.fit = '1';
-  act('idle'); chSelect(CHS.sel); requestAnimationFrame(() => { chDrawAll(); frameCamera(); });
+  act('idle'); chHarnSync(); chSelect(CHS.sel); requestAnimationFrame(() => { chDrawAll(); frameCamera(); });
 }
 function chClose() {
   if (!CHS.on) return;
-  CHS.on = false; chEl('chassisBtn').setAttribute('aria-pressed', 'false'); chEl('chs').hidden = true; blkSel = null; placeHullBlocks(); placeFrameArt(); document.body.classList.remove('chassis');
+  CHS.on = false; harn3.visible = false; chEl('chassisBtn').setAttribute('aria-pressed', 'false'); chEl('chs').hidden = true; blkSel = null; placeHullBlocks(); placeFrameArt(); document.body.classList.remove('chassis');
   if (CHS.prevLook === 'art' && !chShaped(BLK.body) && !chShaped(BLK.turret) && !chShaped(BLK.frame)) setLook('art');   // a shaped chassis stays on show
   frameCamera();
 }
@@ -7627,7 +7662,7 @@ function chView(k) {                                                // canvas, s
 }
 const chToScreen = (W, u, v) => [W.cx + u * W.eu / 2 * W.k, W.cy - v * W.ev / 2 * W.k];          // normalised → px
 const chFromScreen = (W, x, y) => [(x - W.cx) / (W.k * W.eu / 2), -(y - W.cy) / (W.k * W.ev / 2)];  // px → normalised
-function chDrawAll() { if (!CHS.on) return; for (const k of Object.keys(CH_VIEWS)) chDraw(k); }
+function chDrawAll() { harnDraw3D(); if (!CHS.on) return; for (const k of Object.keys(CH_VIEWS)) chDraw(k); }
 function chDraw(k) {
   const W = chView(k), g = W.cv.getContext('2d'), cs = getComputedStyle(document.body);
   const ink = '#e8edf3', quiet = '#8b97a6', acc = '#8fd3c8', cutC = '#ff7a5c';
@@ -7672,6 +7707,19 @@ function chDraw(k) {
     else { g.fillRect(x0, y0, x1 - x0, y1 - y0); g.strokeRect(x0, y0, x1 - x0, y1 - y0); }
     g.fillStyle = '#f2a541'; g.font = '11px "Barlow",sans-serif'; g.textAlign = 'center';
     g.fillText(HP_TYPES[pd.t] || pd.t, (x0 + x1) / 2, edgeOn && pd.ax === W.vw.v && y0 > W.cy ? y1 + 13 : y0 - 5);
+  }
+  // the weapon harness (C10): its box and attach points, seen in the turret hull and turret top views
+  if (CHS.sel !== 'frame') {
+    const off = chBlockOff(CHS.sel), X = harnXf(), r = HARN.ref;
+    const toV = q => chToScreen(W, (q[W.vw.u] - off[W.vw.u]) / half[W.vw.u], (q[W.vw.v] - off[W.vw.v]) / half[W.vw.v]);
+    const A = toV(harnToHull([-r.w / 2, r.y0, -r.l / 2], X)), B = toV(harnToHull([r.w / 2, r.y1, r.l / 2], X));
+    g.setLineDash([2, 4]); g.strokeStyle = 'rgba(242,165,65,.75)'; g.lineWidth = 1.25;
+    g.strokeRect(Math.min(A[0], B[0]), Math.min(A[1], B[1]), Math.abs(B[0] - A[0]), Math.abs(B[1] - A[1])); g.setLineDash([]);
+    for (const h of Object.values(HP)) {
+      const P = toV(h.node.userData.chBase || h.node.position), on = h.type && h.type !== 'none';
+      g.beginPath(); g.arc(P[0], P[1], 3.5, 0, Math.PI * 2);
+      if (on) { g.fillStyle = '#f2a541'; g.fill(); } else { g.strokeStyle = 'rgba(242,165,65,.8)'; g.lineWidth = 1.25; g.stroke(); }
+    }
   }
   // where a held cut actually lies (pushed out to clear a pad)
   g.save(); g.beginPath(); g.rect(bx0, by0, bx1 - bx0, by1 - by0); g.clip();
@@ -7798,6 +7846,36 @@ function chMenu(e, i) {                                             // right-cli
   m.querySelectorAll('button').forEach(b => b.onclick = () => { chPush(); if (b.dataset.a === 'flip') c.flip = !c.flip; else if (b.dataset.a === 'mirror') c.mirror = !c.mirror; else { BLK[CHS.sel].cuts.splice(i, 1); CHS.pick = null; } m.hidden = true; chApply(); });
 }
 addEventListener('pointerdown', e => { const m = chEl('chMenu'); if (!m.hidden && !m.contains(e.target)) m.hidden = true; }, true);
+const harn3 = new THREE.Group(); body.add(harn3); harn3.visible = false;
+const harnMat = new THREE.LineBasicMaterial({ color: 0xf2a541, transparent: true, opacity: 0.8, depthTest: false });
+const harnDotOn = new THREE.MeshBasicMaterial({ color: 0xf2a541, depthTest: false, transparent: true }), harnDotOff = new THREE.MeshBasicMaterial({ color: 0xf2a541, depthTest: false, transparent: true, opacity: 0.35 });
+const harnBox = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(1, 1, 1)), harnMat); harnBox.renderOrder = 20; harn3.add(harnBox);
+const harnDots = new Map();
+function harnDraw3D() {                                             // shown only while the Chassis workspace is open
+  harn3.visible = CHS.on; if (!CHS.on) return;
+  const X = harnXf(), r = HARN.ref, a = harnToHull([-r.w / 2, r.y0, -r.l / 2], X), b = harnToHull([r.w / 2, r.y1, r.l / 2], X);
+  harnBox.position.copy(a).add(b).multiplyScalar(0.5); harnBox.scale.set(Math.abs(b.x - a.x), Math.abs(b.y - a.y), Math.abs(b.z - a.z));
+  for (const h of Object.values(HP)) {
+    let d = harnDots.get(h); if (!d) { d = new THREE.Mesh(new THREE.SphereGeometry(0.035, 12, 8), harnDotOff); d.renderOrder = 21; harn3.add(d); harnDots.set(h, d); }
+    d.position.copy(h.node.userData.chBase || h.node.position); d.material = h.type && h.type !== 'none' ? harnDotOn : harnDotOff;
+  }
+}
+function chHarnSync() {
+  chEl('chHFit').checked = HARN.fit !== false;
+  for (const [id, k] of [['chHW', 'sw'], ['chHH', 'sh'], ['chHL', 'sl']]) { chEl(id).value = HARN[k]; chEl(id + 'o').textContent = Math.round(HARN[k] * 100) + '%'; }
+}
+chEl('chHFit').addEventListener('change', e => {
+  chPush(); hpPlace(); const keep = Object.values(HP).map(h => [h, h.node.userData.chBase.toArray()]);
+  if (e.target.checked) HARN.ref = harnChassis();                  // from here on the points follow this chassis
+  HARN.fit = e.target.checked;
+  const X = harnXf(); for (const [h, q] of keep) h.node.userData.hb = hullToHarn(q, X);   // switching keeps every point where it is
+  chApply();
+});
+for (const [id, k] of [['chHW', 'sw'], ['chHH', 'sh'], ['chHL', 'sl']]) {
+  chEl(id).addEventListener('input', e => { if (!CHS.harnDrag) { chPush(); CHS.harnDrag = true; } HARN[k] = +e.target.value; chEl(id + 'o').textContent = Math.round(HARN[k] * 100) + '%'; chApply(); });
+  chEl(id).addEventListener('change', () => { CHS.harnDrag = false; });
+}
+chEl('chHReset').addEventListener('click', () => { chPush(); Object.assign(HARN, { sw: 1, sh: 1, sl: 1 }); chApply(); chHarnSync(); });
 function chTool(t) { CHS.tool = t; chEl('chCut').setAttribute('aria-pressed', t === 'cut'); if (t !== 'cut' && CHS.drag?.kind === 'new') CHS.drag = null; chDrawAll(); }
 
 // ---- keys (only while the workspace is open) ----
