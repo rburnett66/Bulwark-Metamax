@@ -442,6 +442,33 @@
     #battle .bt-score{position:absolute;right:0;top:54px;text-align:right}#battle .bt-g{grid-template-columns:52px 1fr 34px;font-size:12.5px}
     #battle .bt-weap{grid-template-columns:repeat(2,72px);grid-auto-rows:72px;gap:10px}#battle .bt-stick{width:146px;height:146px}
     #battle .bt-help{display:none}#battle .bt-score b{font-size:22px}#battle .bt-wide{display:none}#battle .bt-score span{font-size:12.5px;white-space:nowrap}}
+
+  /* C2–C4 chassis workspace: three drawing views across the top, the 3D walker below */
+  #chs{position:fixed;left:18px;right:18px;top:72px;height:min(44vh,430px);display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) 280px;gap:8px;z-index:30}
+  #chs canvas{position:static;inset:auto;width:100%;height:100%;min-width:0;display:block;border-radius:12px;background:#121821;box-shadow:inset 0 0 0 1px var(--line-soft);touch-action:none}
+  #chs .chp{border-radius:12px;background:var(--panel);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);box-shadow:inset 0 0 0 1px var(--line-soft);
+    padding:12px;display:flex;flex-direction:column;gap:10px;overflow:auto;font-size:13px}
+  #chs .chp h2{margin:0;font-size:15px;font-weight:600}
+  #chs .seg button{font-size:12.5px;white-space:nowrap;padding:0 4px}
+  #chs .chp{background:var(--panel-solid)}
+  #chs .chcut .chc-name{white-space:nowrap}
+  #chs .size{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+  #chs .size label{display:flex;flex-direction:column;gap:3px;color:var(--muted);font-size:12px}
+  #chs .size input{width:100%;height:30px;border-radius:7px;border:1px solid var(--line);background:rgba(0,0,0,.2);color:var(--text);padding:0 6px;font:inherit;font-variant-numeric:tabular-nums}
+  #chs .chcut{display:flex;gap:4px;align-items:center}
+  #chs .chcut button{height:26px;border-radius:7px;border:1px solid var(--line);background:transparent;color:var(--muted);cursor:pointer;font-size:12px;padding:0 6px}
+  #chs .chcut .chc-name{flex:1;text-align:left;border-color:transparent;color:var(--text)}
+  #chs .chcut.on .chc-name{color:#ff8a6e}
+  #chs .chcut button[aria-pressed="true"]{color:var(--weap);border-color:rgba(242,165,65,.4)}
+  #chs #chCut[aria-pressed="true"]{background:rgba(255,122,92,.16);border-color:#ff7a5c;color:#ffb39f}
+  #chs .chkeys{color:var(--faint);font-size:11.5px;line-height:1.5}
+  #chs kbd,#chMenu kbd{font:500 11px "Barlow",sans-serif;color:var(--muted);border:1px solid var(--line);border-radius:4px;padding:0 4px}
+  #chMenu{position:fixed;z-index:80;display:flex;flex-direction:column;padding:4px;border-radius:9px;background:var(--panel-solid);box-shadow:0 8px 24px rgba(0,0,0,.5),inset 0 0 0 1px var(--line)}
+  #chMenu button{display:flex;justify-content:space-between;gap:16px;border:0;background:transparent;color:var(--text);padding:7px 10px;border-radius:6px;cursor:pointer;font-size:13px;text-align:left}
+  #chMenu button:hover{background:rgba(255,255,255,.07)}
+  body.chassis .drawer.open{display:none}
+  body.chassis .brand .rig,body.chassis #rigLabel{visibility:hidden}
+  @media (max-width:900px){#chs{grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:1fr auto;height:auto;top:64px}#chs canvas{height:26vh}#chs .chp{grid-column:1/-1;max-height:30vh}}
 </style>
 <script type="importmap">
 { "imports": {
@@ -479,7 +506,7 @@
 </div>
 
 <div class="brand">
-  <b>Walker viewer <span class="build" title="Build stamp: if this is older than the one you were told about, your browser has an old copy">build 2 Dec · faster back up</span></b>
+  <b>Walker viewer <span class="build" title="Build stamp: if this is older than the one you were told about, your browser has an old copy">build 4 Dec · chassis tool</span></b>
   <div class="rig">
     <div class="legs" role="group" aria-label="Legs">
       <button data-legs="2" aria-pressed="false" title="Two legs, reverse knees">2</button>
@@ -522,6 +549,9 @@
   <button class="tool" id="tuneBtn" aria-pressed="false" title="Joints, sizing blocks and parts (T)">
     <svg viewBox="0 0 24 24"><circle cx="6" cy="6" r="2.2"/><circle cx="12" cy="13" r="2.2"/><circle cx="18" cy="19" r="2.2"/><path d="M7.5 7.6l3 3.8M13.5 14.6l3 3"/></svg><span>Build rig</span><span class="newdot" data-new-dot="tuneBtn" hidden></span>
   </button>
+  <button class="tool" id="chassisBtn" aria-pressed="false" data-new="chassis-tool-2026-12-04" data-new-btn="chassisBtn" title="Chassis: cut and round the frame and turret blocks">
+    <svg viewBox="0 0 24 24"><path d="M4 9l4-4h9l3 3v8l-3 3H7l-3-3z"/><path d="M14 5l-5 14" stroke-dasharray="2 2"/></svg><span>Chassis</span><span class="newdot" data-new-dot="chassisBtn" hidden></span>
+  </button>
   <button class="tool" id="wxBtn" aria-expanded="false" title="Weather: fog, rain, snow, dust storm and wind">
     <svg viewBox="0 0 24 24"><path d="M7 16a4 4 0 1 1 .8-7.9A5 5 0 0 1 17.5 9 3.5 3.5 0 0 1 17 16z"/><path d="M8 19.5l-1 2M12 19.5l-1 2M16 19.5l-1 2"/></svg><span>Weather</span><span class="newdot" data-new-dot="wxBtn" hidden></span>
   </button>
@@ -553,6 +583,24 @@
 
 <div class="hint" id="hint"></div>
 
+<section id="chs" hidden aria-label="Chassis workspace">
+  <canvas id="chv-front" aria-label="Front view"></canvas>
+  <canvas id="chv-side" aria-label="Side view"></canvas>
+  <canvas id="chv-top" aria-label="Top view"></canvas>
+  <div class="chp">
+    <h2>Chassis</h2>
+    <div class="seg" id="chBlocks"><button data-k="frame">Frame</button><button data-k="body" aria-pressed="true">Turret hull</button><button data-k="turret">Turret top</button></div>
+    <div class="size"><label>Width (m)<input id="chW" type="number" step="0.05" min="0.05"></label><label>Height (m)<input id="chH" type="number" step="0.05" min="0.05"></label><label>Length (m)<input id="chL" type="number" step="0.05" min="0.05"></label></div>
+    <button class="reset" id="chAuto" hidden>Fit the frame to the hips again</button>
+    <button class="reset" id="chCut" aria-pressed="false">Cut <kbd>C</kbd></button>
+    <div id="chCuts" style="display:flex;flex-direction:column;gap:4px"></div>
+    <label class="field"><div class="top">Rounding <output id="chRoundOut">Sharp</output></div><input type="range" id="chRound" min="0" max="1" step="0.05" value="0"></label>
+    <label class="tog">Armour edges (front and top) <input type="checkbox" id="chArmour" checked></label>
+    <div class="row2"><button class="reset" id="chClear">Back to a box</button><button class="reset" id="chDone" style="border-color:var(--body);color:var(--body)">Done</button></div>
+    <div class="chkeys"><kbd>C</kbd> then two clicks: cut · <kbd>X</kbd> flip · <kbd>M</kbd> mirror · <kbd>Shift</kbd> 15° · <kbd>Alt</kbd> off grid · drag a dot or line to move · <kbd>[</kbd> <kbd>]</kbd> rounding · wheel zoom, middle-drag pan, <kbd>F</kbd> fit · <kbd>Tab</kbd> next block · <kbd>Ctrl</kbd>+<kbd>Z</kbd> undo · <kbd>Esc</kbd> done</div>
+  </div>
+</section>
+<div id="chMenu" hidden></div>
 <aside class="drawer" id="tune" aria-label="Build the rig">
   <header><b>Build the rig</b><button class="mini-btn" id="tuneMini" aria-pressed="false" title="Shrink the panel to see more of the walker">Smaller</button><button class="done" id="tuneDone">Done</button></header>
   <div class="picker" id="jointPick" data-new="joint-picker-2026-11-27" data-new-btn="tuneBtn" data-new-step="joints">
@@ -573,7 +621,7 @@
         <input type="range" id="ankleZ" min="-0.6" max="0.6" step="0.01" value="0"></label>
       <button class="reset" id="alignKnee" title="Sets the ankle's place on the foot so the foot's middle stands under the knee">Line up knee over foot</button>
       <div class="row2" id="jointActs" hidden><button class="reset" id="jointFlip">Flip bend</button><button class="reset" id="jointDel">Remove joint</button></div>
-      <p class="note" style="margin:0">Select a joint, then move it with the joystick that appears, or drag it in the X, Y or Z view. Dragging a knee sets that leg's segment lengths and which way it bends. Add a hip segment, more knees or an ankle to any leg; drag an added knee along the leg, an ankle up or down, a hip segment in or out. The legs mount to the lower chassis; the body, with the cockpit, weapons, arms and sensors, sits on it at the waist and turns there.</p>
+      <p class="note" style="margin:0">Select a joint, then move it with the joystick that appears, or drag it in the X, Y or Z view. Dragging a knee sets that leg's segment lengths and which way it bends. Add a hip segment, more knees or an ankle to any leg; drag an added knee along the leg, an ankle up or down, a hip segment in or out. The legs mount to the frame; the turret, with the pilot, weapons, arms and sensors, sits on it at the waist ring and turns there.</p>
       <div class="legend"><span><i style="background:#8fd3c8"></i>Hip</span><span><i style="background:#f2a541"></i>Knee</span><span><i style="background:#ffd36b"></i>Ankle</span><span><i style="background:#e6ebf1"></i>Foot</span><span><i style="background:#6fb7ff"></i>Waist</span><span><i style="background:#b89cff"></i>Cab</span></div>
       <div class="sel" id="tuneSel">Select a joint</div>
       <label class="tog">Mirror left and right <input type="checkbox" id="tuneSym" checked></label>
@@ -583,7 +631,7 @@
           <button data-knee="fwd" aria-pressed="false">Forward</button>
         </div>
       </div>
-      <div class="field">Waist (body on the lower chassis)
+      <div class="field">Waist ring (turret on the frame)
         <div class="seg" id="mountType">
           <button data-mt="rigid" aria-pressed="true">Rigid</button>
           <button data-mt="sprung" aria-pressed="false">Sprung</button>
@@ -627,7 +675,8 @@
   <details class="step" data-step="blocks">
     <summary><span><span class="num">2</span>Blocks</span></summary>
     <div class="body-in">
-      <p class="note" style="margin:0">Each segment between joints gets a block. Add your own blocks to shape the hull and upper body over the reference image: drag them in the X, Y or Z view, size them here.</p>
+      <p class="note" style="margin:0">Each segment between joints gets a block. Add your own blocks to shape the turret over the reference image: drag them in the X, Y or Z view, size them here.</p>
+      <button class="reset" id="chOpenRig">Shape the chassis: cut and round the frame and turret</button>
       <div class="row2"><button class="reset" id="addBox">Add box</button><button class="reset" id="addCyl">Add cylinder</button></div>
       <label class="tog">See-through blocks <input type="checkbox" id="blkSee"></label>
       <div class="sel" id="blkSel">Select a block</div>
@@ -636,9 +685,9 @@
       <div id="blkExtra" hidden>
         <div class="field">Carried by
           <div class="seg" id="blkOn">
-            <button data-on="body" aria-pressed="true">Body (hull)</button>
-            <button data-on="turret" aria-pressed="false">Body (cab)</button>
-            <button data-on="frame" aria-pressed="false">Lower chassis</button>
+            <button data-on="body" aria-pressed="true">Turret hull</button>
+            <button data-on="turret" aria-pressed="false">Turret top</button>
+            <button data-on="frame" aria-pressed="false">Frame</button>
           </div>
         </div>
         <label class="tog">Mirror left and right <input type="checkbox" id="blkMirror"></label>
@@ -665,7 +714,7 @@
   <details class="step" data-step="mounts">
     <summary><span><span class="num">4</span>Mounts</span></summary>
     <div class="body-in">
-      <p class="note" style="margin:0">The walker is two structures: the lower chassis, where the legs mount, and the body above it, which turns at the waist and carries the cockpit, weapons, arms and sensors. Choose weapons on the Weapons page. Here, drag a hard point or mount in the X, Y or Z view to where the drawing has it. Untick a built-in weapon this walker does not carry; its key leaves the weapon row.</p>
+      <p class="note" style="margin:0">The walker is two structures: the frame, where the legs mount, and the turret above it, which turns at the waist ring and carries the pilot, weapons, arms and sensors. Choose weapons on the Weapons page. Here, drag a hard point or mount in the X, Y or Z view to where the drawing has it. Untick a built-in weapon this walker does not carry; its key leaves the weapon row.</p>
       <div class="sel" id="mountSel">Select a mount</div>
       <div id="fitList"></div>
     </div>
@@ -859,11 +908,11 @@
     </div>
   </details>
   <details>
-    <summary>Upper body and loadout</summary>
+    <summary>Turret and loadout</summary>
     <div class="body-in">
-      <label class="field"><div class="top">Upper body mass <output id="upperOut">30% of the body</output></div>
+      <label class="field"><div class="top">Turret mass <output id="upperOut">30% of the body</output></div>
         <input type="range" id="upper" min="0.05" max="0.65" step="0.01" value="0.3"></label>
-      <p class="note" style="margin:0">The upper body (turret, cockpit, weapons) sits high and a little forward, so a heavier one raises the center of mass, tips the walker more, twists more slowly and takes longer to stop.</p>
+      <p class="note" style="margin:0">The turret (pilot, weapons, sensors) sits high and a little forward, so a heavier one raises the center of mass, tips the walker more, twists more slowly and takes longer to stop.</p>
       <div class="field">Main cannon
         <div class="seg" id="cannonKind">
           <button data-cannon="single" aria-pressed="true">Single</button>
@@ -1426,13 +1475,13 @@ function applyFit() {
 function setMount(k, arr) {
   const M_ = MOUNTS[k]; if (!M_ || !arr) return;
   if (M_.pair) { const x = Math.abs(arr[0]); racks.forEach(R => R.pivot.position.set(R.s * x, arr[1], arr[2])); }
-  else M_.node.position.fromArray(arr);
+  else { M_.node.position.fromArray(arr); if (k.startsWith('hp_')) { M_.node.userData.chBase = M_.node.position.clone(); chReseat(); } }
 }
 
 /* ---------- sizing blocks and parts: a block per segment between joints, then real parts ---------- */
 const BLK_HOME = { body: { shape: 'box', w: 1.5, h: 0.5, l: 2.2 }, turret: { shape: 'box', w: 0.96, h: 0.4, l: 1.0 }, frame: { shape: 'box', auto: true, w: 1.6, h: 0.16, l: 0.5 }, extra: [] };
 // what carries a free block: the chassis (hull), the upper body (cab, turns with it) or the leg subframe
-const CARRIER = { body: 'body (hull)', turret: 'body (cab)', frame: 'lower chassis' };
+const CARRIER = { body: 'turret hull', turret: 'turret top', frame: 'frame' };
 const carrierOf = on => on === 'turret' ? turret : on === 'frame' ? frame : body;
 const partOf = on => on === 'turret' ? 'turret' : on === 'frame' ? 'frame' : 'body';
 let BLK = JSON.parse(JSON.stringify(BLK_HOME));
@@ -1450,6 +1499,7 @@ function blockGeo(spec, len, part, look) {
       : rounded ? new RoundedBoxGeometry(spec.w, spec.h, spec.l, 2, Math.min(0.03, spec.h / 2.2)) : new THREE.BoxGeometry(spec.w, spec.h, spec.l);
     return g.translate(0, spec.h / 2, 0);
   }
+  if ((part === 'body' || part === 'turret') && spec.shape !== 'cyl' && chShaped(spec)) return chassisGeo(spec);   // C3/C4: cut and rounded
   if (part === 'body' || part === 'turret') {
     g = spec.shape === 'cyl' ? new THREE.CylinderGeometry(spec.w / 2, spec.w / 2 * (rounded ? 1.04 : 1), spec.h, 36).scale(1, 1, spec.l / spec.w)
       : rounded ? new RoundedBoxGeometry(spec.w, spec.h, spec.l, 3, Math.min(0.07, spec.h / 2.5)) : new THREE.BoxGeometry(spec.w, spec.h, spec.l);
@@ -1471,6 +1521,137 @@ function ensureBlock(holderObj, key, parent, spec, len, part, sel) {
   m.visible = look !== 'art';
   return m;
 }
+/* ---------- C1–C4 Chassis tool (owner, 2026-12-04): "orthogonal view of the hull and turret I can draw cuts on to create
+   basic shapes, then a chamfer slider for rounding edges", "design the simple modeling tool for PC and mouse".
+   A block (frame, turret hull, turret top) is its box clipped by planes: every straight cut drawn in a view is a plane
+   through the block, so the solid stays convex and is worked out directly (no boolean library). Rounding adds 1–3
+   planes along each edge, tangent to a rounded edge of radius r (planes of the solid shrunk by r, pushed back out by
+   r). Cuts are stored in the block's own normalised coordinates (−1…1 across it), so they follow a resize.
+   Plan doc: "Walk Bake & Blend Prototype Plan", Chassis tool. ---------- */
+var CH_VIEWS = {                                                  // screen x, screen y → block axes (right, up)
+  front: { name: 'Front', u: 'x', v: 'y', depth: 'z' },              // looking at the front: the walker's left is on the right
+  side:  { name: 'Side',  u: 'z', v: 'y', depth: 'x' },              // from its left: the front is on the right
+  top:   { name: 'Top',   u: 'x', v: 'z', depth: 'y' },              // from above: the front is up
+};
+var CH_BLOCKS = [['frame', 'Frame'], ['body', 'Turret hull'], ['turret', 'Turret top']];
+var CH_EPS = 1e-6;
+
+// ---- the convex solid ----
+function chPlaneList(spec) {                                        // the box's six faces and the cuts, as {n, d}: n·p ≤ d
+  const hx = spec.w / 2, hy = spec.h / 2, hz = spec.l / 2, P = [];
+  P.push({ n: V(1, 0, 0), d: hx }, { n: V(-1, 0, 0), d: hx }, { n: V(0, 1, 0), d: hy }, { n: V(0, -1, 0), d: hy }, { n: V(0, 0, 1), d: hz }, { n: V(0, 0, -1), d: hz });
+  const half = { x: hx, y: hy, z: hz };
+  for (const c of spec.cuts || []) for (const mx of c.mirror && CH_VIEWS[c.view].u === 'x' ? [1, -1] : [1]) {
+    const vw = CH_VIEWS[c.view], s = (ax, val) => val * half[ax];
+    const ax = s(vw.u, c.a[0] * mx), ay = s(vw.v, c.a[1]), bx = s(vw.u, c.b[0] * mx), by = s(vw.v, c.b[1]);
+    let nx = by - ay, ny = -(bx - ax); const L = Math.hypot(nx, ny); if (L < 1e-9) continue; nx /= L; ny /= L;
+    let d = nx * ax + ny * ay;
+    if ((d < 0) !== !!c.flip) { nx = -nx; ny = -ny; d = -d; }       // by default the block's centre is kept: the smaller piece goes
+    const n = V(); n[vw.u] = nx; n[vw.v] = ny; P.push({ n, d });
+  }
+  return P;
+}
+function chClip(planes, big = 50) {                                 // a big box clipped by every plane → convex faces
+  let faces = [];
+  const B = big, corners = (a, b, c, d) => [a, b, c, d].map(q => V(...q));
+  faces.push({ n: V(1, 0, 0), p: corners([B, -B, -B], [B, B, -B], [B, B, B], [B, -B, B]) }, { n: V(-1, 0, 0), p: corners([-B, -B, -B], [-B, -B, B], [-B, B, B], [-B, B, -B]) },
+    { n: V(0, 1, 0), p: corners([-B, B, -B], [-B, B, B], [B, B, B], [B, B, -B]) }, { n: V(0, -1, 0), p: corners([-B, -B, -B], [B, -B, -B], [B, -B, B], [-B, -B, B]) },
+    { n: V(0, 0, 1), p: corners([-B, -B, B], [B, -B, B], [B, B, B], [-B, B, B]) }, { n: V(0, 0, -1), p: corners([-B, -B, -B], [-B, B, -B], [B, B, -B], [B, -B, -B]) });
+  for (const { n, d } of planes) {
+    const out = [], cap = [];
+    for (const f of faces) {
+      const q = [], P = f.p;
+      for (let i = 0; i < P.length; i++) {
+        const a = P[i], b = P[(i + 1) % P.length], da = n.dot(a) - d, db = n.dot(b) - d;
+        if (da <= CH_EPS) { q.push(a); if (da > -CH_EPS) cap.push(a); }
+        if ((da < -CH_EPS && db > CH_EPS) || (da > CH_EPS && db < -CH_EPS)) { const t = da / (da - db), x = a.clone().lerp(b, t); q.push(x); cap.push(x); }
+      }
+      if (q.length >= 3) out.push({ n: f.n, p: q });
+    }
+    const uniq = []; for (const c of cap) if (!uniq.some(u => u.distanceToSquared(c) < 1e-10)) uniq.push(c);
+    if (uniq.length >= 3) { const capF = { n: n.clone(), p: uniq }; chOrder(capF); out.push(capF); }   // in order round the face, or the next clip goes wrong
+    faces = out;
+  }
+  for (const f of faces) chOrder(f);                                // counter-clockwise seen from outside
+  return faces.filter(f => f.p.length >= 3);
+}
+function chOrder(f) {
+  const c = f.p.reduce((s, q) => s.add(q), V()).multiplyScalar(1 / f.p.length);
+  const u = Math.abs(f.n.x) < 0.9 ? V(1, 0, 0) : V(0, 1, 0); u.sub(f.n.clone().multiplyScalar(u.dot(f.n))).normalize();
+  const w = f.n.clone().cross(u);
+  const uq = []; for (const q of f.p) if (!uq.some(x => x.distanceToSquared(q) < 1e-10)) uq.push(q);
+  let P = uq.map(q => ({ q, a: Math.atan2(q.clone().sub(c).dot(w), q.clone().sub(c).dot(u)) })).sort((a, b) => a.a - b.a).map(o => o.q);
+  for (let again = true; again && P.length > 3;) {                 // drop points that sit on a straight edge (clipping leaves a few)
+    again = false;
+    for (let i = 0; i < P.length && P.length > 3; i++) {
+      const a = P[(i + P.length - 1) % P.length], b = P[i], c2 = P[(i + 1) % P.length], e1 = b.clone().sub(a), e2 = c2.clone().sub(b);
+      if (e1.clone().cross(e2).length() <= 1e-6 * Math.max(1e-9, e1.length() * e2.length()) || e1.lengthSq() < 1e-12) { P.splice(i, 1); again = true; break; }
+    }
+  }
+  f.p = P;
+}
+function chVerts(faces) { const vs = []; for (const f of faces) for (const q of f.p) if (!vs.some(v => v.distanceToSquared(q) < 1e-10)) vs.push(q); return vs; }
+function chSolid(spec) {                                            // → { faces, planes (cuts and box), cutPlanes }
+  const base = chPlaneList(spec), faces0 = chClip(base);
+  const R = spec.round || {}, amt = clamp(+R.amount || 0, 0, 1);
+  if (amt < 0.01) return { faces: faces0, planes: base };
+  const minD = Math.min(spec.w, spec.h, spec.l), r0 = amt * 0.22 * minD, k = amt < 0.4 ? 1 : amt < 0.75 ? 2 : 3;
+  const shrunk = {}, shrink = r => shrunk[r] ||= chVerts(chClip(base.map(p => ({ n: p.n, d: p.d - r }))));
+  const extra = [];
+  for (let i = 0; i < faces0.length; i++) for (let j = i + 1; j < faces0.length; j++) {
+    const A = faces0[i], Bf = faces0[j];
+    const shared = A.p.filter(a => Bf.p.some(b => b.distanceToSquared(a) < 1e-9)); if (shared.length < 2) continue;
+    if (A.n.dot(Bf.n) > 0.985) continue;                            // nearly flat: nothing to round
+    const mid = A.n.clone().add(Bf.n), armour = R.armour !== false && (mid.y > 0.25 || mid.z > 0.25);
+    const r = R.armour === false ? r0 : armour ? r0 : r0 * 0.45, vs = shrink(+r.toFixed(6));
+    if (!vs.length) continue;
+    for (let t = 1; t <= k; t++) {
+      const m = A.n.clone().lerp(Bf.n, t / (k + 1)).normalize();
+      let d = -Infinity; for (const v of vs) d = Math.max(d, m.dot(v)); extra.push({ n: m, d: d + r });
+    }
+  }
+  return { faces: chClip(base.concat(extra)), planes: base };
+}
+var chCache = new Map();
+function chassisGeo(spec) {                                         // flat-shaded triangles, a fan per face
+  const key = JSON.stringify([spec.w, spec.h, spec.l, spec.cuts, spec.round]);
+  if (chCache.has(key)) return chCache.get(key).geo.clone();
+  const { faces } = chSolid(spec), pos = [], nor = [], uv = [];
+  let vol = 0;
+  for (const f of faces) for (let i = 1; i + 1 < f.p.length; i++) {
+    const a = f.p[0], b = f.p[i], c = f.p[i + 1];
+    for (const q of [a, b, c]) { pos.push(q.x, q.y, q.z); nor.push(f.n.x, f.n.y, f.n.z); uv.push(q.x + q.z, q.y); }
+    vol += a.dot(b.clone().cross(c)) / 6;
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  geo.computeBoundingBox(); geo.computeBoundingSphere();
+  if (chCache.size > 60) chCache.clear();
+  chCache.set(key, { geo, vol: Math.abs(vol) });
+  return geo.clone();
+}
+function chShaped(s) { return !!(s && ((s.cuts && s.cuts.length) || (s.round && s.round.amount > 0.01))); }
+function chVolume(spec) { if (!chShaped(spec)) return null; chassisGeo(spec).dispose(); return chCache.get(JSON.stringify([spec.w, spec.h, spec.l, spec.cuts, spec.round]))?.vol ?? null; }
+
+// ---- hard points stay on the surface a cut leaves ----
+function chReseat() {
+  let hps; try { hps = Object.values(HP); } catch { return; }   // before the hard points exist
+  for (const h of hps) {
+    const nd = h.node; nd.userData.chBase ||= nd.position.clone();
+    const p = nd.userData.chBase.clone();
+    for (const [spec, off] of [[BLK.body, V()], [BLK.turret, V().copy(turret.position).add(V(0, BLK.turret.h / 2 + 0.03, 0))]]) {
+      if (!spec?.cuts?.length) continue;
+      const q = p.clone().sub(off);                                 // in the block's own frame
+      if (Math.abs(q.x) > spec.w / 2 + 0.12 || Math.abs(q.y) > spec.h / 2 + 0.12 || Math.abs(q.z) > spec.l / 2 + 0.12) continue;   // not on this block
+      const cutsOnly = chPlaneList(spec).slice(6);
+      for (let it = 0; it < 3; it++) for (const { n, d } of cutsOnly) { const e = n.dot(q) - d; if (e > 0) q.addScaledVector(n, -e); }
+      p.copy(q.add(off));
+    }
+    nd.position.copy(p);
+  }
+}
+
+
 const bX = V(), bY = V(), bZ = V(), bN = V(), bM4 = new THREE.Matrix4();
 function orientSeg(m, A, B, n) {
   bY.subVectors(B, A).normalize();
@@ -1507,6 +1688,8 @@ function placeHullBlocks() {
   turretBlk = ensureBlock(hb, 't', turret, BLK.turret, 0, 'turret', { kind: 'turret', part: 'turret', leg: null });
   turretBlk.position.set(0, BLK.turret.h / 2 + 0.03, 0);
   placeExtras();
+  const rk = JSON.stringify([BLK.body.cuts, BLK.body.w, BLK.body.h, BLK.body.l, BLK.turret.cuts, BLK.turret.w, BLK.turret.h, BLK.turret.l]);
+  if (rk !== placeHullBlocks.rk) { placeHullBlocks.rk = rk; chReseat(); }   // hard points stay on what the cuts leave
 }
 /* free blocks: the designer's own boxes and cylinders on the hull or the upper body, to shape the vehicle over a
    reference image. Each is {id, on: 'body'|'turret', shape, x, y, z, w, h, l, ry, rx (degrees), mirror}. */
@@ -1563,9 +1746,9 @@ function partList() {
   const rows = [];
   const add = (name, part, vol, worldPos) => rows.push({ name, part, mass: vol * DENSITY[part], pos: worldPos });
   const bw = BLK.body, tw = BLK.turret;
-  add('Hull', 'body', bw.w * bw.h * bw.l * (bw.shape === 'cyl' ? Math.PI / 4 : 1), body.getWorldPosition(V()));
-  add('Turret', 'turret', tw.w * tw.h * tw.l * (tw.shape === 'cyl' ? Math.PI / 4 : 1), turret.localToWorld(V(0, tw.h / 2, 0)));
-  add('Lower chassis', 'frame', FRAME_SIZE.x * FRAME_SIZE.y * FRAME_SIZE.z * ((BLK.frame?.shape) === 'cyl' ? Math.PI / 4 : 1), frame.localToWorld(FRAME_CENTRE.clone()));
+  add('Turret hull', 'body', chVolume(bw) ?? bw.w * bw.h * bw.l * (bw.shape === 'cyl' ? Math.PI / 4 : 1), body.getWorldPosition(V()));
+  add('Turret top', 'turret', chVolume(tw) ?? tw.w * tw.h * tw.l * (tw.shape === 'cyl' ? Math.PI / 4 : 1), turret.localToWorld(V(0, tw.h / 2, 0)));
+  add('Frame', 'frame', chVolume({ w: FRAME_SIZE.x, h: FRAME_SIZE.y, l: FRAME_SIZE.z, cuts: BLK.frame?.cuts, round: BLK.frame?.round }) ?? FRAME_SIZE.x * FRAME_SIZE.y * FRAME_SIZE.z * ((BLK.frame?.shape) === 'cyl' ? Math.PI / 4 : 1), frame.localToWorld(FRAME_CENTRE.clone()));
   (BLK.extra || []).forEach((e, i) => {                          // the designer's own blocks count toward the hull or upper body
     const part = partOf(e.on), vol = e.w * e.h * e.l * (e.shape === 'cyl' ? Math.PI / 4 : 1), par = carrierOf(e.on);
     add(`Block ${i + 1}`, part, vol, par.localToWorld(V(e.x, e.y, e.z)));
@@ -2938,7 +3121,7 @@ function buildLegs(n) {
 function snapshot() {
   return { legs: LEGS.map(L => ({ n: L.n, hip: L.hip.toArray(), rest: L.rest.toArray(), up: L.up, lo: L.lo, ankle: ankleOf(L), ankleZ: L.ankleZ || 0, foot: L.footLen, coxa: L.coxa || 0, xk: L.xk.map(j => ({ ...j })), hint: L.hint.toArray(), blk: JSON.parse(JSON.stringify(L.blk)) })),
            turret: turret.position.toArray(), blk: JSON.parse(JSON.stringify(BLK)),
-           mounts: Object.fromEntries(Object.entries(MOUNTS).map(([k, m]) => [k, m.node.position.toArray()])), fit: { ...FIT },
+           mounts: Object.fromEntries(Object.entries(MOUNTS).map(([k, m]) => [k, (m.node.userData.chBase || m.node.position).toArray()])), fit: { ...FIT },
            chassis: { mount: CH.mount.toArray(), type: CH.type, hz: CH.hz }, ride: RIDE.k, hp: hpConfig(), sensor: !!S.sensorBall };
 }
 function applySnap(sn) {
@@ -3281,7 +3464,7 @@ function placeFrameArt() {
 const FRAME_SIZE = V(1, 0.16, 1), FRAME_CENTRE = V();
 let frameBlk = null;
 function placeFrameBlock() {
-  const holderObj = { f: frameBlk }, spec = { shape: BLK.frame?.shape || 'box', w: FRAME_SIZE.x, h: FRAME_SIZE.y, l: FRAME_SIZE.z };
+  const f_ = BLK.frame || {}, holderObj = { f: frameBlk }, spec = { shape: f_.shape || 'box', w: FRAME_SIZE.x, h: FRAME_SIZE.y, l: FRAME_SIZE.z, cuts: f_.cuts, round: f_.round };
   frameBlk = ensureBlock(holderObj, 'f', frame, spec, 0, 'body', { kind: 'frame', part: 'frame', leg: null });
   frameBlk.position.copy(FRAME_CENTRE); frameBlk.visible = S.look !== 'art';
   if (S.look === 'parts') frameBlk.material = PART_MAT.frame || PART_MAT.body;
@@ -4105,16 +4288,17 @@ function frameCamera() {
   // centre the rig between the controls at the top and the deck at the bottom
   // on a phone an open drawer is a bottom sheet, so the rig is framed in the space above it instead of above the deck
   const sheet = w <= 640 && [tuneEl, drawer, libEl, document.getElementById('wx'), document.getElementById('wfx'), document.getElementById('crowd')].find(d => d.classList.contains('open'));
-  const topUI = Math.max(viewsEl.getBoundingClientRect().bottom, w <= 640 ? document.getElementById('rigLabel').getBoundingClientRect().bottom + 40 : 0) + 6;   // phones stack the rig line and the move chips under the views
+  const topUI = Math.max(viewsEl.getBoundingClientRect().bottom, document.body.classList.contains('chassis') ? document.getElementById('chs').getBoundingClientRect().bottom : 0, w <= 640 ? document.getElementById('rigLabel').getBoundingClientRect().bottom + 40 : 0) + 6;   // phones stack the rig line and the move chips under the views
   const deckH = sheet ? h - sheet.getBoundingClientRect().top + 8 : deck.classList.contains('dim') && w <= 640 ? 0 : deck.getBoundingClientRect().height + 18;
-  const lift = Math.max(0, deckH - topUI);
+  const chs = document.body.classList.contains('chassis');          // the chassis workspace takes the top band: the walker is framed below it
+  const lift = chs ? deckH - topUI : Math.max(0, deckH - topUI);
   const fullH = h + lift;
   const base0 = half * Math.max(1, 0.3 + 0.75 * S.sc) * (1 + 0.25 * S.stance) + camAir * 0.55;   // the range pulls the view back to show the targets   // pull back while airborne; zoom out less than the walker grows
   const FR = CROWD.zoom > RANGE.zoom ? CROWD : RANGE, fit = FR.zoom * (FR.far * 0.82 + 1.2);                  // the range pulls the view back to take in the farthest target
   const base = Math.max(base0, base0 * (1 - RANGE.zoom) + fit);
   // a tall, narrow (phone) screen widens the view until the walker's footprint fits across it
   const avail = Math.max(120, h - topUI - deckH);                     // the band the rig is framed in
-  const top = Math.max(base * fullH / h, base * 0.8 * fullH / w, w <= 640 ? base * 0.75 * fullH / avail : 0);
+  const top = Math.max(base * fullH / h, base * 0.8 * fullH / w, w <= 640 ? base * 0.75 * fullH / avail : 0, chs ? base * 0.5 * fullH / avail : 0);
   cam.near = CROWD.zoom > 0.01 ? -(CROWD.ext * 3 + 60) : 0.1;          // a wide crowd field reaches in front of the camera's near plane
   cam.left = -top * w / fullH; cam.right = top * w / fullH; cam.top = top; cam.bottom = -top;
   const jx = Math.sin(S.time * 47) * S.shake * 20, jy = Math.sin(S.time * 61 + 1.3) * S.shake * 20;   // a smooth shudder, not per-frame noise
@@ -4471,7 +4655,7 @@ function showSel() {
   if (m.kind === 'ankle') { const z = L.ankleZ || 0; tuneSel.innerHTML = `<b>${L.n} ankle</b><br>${ankleOf(L).toFixed(2)} above the foot · ${Math.abs(z) < 0.005 ? 'centred over it' : `${Math.abs(z).toFixed(2)} ${z > 0 ? 'forward' : 'back'}`}`; }
   if (m.kind === 'foot') tuneSel.innerHTML = `<b>${L.n} foot</b><br>x ${f2(L.rest.x)} · z ${f2(L.rest.z)}`;
   if (m.kind === 'turret') { const t = turret.position; tuneSel.innerHTML = `<b>Turret pivot</b><br>x ${f2(t.x)} · y ${f2(t.y)} · z ${f2(t.z)}`; }
-  if (m.kind === 'chassis') { const t = CH.mount; tuneSel.innerHTML = `<b>Waist</b> · ${CH.type}<br>the body on the lower chassis · x ${f2(t.x)} · y ${f2(t.y)} · z ${f2(t.z)}`; }
+  if (m.kind === 'chassis') { const t = CH.mount; tuneSel.innerHTML = `<b>Waist</b> · ${CH.type}<br>the turret on the frame · x ${f2(t.x)} · y ${f2(t.y)} · z ${f2(t.z)}`; }
 }
 const mirrorOf = L => LEGS.find(o => o !== L && o.sz === L.sz && o.sx === -L.sx);
 const kH = V(), kF = V(), kA = V(), kD = V();
@@ -4752,7 +4936,7 @@ function showBlockSel() {
   if (!blkSel || !spec) { blkSel = null; selEl.innerHTML = 'Select a block, or add one'; shapeEl.innerHTML = ''; fieldsEl.innerHTML = ''; exEl.hidden = true; scopeEl.hidden = true; return; }
   const isEx = blkSel.kind === 'extra';
   exEl.hidden = !isEx; scopeEl.hidden = blkSel.kind !== 'seg' && blkSel.kind !== 'foot';
-  const name = isEx ? `Block ${BLK.extra.indexOf(spec) + 1}` : blkSel.kind === 'body' ? 'Body (hull)' : blkSel.kind === 'turret' ? 'Body (cab)' : blkSel.kind === 'frame' ? 'Lower chassis' : `${blkSel.leg} ${PART_LABEL[blkSel.part]}`;
+  const name = isEx ? `Block ${BLK.extra.indexOf(spec) + 1}` : blkSel.kind === 'body' ? 'Turret hull' : blkSel.kind === 'turret' ? 'Turret top' : blkSel.kind === 'frame' ? 'Frame' : `${blkSel.leg} ${PART_LABEL[blkSel.part]}`;
   selEl.innerHTML = `<b>${name}</b><br>${SHAPE_NAME[spec.shape]}${isEx ? `<span id="exPos"></span>` : ''}`;
   if (isEx) {
     showExtraPos(spec);
@@ -4848,7 +5032,7 @@ function showParts() {
   if (!S.converted) { note.textContent = 'Make parts from the blocks first.'; list.innerHTML = ''; return; }
   note.textContent = 'These parts are the vehicle now. Each is one node with its pivot at its joint; mass and center of mass come from their volumes, and they export as the rig and its hit boxes.';
   const rows = partList(), group = {};
-  rows.forEach(r => { const k = r.part === 'body' ? 'Body (hull)' : r.part === 'turret' ? 'Body (cab)' : r.part === 'frame' ? 'Lower chassis' : PART_LABEL[r.part]; (group[k] ||= { n: 0, share: 0 }); group[k].n++; group[k].share += r.share; });
+  rows.forEach(r => { const k = r.part === 'body' ? 'Turret hull' : r.part === 'turret' ? 'Turret top' : r.part === 'frame' ? 'Frame' : PART_LABEL[r.part]; (group[k] ||= { n: 0, share: 0 }); group[k].n++; group[k].share += r.share; });
   list.innerHTML = '<table class="plist">' + Object.entries(group).map(([k, g]) =>
     `<tr><td>${k[0].toUpperCase() + k.slice(1)}${g.n > 1 ? ` × ${g.n}` : ''}</td><td>${Math.round(g.share * 100)}% of mass</td></tr>`).join('') + '</table>';
 }
@@ -6600,7 +6784,7 @@ function ptParts() {
            marks: [{ p: ptWorld(L.knee), k: 'joint', t: 'Knee' }, { p: ankP, k: 'joint', t: 'Ankle' }] });
   P.push({ name: 'Upper leg', hang: true, roots: [L.upper, L.knee, L.ramB, L.ramEyes?.[0], L.coxaSeg].filter(Boolean), frame: L.upper,
            marks: [{ p: ptWorld(L.hipMesh), k: 'joint', t: 'Hip' }, { p: ptWorld(L.knee), k: 'joint', t: 'Knee' }] });
-  P.push({ name: 'Lower chassis', roots: [frame], excl: [body], frame,
+  P.push({ name: 'Frame', roots: [frame], excl: [body], frame,
            marks: [...LEGS.map((l, i) => ({ p: ptWorld(l.hipMesh), k: 'joint', t: i ? '' : 'Hip' })), { p: ptWorld(body), k: 'joint', t: 'Waist' }] });
   const weaponsOnBody = [...Object.values(HP).map(h => h.node), TEST.node, mantlet, podPivot, mgMount, ...racks.map(R => R.pivot)];
   // the body changes shape by faction and mech type, so it gets a big cell with the space it fills and every named mount
@@ -7321,6 +7505,270 @@ function syncNightBtn() { const b = btEl('btNight'); const n = WX.dark > 0.05; b
 btEl('btNight').addEventListener('click', () => { WX.dark = WX.dark > 0.05 ? 0 : (WX.night || 0.85); if (WX.dark < 0.05) btDay(); showWeather(); syncNightBtn(); });
 btEl('btWx').addEventListener('click', () => openWx());
 if (/(^|[#&])battle\b/.test(location.hash)) setTimeout(btOpen, 400);
+
+// ---- the workspace ----
+const CHS = { on: false, sel: 'body', tool: 'select', views: {}, pick: null, drag: null, undo: [], redo: [], prevLook: null };
+const chEl = id => document.getElementById(id);
+const chSpec = () => BLK[CHS.sel];
+const mpuNow = () => M_PER_UNIT * S.sc;
+function chSnapshot() { return JSON.stringify({ body: BLK.body, turret: BLK.turret, frame: BLK.frame }); }
+function chPush() { CHS.undo.push(chSnapshot()); if (CHS.undo.length > 80) CHS.undo.shift(); CHS.redo.length = 0; }
+function chRestore(js) { const o = JSON.parse(js); BLK.body = o.body; BLK.turret = o.turret; BLK.frame = o.frame; chApply(); }
+function chApply() {                                                // rebuild the blocks, re-seat hard points, redraw
+  if (BLK.frame && BLK.frame.auto === false && !BLK.frame.w) Object.assign(BLK.frame, { w: FRAME_SIZE.x, h: FRAME_SIZE.y, l: FRAME_SIZE.z });
+  placeHullBlocks(); placeFrameArt(); chReseat(); chDrawAll(); chList();
+}
+function chFrameSpec() {                                            // the frame's working size (it fits the hips until resized)
+  const f = BLK.frame;
+  return f.auto !== false ? { ...f, w: FRAME_SIZE.x, h: FRAME_SIZE.y, l: FRAME_SIZE.z } : f;
+}
+const chBlockSpec = k => k === 'frame' ? chFrameSpec() : BLK[k];
+function chOpen() {
+  if (CHS.on) return;
+  if (typeof BT !== 'undefined' && BT.on) btClose();
+  CHS.on = true; CHS.prevLook = S.look; chEl('chassisBtn').setAttribute('aria-pressed', 'true'); if (S.look === 'art') setLook('blocks');
+  chEl('chs').hidden = false; document.body.classList.add('chassis');
+  for (const k of Object.keys(CH_VIEWS)) chEl('chv-' + k).dataset.fit = '1';
+  act('idle'); chSelect(CHS.sel); requestAnimationFrame(() => { chDrawAll(); frameCamera(); });
+}
+function chClose() {
+  if (!CHS.on) return;
+  CHS.on = false; chEl('chassisBtn').setAttribute('aria-pressed', 'false'); chEl('chs').hidden = true; blkSel = null; placeHullBlocks(); placeFrameArt(); document.body.classList.remove('chassis');
+  if (CHS.prevLook === 'art' && !chShaped(BLK.body) && !chShaped(BLK.turret) && !chShaped(BLK.frame)) setLook('art');   // a shaped chassis stays on show
+  frameCamera();
+}
+function chSelect(k) {
+  CHS.sel = k; CHS.pick = null;
+  document.querySelectorAll('#chBlocks button').forEach(b => b.setAttribute('aria-pressed', b.dataset.k === k));
+  blkSel = { kind: k === 'body' ? 'body' : k, part: k === 'frame' ? 'frame' : k, leg: null };
+  placeHullBlocks(); placeFrameArt();
+  for (const v of Object.keys(CH_VIEWS)) chEl('chv-' + v).dataset.fit = '1';
+  chSync(); chDrawAll(); chList();
+}
+function chSync() {                                                 // the panel's fields from the selected block
+  const s = chBlockSpec(CHS.sel), m = mpuNow(), R = (BLK[CHS.sel].round ||= { amount: 0, armour: true });
+  chEl('chW').value = (s.w * m).toFixed(2); chEl('chH').value = (s.h * m).toFixed(2); chEl('chL').value = (s.l * m).toFixed(2);
+  chEl('chRound').value = R.amount; chEl('chRoundOut').textContent = chRoundWord(R.amount); chEl('chArmour').checked = R.armour !== false;
+  chEl('chAuto').hidden = CHS.sel !== 'frame' || BLK.frame.auto === false;
+}
+const chRoundWord = a => a < 0.01 ? 'Sharp' : a < 0.4 ? 'Chamfer' : a < 0.75 ? 'Rounded' : 'Round';
+function chSetSize(axis, metres) {
+  const s = BLK[CHS.sel], v = Math.max(0.05, metres / mpuNow());
+  if (CHS.sel === 'frame' && s.auto !== false) Object.assign(s, { auto: false, w: FRAME_SIZE.x, h: FRAME_SIZE.y, l: FRAME_SIZE.z });
+  s[axis] = v; chApply(); chSync();
+}
+function chList() {                                                 // the list of cuts on the selected block
+  const host = chEl('chCuts'), cuts = BLK[CHS.sel].cuts || [];
+  host.innerHTML = cuts.length ? '' : '<p class="note" style="margin:0">No cuts yet. Press C or Cut, then click two points in a view.</p>';
+  cuts.forEach((c, i) => {
+    const row = document.createElement('div'); row.className = 'chcut' + (CHS.pick === i ? ' on' : '');
+    row.innerHTML = `<button class="chc-name">${CH_VIEWS[c.view].name} cut ${i + 1}</button><button title="Flip which side goes (X)">Flip</button>${CH_VIEWS[c.view].u === 'x' ? `<button title="Mirror left and right (M)" aria-pressed="${!!c.mirror}">Mirror</button>` : ''}<button title="Delete (Delete)">Delete</button>`;
+    const [nm, fl, ...rest] = row.querySelectorAll('button');
+    nm.onclick = () => { CHS.pick = i; chList(); chDrawAll(); };
+    fl.onclick = () => { chPush(); c.flip = !c.flip; chApply(); };
+    if (rest.length === 2) rest[0].onclick = () => { chPush(); c.mirror = !c.mirror; chApply(); };
+    rest.at(-1).onclick = () => { chPush(); cuts.splice(i, 1); CHS.pick = null; chApply(); };
+    host.appendChild(row);
+  });
+}
+
+// ---- drawing a view ----
+function chView(k) {                                                // canvas, scale (px per block unit), centre on screen
+  const cv = chEl('chv-' + k), r = cv.getBoundingClientRect(), dpr = Math.min(2, devicePixelRatio || 1);
+  if (cv.width !== Math.round(r.width * dpr) || cv.height !== Math.round(r.height * dpr)) { cv.width = Math.round(r.width * dpr); cv.height = Math.round(r.height * dpr); cv.dataset.fit = '1'; }
+  const V_ = CHS.views[k] ||= { zoom: 1, px: 0, py: 0 }, s = chBlockSpec(CHS.sel), vw = CH_VIEWS[k];
+  const ext = { x: s.w, y: s.h, z: s.l }, eu = ext[vw.u], ev = ext[vw.v];
+  if (cv.dataset.fit === '1') { V_.zoom = 1; V_.px = 0; V_.py = 0; cv.dataset.fit = ''; }
+  let fit = Math.min((r.width - 70) / eu, (r.height - 60) / ev);
+  const D = CHS.drag; if (D?.kind === 'size') fit = (D.fit[k] ??= fit);      // hold the scale while a side is dragged, or the drag runs away
+  return { cv, r, dpr, s, vw, eu, ev, k: fit * V_.zoom, cx: r.width / 2 + V_.px, cy: r.height / 2 + 12 + V_.py, V_ };
+}
+const chToScreen = (W, u, v) => [W.cx + u * W.eu / 2 * W.k, W.cy - v * W.ev / 2 * W.k];          // normalised → px
+const chFromScreen = (W, x, y) => [(x - W.cx) / (W.k * W.eu / 2), -(y - W.cy) / (W.k * W.ev / 2)];  // px → normalised
+function chDrawAll() { if (!CHS.on) return; for (const k of Object.keys(CH_VIEWS)) chDraw(k); }
+function chDraw(k) {
+  const W = chView(k), g = W.cv.getContext('2d'), cs = getComputedStyle(document.body);
+  const ink = '#e8edf3', quiet = '#8b97a6', acc = '#8fd3c8', cutC = '#ff7a5c';
+  g.setTransform(W.dpr, 0, 0, W.dpr, 0, 0); g.clearRect(0, 0, W.r.width, W.r.height);
+  // the 5 cm grid, every 25 cm a little stronger
+  const m = mpuNow(), step = 0.05 / m * W.k;
+  if (step > 3) {
+    const x0 = W.cx % step, y0_ = W.cy % step;
+    for (let x = x0, i = Math.round((x0 - W.cx) / step); x < W.r.width; x += step, i++) { g.strokeStyle = i % 5 ? 'rgba(255,255,255,.05)' : 'rgba(255,255,255,.11)'; g.beginPath(); g.moveTo(x, 0); g.lineTo(x, W.r.height); g.stroke(); }
+    for (let y = y0_, i = Math.round((y0_ - W.cy) / step); y < W.r.height; y += step, i++) { g.strokeStyle = i % 5 ? 'rgba(255,255,255,.05)' : 'rgba(255,255,255,.11)'; g.beginPath(); g.moveTo(0, y); g.lineTo(W.r.width, y); g.stroke(); }
+  }
+  // the block before cutting (dashed, red where cut away), then what is left, projected
+  const [bx0, by0] = chToScreen(W, -1, 1), [bx1, by1] = chToScreen(W, 1, -1);
+  g.fillStyle = 'rgba(255,122,92,.14)'; g.fillRect(bx0, by0, bx1 - bx0, by1 - by0);
+  const spec = W.s, { faces } = chSolid(spec), pts = [];
+  const half = { x: spec.w / 2, y: spec.h / 2, z: spec.l / 2 };
+  for (const f of faces) for (const q of f.p) pts.push(chToScreen(W, q[W.vw.u] / half[W.vw.u], q[W.vw.v] / half[W.vw.v]));
+  const hull = chHull2(pts);
+  if (hull.length >= 3) {
+    g.beginPath(); hull.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.closePath();
+    g.fillStyle = '#22333d'; g.fill(); g.fillStyle = 'rgba(143,211,200,.14)'; g.fill(); g.strokeStyle = acc; g.lineWidth = 2; g.stroke();
+  }
+  // edges seen in this view (the visible faces' outlines), faint
+  g.strokeStyle = 'rgba(143,211,200,.35)'; g.lineWidth = 1;
+  const dv = V(); dv[W.vw.depth] = W.vw.depth === 'x' ? 1 : 1;
+  for (const f of faces) {
+    if (f.n.dot(dv) < 0.05) continue;
+    g.beginPath(); f.p.forEach((q, i) => { const [x, y] = chToScreen(W, q[W.vw.u] / half[W.vw.u], q[W.vw.v] / half[W.vw.v]); i ? g.lineTo(x, y) : g.moveTo(x, y); }); g.closePath(); g.stroke();
+  }
+  g.setLineDash([5, 4]); g.strokeStyle = 'rgba(200,210,225,.55)'; g.lineWidth = 1.25; g.strokeRect(bx0, by0, bx1 - bx0, by1 - by0); g.setLineDash([]);
+  // resize handles: the middle of each side
+  g.fillStyle = '#c8d2e1';
+  for (const [u, v] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const [x, y] = chToScreen(W, u, v); g.fillRect(x - 4, y - 4, 8, 8); }
+  // the cuts in this view
+  (spec.cuts || []).forEach((c, i) => {
+    if (c.view !== k) return;
+    const sel = CHS.pick === i;
+    for (const mx of c.mirror && W.vw.u === 'x' ? [1, -1] : [1]) {
+      const A = chToScreen(W, c.a[0] * mx, c.a[1]), B = chToScreen(W, c.b[0] * mx, c.b[1]), dx = B[0] - A[0], dy = B[1] - A[1], L = Math.hypot(dx, dy) || 1, e = 14;
+      g.setLineDash([6, 4]); g.strokeStyle = cutC; g.globalAlpha = mx > 0 ? 1 : 0.55; g.lineWidth = sel ? 2.5 : 1.5;
+      g.beginPath(); g.moveTo(A[0] - dx / L * e, A[1] - dy / L * e); g.lineTo(B[0] + dx / L * e, B[1] + dy / L * e); g.stroke(); g.setLineDash([]);
+      if (mx > 0) { g.fillStyle = cutC; for (const P of [A, B]) { g.beginPath(); g.arc(P[0], P[1], sel ? 6 : 4.5, 0, Math.PI * 2); g.fill(); } }
+      g.globalAlpha = 1;
+    }
+  });
+  // a cut being drawn
+  const D = CHS.drag;
+  if (D?.kind === 'new' && D.view === k && D.b) {
+    const A = chToScreen(W, ...D.a), B = chToScreen(W, ...D.b);
+    g.strokeStyle = cutC; g.lineWidth = 2; g.setLineDash([6, 4]); g.beginPath(); g.moveTo(A[0], A[1]); g.lineTo(B[0], B[1]); g.stroke(); g.setLineDash([]);
+    g.fillStyle = cutC; g.beginPath(); g.arc(A[0], A[1], 5, 0, Math.PI * 2); g.fill();
+  }
+  // the size in metres along the two axes
+  g.fillStyle = quiet; g.font = '12px "Barlow",sans-serif'; g.textAlign = 'center';
+  const ext = { x: spec.w, y: spec.h, z: spec.l };
+  g.fillText(`${(ext[W.vw.u] * m).toFixed(2)} m`, (bx0 + bx1) / 2, by1 + 16);
+  g.save(); g.translate(bx0 - 12, (by0 + by1) / 2); g.rotate(-Math.PI / 2); g.fillText(`${(ext[W.vw.v] * m).toFixed(2)} m`, 0, 0); g.restore();
+  g.textAlign = 'left'; g.fillStyle = ink; g.font = '600 14px "Barlow",sans-serif'; g.fillText(W.vw.name, 10, 20);
+  g.fillStyle = quiet; g.font = '12px "Barlow",sans-serif';
+  g.fillText(k === 'front' ? 'facing you' : k === 'side' ? 'front to the right' : 'front up', 10 + g.measureText(W.vw.name).width + 34, 20);
+  if (CHS.tool === 'cut') { g.fillStyle = cutC; g.textAlign = 'right'; g.fillText(D?.kind === 'new' ? 'Click the second point' : 'Click the first point', W.r.width - 10, 20); }
+}
+function chHull2(P) {                                               // 2D convex hull (monotone chain)
+  const p = P.slice().sort((a, b) => a[0] - b[0] || a[1] - b[1]); if (p.length < 3) return p;
+  const cr = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]), lo = [], up = [];
+  for (const q of p) { while (lo.length >= 2 && cr(lo.at(-2), lo.at(-1), q) <= 0) lo.pop(); lo.push(q); }
+  for (const q of p.reverse()) { while (up.length >= 2 && cr(up.at(-2), up.at(-1), q) <= 0) up.pop(); up.push(q); }
+  return lo.slice(0, -1).concat(up.slice(0, -1));
+}
+
+// ---- mouse ----
+function chSnap(W, uv, e, from) {                                   // 5 cm grid (Alt: free), Shift: 15° steps from the first point
+  let [u, v] = uv;
+  if (from && e.shiftKey) {
+    const du = (u - from[0]) * W.eu / 2, dv = (v - from[1]) * W.ev / 2, L = Math.hypot(du, dv), a = Math.round(Math.atan2(dv, du) / (Math.PI / 12)) * (Math.PI / 12);
+    return [from[0] + Math.cos(a) * L / (W.eu / 2), from[1] + Math.sin(a) * L / (W.ev / 2)];
+  }
+  if (!e.altKey) { const g = 0.05 / mpuNow(); u = Math.round(u * W.eu / 2 / g) * g / (W.eu / 2); v = Math.round(v * W.ev / 2 / g) * g / (W.ev / 2); }
+  return [u, v];
+}
+function chHit(W, x, y) {                                           // what is under the mouse: a cut end, a cut line, a side handle
+  const cuts = W.s.cuts || [];
+  for (let i = cuts.length - 1; i >= 0; i--) {
+    const c = cuts[i]; if (c.view !== W.vw.name.toLowerCase()) continue;
+    const A = chToScreen(W, ...c.a), B = chToScreen(W, ...c.b);
+    if (Math.hypot(x - A[0], y - A[1]) < 9) return { kind: 'end', i, end: 'a' };
+    if (Math.hypot(x - B[0], y - B[1]) < 9) return { kind: 'end', i, end: 'b' };
+    const dx = B[0] - A[0], dy = B[1] - A[1], L2 = dx * dx + dy * dy, t = clamp(((x - A[0]) * dx + (y - A[1]) * dy) / (L2 || 1), 0, 1);
+    if (Math.hypot(x - (A[0] + dx * t), y - (A[1] + dy * t)) < 7) return { kind: 'line', i };
+  }
+  for (const [u, v, ax] of [[1, 0, 'u'], [-1, 0, 'u'], [0, 1, 'v'], [0, -1, 'v']]) { const [hx, hy] = chToScreen(W, u, v); if (Math.abs(x - hx) < 9 && Math.abs(y - hy) < 9) return { kind: 'size', ax }; }
+  return null;
+}
+for (const k of Object.keys(CH_VIEWS)) {
+  const cv = chEl('chv-' + k);
+  const pos = e => { const r = cv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+  cv.addEventListener('pointerdown', e => {
+    if (!CHS.on) return; const W = chView(k), [x, y] = pos(e); cv.setPointerCapture(e.pointerId);
+    if (e.button === 1) { CHS.drag = { kind: 'pan', x, y, px: W.V_.px, py: W.V_.py, view: k }; e.preventDefault(); return; }
+    if (e.button === 2) { const h = chHit(W, x, y); if (h && h.kind !== 'size') { CHS.pick = h.i; chList(); chDrawAll(); chMenu(e, h.i); } return; }
+    if (CHS.tool === 'cut') {
+      const uv = chSnap(W, chFromScreen(W, x, y), e);
+      if (CHS.drag?.kind === 'new' && CHS.drag.view === k) {
+        const D = CHS.drag, b = chSnap(W, chFromScreen(W, x, y), e, D.a);
+        if (Math.hypot((b[0] - D.a[0]) * W.eu, (b[1] - D.a[1]) * W.ev) > 0.02) {
+          chPush(); (BLK[CHS.sel].cuts ||= []).push({ view: k, a: D.a, b, flip: !!D.flip, mirror: CH_VIEWS[k].u === 'x' });
+          if (CHS.sel === 'frame' && BLK.frame.auto !== false) Object.assign(BLK.frame, { auto: false, w: FRAME_SIZE.x, h: FRAME_SIZE.y, l: FRAME_SIZE.z });
+          CHS.pick = BLK[CHS.sel].cuts.length - 1; CHS.drag = null; chTool('select'); chApply();
+        }
+      } else CHS.drag = { kind: 'new', view: k, a: uv, b: uv };
+      chDraw(k); return;
+    }
+    const h = chHit(W, x, y);
+    if (!h) { CHS.pick = null; chList(); chDrawAll(); return; }
+    chPush();
+    if (h.kind === 'size') { CHS.drag = { kind: 'size', view: k, ax: h.ax, fit: {} }; for (const v of Object.keys(CH_VIEWS)) chView(v); if (CHS.sel === 'frame' && BLK.frame.auto !== false) Object.assign(BLK.frame, { auto: false, w: FRAME_SIZE.x, h: FRAME_SIZE.y, l: FRAME_SIZE.z }); }
+    else { CHS.pick = h.i; const c = W.s.cuts[h.i]; CHS.drag = { kind: h.kind, view: k, i: h.i, end: h.end, from: chFromScreen(W, x, y), a0: c.a.slice(), b0: c.b.slice() }; chList(); }
+    chDrawAll();
+  });
+  cv.addEventListener('pointermove', e => {
+    if (!CHS.on) return; const W = chView(k), [x, y] = pos(e), D = CHS.drag;
+    if (!D) { const h = CHS.tool === 'cut' ? null : chHit(W, x, y); cv.style.cursor = CHS.tool === 'cut' ? 'crosshair' : !h ? 'default' : h.kind === 'size' ? (h.ax === 'u' ? 'ew-resize' : 'ns-resize') : h.kind === 'end' ? 'grab' : 'move'; return; }
+    if (D.view !== k) return;
+    if (D.kind === 'pan') { W.V_.px = D.px + x - D.x; W.V_.py = D.py + y - D.y; chDraw(k); return; }
+    if (D.kind === 'new') { D.b = chSnap(W, chFromScreen(W, x, y), e, D.a); chDraw(k); return; }
+    const s = BLK[CHS.sel];
+    if (D.kind === 'size') {                                        // the block grows about its centre
+      const axis = D.ax === 'u' ? W.vw.u : W.vw.v, key = { x: 'w', y: 'h', z: 'l' }[axis];
+      const px = D.ax === 'u' ? Math.abs(x - W.cx) : Math.abs(y - W.cy), g = 0.05 / mpuNow();
+      let val = 2 * px / W.k; if (!e.altKey) val = Math.max(g, Math.round(val / g) * g);
+      s[key] = Math.max(0.05, val); chApply(); chSync(); return;
+    }
+    const c = s.cuts[D.i], uv = chSnap(W, chFromScreen(W, x, y), e, D.kind === 'end' ? (D.end === 'a' ? c.b : c.a) : null);
+    if (D.kind === 'end') c[D.end] = uv;
+    else { const du = uv[0] - D.from[0], dv = uv[1] - D.from[1]; c.a = [D.a0[0] + du, D.a0[1] + dv]; c.b = [D.b0[0] + du, D.b0[1] + dv]; }
+    chApply();
+  });
+  cv.addEventListener('pointerup', () => { if (CHS.drag && CHS.drag.kind !== 'new') { if (CHS.drag.kind === 'size') chEl('chv-front').dataset.fit = chEl('chv-side').dataset.fit = chEl('chv-top').dataset.fit = '1'; CHS.drag = null; chDrawAll(); } });
+  cv.addEventListener('wheel', e => { if (!CHS.on) return; e.preventDefault(); const W = chView(k), [x, y] = pos(e), f = Math.exp(-e.deltaY * 0.0015), z = clamp(W.V_.zoom * f, 0.3, 8), ff = z / W.V_.zoom; W.V_.px = x - (x - (W.cx)) * ff - W.r.width / 2; W.V_.py = y - (y - W.cy) * ff - W.r.height / 2 - 12; W.V_.zoom = z; chDraw(k); }, { passive: false });
+  cv.addEventListener('contextmenu', e => e.preventDefault());
+}
+function chMenu(e, i) {                                             // right-click a cut: flip, mirror, delete
+  const m = chEl('chMenu'), c = BLK[CHS.sel].cuts[i];
+  m.innerHTML = `<button data-a="flip">Flip side <kbd>X</kbd></button>${CH_VIEWS[c.view].u === 'x' ? `<button data-a="mirror">${c.mirror ? 'Stop mirroring' : 'Mirror'} <kbd>M</kbd></button>` : ''}<button data-a="del">Delete <kbd>Del</kbd></button>`;
+  m.style.left = e.clientX + 'px'; m.style.top = e.clientY + 'px'; m.hidden = false;
+  m.querySelectorAll('button').forEach(b => b.onclick = () => { chPush(); if (b.dataset.a === 'flip') c.flip = !c.flip; else if (b.dataset.a === 'mirror') c.mirror = !c.mirror; else { BLK[CHS.sel].cuts.splice(i, 1); CHS.pick = null; } m.hidden = true; chApply(); });
+}
+addEventListener('pointerdown', e => { const m = chEl('chMenu'); if (!m.hidden && !m.contains(e.target)) m.hidden = true; }, true);
+function chTool(t) { CHS.tool = t; chEl('chCut').setAttribute('aria-pressed', t === 'cut'); if (t !== 'cut' && CHS.drag?.kind === 'new') CHS.drag = null; chDrawAll(); }
+
+// ---- keys (only while the workspace is open) ----
+addEventListener('keydown', e => {
+  if (!CHS.on || e.target.closest?.('input,textarea')) return;
+  const k = e.key.toLowerCase(), s = BLK[CHS.sel], c = CHS.pick != null ? s.cuts?.[CHS.pick] : null;
+  let used = true;
+  if ((e.ctrlKey || e.metaKey) && k === 'z') { const st = e.shiftKey ? CHS.redo : CHS.undo, other = e.shiftKey ? CHS.undo : CHS.redo; if (st.length) { other.push(chSnapshot()); chRestore(st.pop()); chSync(); } }
+  else if ((e.ctrlKey || e.metaKey) && k === 'y') { if (CHS.redo.length) { CHS.undo.push(chSnapshot()); chRestore(CHS.redo.pop()); chSync(); } }
+  else if (k === 'c') chTool(CHS.tool === 'cut' ? 'select' : 'cut');
+  else if (k === 'escape') { if (!chEl('chMenu').hidden) chEl('chMenu').hidden = true; else if (CHS.tool === 'cut' || CHS.drag) chTool('select'); else chClose(); }
+  else if (k === 'x') { if (CHS.drag?.kind === 'new') CHS.drag.flip = !CHS.drag.flip; else if (c) { chPush(); c.flip = !c.flip; chApply(); } }
+  else if (k === 'm' && c && CH_VIEWS[c.view].u === 'x') { chPush(); c.mirror = !c.mirror; chApply(); }
+  else if ((k === 'delete' || k === 'backspace') && c) { chPush(); s.cuts.splice(CHS.pick, 1); CHS.pick = null; chApply(); }
+  else if (k === 'tab') { const i = CH_BLOCKS.findIndex(b => b[0] === CHS.sel); chSelect(CH_BLOCKS.at((i + (e.shiftKey ? -1 : 1) + 3) % 3)[0]); }
+  else if (k === '[' || k === ']') { const R = (s.round ||= { amount: 0, armour: true }); chPush(); R.amount = clamp(+(R.amount + (k === ']' ? 0.1 : -0.1)).toFixed(2), 0, 1); chApply(); chSync(); }
+  else if (k === 'f') { for (const v of Object.keys(CH_VIEWS)) chEl('chv-' + v).dataset.fit = '1'; chDrawAll(); }
+  else used = false;
+  if (used) { e.preventDefault(); e.stopImmediatePropagation(); }
+}, true);
+
+// ---- the panel ----
+document.querySelectorAll('#chBlocks button').forEach(b => b.addEventListener('click', () => chSelect(b.dataset.k)));
+chEl('chCut').addEventListener('click', () => chTool(CHS.tool === 'cut' ? 'select' : 'cut'));
+for (const [id, ax] of [['chW', 'w'], ['chH', 'h'], ['chL', 'l']]) chEl(id).addEventListener('change', e => { chPush(); chSetSize(ax, +e.target.value || 0.1); });
+chEl('chRound').addEventListener('input', e => { const R = (BLK[CHS.sel].round ||= { amount: 0, armour: true }); if (!CHS.roundDrag) { chPush(); CHS.roundDrag = true; } R.amount = +e.target.value; chEl('chRoundOut').textContent = chRoundWord(R.amount); chApply(); });
+chEl('chRound').addEventListener('change', () => { CHS.roundDrag = false; });
+chEl('chArmour').addEventListener('change', e => { chPush(); (BLK[CHS.sel].round ||= { amount: 0 }).armour = e.target.checked; chApply(); });
+chEl('chAuto').addEventListener('click', () => { chPush(); BLK.frame.auto = true; chApply(); chSync(); });
+chEl('chClear').addEventListener('click', () => { chPush(); BLK[CHS.sel].cuts = []; BLK[CHS.sel].round = { amount: 0, armour: true }; CHS.pick = null; chApply(); chSync(); });
+chEl('chDone').addEventListener('click', chClose);
+chEl('chassisBtn').addEventListener('click', () => { revealNew('chassisBtn'); CHS.on ? chClose() : chOpen(); });
+chEl('chOpenRig')?.addEventListener('click', () => { if (tuneEl.classList.contains('open')) document.getElementById('tuneBtn').click(); chOpen(); });
+addEventListener('resize', () => { if (CHS.on) { for (const v of Object.keys(CH_VIEWS)) chEl('chv-' + v).dataset.fit = '1'; chDrawAll(); } });
+if (/(^|[#&])chassis\b/.test(location.hash)) setTimeout(chOpen, 500);
 
 /* a link can open a state: #view=x&act=walk,laser */
 const hash = new URLSearchParams(location.hash.slice(1));
