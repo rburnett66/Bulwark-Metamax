@@ -509,7 +509,7 @@
 </div>
 
 <div class="brand">
-  <b>Walker viewer <span class="build" title="Build stamp: if this is older than the one you were told about, your browser has an old copy">build 4 Dec · weapon harness</span></b>
+  <b>Walker viewer <span class="build" title="Build stamp: if this is older than the one you were told about, your browser has an old copy">build 5 Dec · mirror cut fix</span></b>
   <div class="rig">
     <div class="legs" role="group" aria-label="Legs">
       <button data-legs="2" aria-pressed="false" title="Two legs, reverse knees">2</button>
@@ -1564,9 +1564,9 @@ function ensureBlock(holderObj, key, parent, spec, len, part, sel) {
    r). Cuts are stored in the block's own normalised coordinates (−1…1 across it), so they follow a resize.
    Plan doc: "Walk Bake & Blend Prototype Plan", Chassis tool. ---------- */
 var CH_VIEWS = {                                                  // screen x, screen y → block axes (right, up)
-  front: { name: 'Front', u: 'x', v: 'y', depth: 'z' },              // looking at the front: the walker's left is on the right
-  side:  { name: 'Side',  u: 'z', v: 'y', depth: 'x' },              // from its left: the front is on the right
-  top:   { name: 'Top',   u: 'x', v: 'z', depth: 'y' },              // from above: the front is up
+  front: { name: 'Front', u: 'x', v: 'y', depth: 'z', us: 1, ds: 1 },     // looking at the front: the walker's left (+x) is on the right
+  side:  { name: 'Side',  u: 'z', v: 'y', depth: 'x', us: 1, ds: -1 },    // from its right (−x): the front is on the right
+  top:   { name: 'Top',   u: 'x', v: 'z', depth: 'y', us: -1, ds: 1 },    // from above, front up: the walker's right (−x) is on the right
 };
 var CH_BLOCKS = [['frame', 'Frame'], ['body', 'Turret hull'], ['turret', 'Turret top']];
 var CH_EPS = 1e-6;
@@ -1576,15 +1576,18 @@ function chPlaneList(spec) {                                        // the box's
   const hx = spec.w / 2, hy = spec.h / 2, hz = spec.l / 2, P = [];
   P.push({ n: V(1, 0, 0), d: hx }, { n: V(-1, 0, 0), d: hx }, { n: V(0, 1, 0), d: hy }, { n: V(0, -1, 0), d: hy }, { n: V(0, 0, 1), d: hz }, { n: V(0, 0, -1), d: hz });
   const half = { x: hx, y: hy, z: hz };
-  for (const c of spec.cuts || []) for (const mx of c.mirror && CH_VIEWS[c.view].u === 'x' ? [1, -1] : [1]) {
-    const vw = CH_VIEWS[c.view], s = (ax, val) => val * half[ax];
-    const ax = s(vw.u, c.a[0] * mx), ay = s(vw.v, c.a[1]), bx = s(vw.u, c.b[0] * mx), by = s(vw.v, c.b[1]);
-    let nx = by - ay, ny = -(bx - ax); const L = Math.hypot(nx, ny); if (L < 1e-9) continue; nx /= L; ny /= L;
-    let d = nx * ax + ny * ay;
-    if ((d < 0) !== !!c.flip) { nx = -nx; ny = -ny; d = -d; }       // by default the block's centre is kept: the smaller piece goes
-    const n = V(); n[vw.u] = nx; n[vw.v] = ny;
-    const d0 = d; d = chKeepPads(n, d, spec.pads);
-    P.push({ n, d, ci: spec.cuts.indexOf(c), view: c.view, mx, held: d > d0 + 1e-6 });
+  for (const c of spec.cuts || []) {
+    const vw = CH_VIEWS[c.view], us = vw.us || 1, s = (ax, val) => val * half[ax], pair = [];
+    for (const mx of c.mirror && vw.u === 'x' ? [1, -1] : [1]) {
+      const ax = s(vw.u, c.a[0] * mx * us), ay = s(vw.v, c.a[1]), bx = s(vw.u, c.b[0] * mx * us), by = s(vw.v, c.b[1]);
+      let nx = by - ay, ny = -(bx - ax); const L = Math.hypot(nx, ny); if (L < 1e-9) continue; nx /= L; ny /= L;
+      let d = nx * ax + ny * ay;
+      if ((d < 0) !== !!c.flip) { nx = -nx; ny = -ny; d = -d; }     // by default the block's centre is kept: the smaller piece goes
+      const n = V(); n[vw.u] = nx; n[vw.v] = ny;
+      pair.push({ n, d0: d, d: chKeepPads(n, d, spec.pads), ci: spec.cuts.indexOf(c), view: c.view, mx });
+    }
+    const hold = Math.max(0, ...pair.map(q => q.d - q.d0));          // a mirrored cut is held back the same on both sides (a pad on one side holds both)
+    for (const q of pair) { q.d = q.d0 + hold; q.held = hold > 1e-6; delete q.d0; P.push(q); }
   }
   return P;
 }
@@ -7679,7 +7682,7 @@ function chDraw(k) {
   g.fillStyle = 'rgba(255,122,92,.14)'; g.fillRect(bx0, by0, bx1 - bx0, by1 - by0);
   const spec = W.s, { faces } = chSolid(spec), pts = [];
   const half = { x: spec.w / 2, y: spec.h / 2, z: spec.l / 2 };
-  for (const f of faces) for (const q of f.p) pts.push(chToScreen(W, q[W.vw.u] / half[W.vw.u], q[W.vw.v] / half[W.vw.v]));
+  for (const f of faces) for (const q of f.p) pts.push(chToScreen(W, (W.vw.us || 1) * q[W.vw.u] / half[W.vw.u], q[W.vw.v] / half[W.vw.v]));
   const hull = chHull2(pts);
   if (hull.length >= 3) {
     g.beginPath(); hull.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.closePath();
@@ -7687,10 +7690,10 @@ function chDraw(k) {
   }
   // edges seen in this view (the visible faces' outlines), faint
   g.strokeStyle = 'rgba(143,211,200,.35)'; g.lineWidth = 1;
-  const dv = V(); dv[W.vw.depth] = W.vw.depth === 'x' ? 1 : 1;
+  const dv = V(); dv[W.vw.depth] = W.vw.ds || 1;
   for (const f of faces) {
     if (f.n.dot(dv) < 0.05) continue;
-    g.beginPath(); f.p.forEach((q, i) => { const [x, y] = chToScreen(W, q[W.vw.u] / half[W.vw.u], q[W.vw.v] / half[W.vw.v]); i ? g.lineTo(x, y) : g.moveTo(x, y); }); g.closePath(); g.stroke();
+    g.beginPath(); f.p.forEach((q, i) => { const [x, y] = chToScreen(W, (W.vw.us || 1) * q[W.vw.u] / half[W.vw.u], q[W.vw.v] / half[W.vw.v]); i ? g.lineTo(x, y) : g.moveTo(x, y); }); g.closePath(); g.stroke();
   }
   g.setLineDash([5, 4]); g.strokeStyle = 'rgba(200,210,225,.55)'; g.lineWidth = 1.25; g.strokeRect(bx0, by0, bx1 - bx0, by1 - by0); g.setLineDash([]);
   // resize handles: the middle of each side
@@ -7699,7 +7702,7 @@ function chDraw(k) {
   // weapon pads: the flat each module keeps (C9); a cut that would eat into one stops at it
   const pads = spec.pads || [], nrm = (q, ax) => q[{ x: 0, y: 1, z: 2 }[ax]] / half[ax];
   for (const pd of pads) {
-    const P = pd.p.slice(1).map(q => chToScreen(W, nrm(q, W.vw.u), nrm(q, W.vw.v)));
+    const P = pd.p.slice(1).map(q => chToScreen(W, (W.vw.us || 1) * nrm(q, W.vw.u), nrm(q, W.vw.v)));
     const xs = P.map(q => q[0]), ys = P.map(q => q[1]), x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
     const edgeOn = pd.ax !== W.vw.depth;                          // seen side-on, the pad is a thick line on the outline
     g.fillStyle = 'rgba(242,165,65,.28)'; g.strokeStyle = '#f2a541'; g.lineWidth = edgeOn ? 4 : 1.5;
@@ -7711,7 +7714,7 @@ function chDraw(k) {
   // the weapon harness (C10): its box and attach points, seen in the turret hull and turret top views
   if (CHS.sel !== 'frame') {
     const off = chBlockOff(CHS.sel), X = harnXf(), r = HARN.ref;
-    const toV = q => chToScreen(W, (q[W.vw.u] - off[W.vw.u]) / half[W.vw.u], (q[W.vw.v] - off[W.vw.v]) / half[W.vw.v]);
+    const toV = q => chToScreen(W, (W.vw.us || 1) * (q[W.vw.u] - off[W.vw.u]) / half[W.vw.u], (q[W.vw.v] - off[W.vw.v]) / half[W.vw.v]);
     const A = toV(harnToHull([-r.w / 2, r.y0, -r.l / 2], X)), B = toV(harnToHull([r.w / 2, r.y1, r.l / 2], X));
     g.setLineDash([2, 4]); g.strokeStyle = 'rgba(242,165,65,.75)'; g.lineWidth = 1.25;
     g.strokeRect(Math.min(A[0], B[0]), Math.min(A[1], B[1]), Math.abs(B[0] - A[0]), Math.abs(B[1] - A[1])); g.setLineDash([]);
@@ -7725,7 +7728,7 @@ function chDraw(k) {
   g.save(); g.beginPath(); g.rect(bx0, by0, bx1 - bx0, by1 - by0); g.clip();
   for (const pl of chPlaneList(spec)) {
     if (!pl.held || pl.view !== k) continue;
-    const nu = pl.n[W.vw.u], nv = pl.n[W.vw.v], hu = half[W.vw.u], hv = half[W.vw.v];
+    const nu = pl.n[W.vw.u] * (W.vw.us || 1), nv = pl.n[W.vw.v], hu = half[W.vw.u], hv = half[W.vw.v];
     const p0 = [nu * pl.d / hu, nv * pl.d / hv], t = [-nv / hu, nu / hv];
     const A = chToScreen(W, p0[0] - t[0] * 9, p0[1] - t[1] * 9), B = chToScreen(W, p0[0] + t[0] * 9, p0[1] + t[1] * 9);
     g.strokeStyle = '#f2a541'; g.lineWidth = 2; g.beginPath(); g.moveTo(A[0], A[1]); g.lineTo(B[0], B[1]); g.stroke();
