@@ -469,6 +469,8 @@
   #chMenu{position:fixed;z-index:80;display:flex;flex-direction:column;padding:4px;border-radius:9px;background:var(--panel-solid);box-shadow:0 8px 24px rgba(0,0,0,.5),inset 0 0 0 1px var(--line)}
   #chMenu button{display:flex;justify-content:space-between;gap:16px;border:0;background:transparent;color:var(--text);padding:7px 10px;border-radius:6px;cursor:pointer;font-size:13px;text-align:left}
   #chMenu button:hover{background:rgba(255,255,255,.07)}
+  /* a wide, short screen (wider than 1.75:1): the views and panel sit in a 2 × 2 block on the left, the walker on the right */
+  body.chassis-wide #chs{right:auto;width:min(60vw,1400px);height:auto;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr))}
   body.chassis .drawer.open{display:none}
   body.chassis .brand .rig,body.chassis #rigLabel{visibility:hidden}
   @media (max-width:900px){#chs{grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:1fr auto;height:auto;top:64px}#chs canvas{height:26vh}#chs .chp{grid-column:1/-1;max-height:30vh}}
@@ -509,7 +511,7 @@
 </div>
 
 <div class="brand">
-  <b>Walker viewer <span class="build" title="Build stamp: if this is older than the one you were told about, your browser has an old copy">build 5 Dec · weapons slide with cuts</span></b>
+  <b>Walker viewer <span class="build" title="Build stamp: if this is older than the one you were told about, your browser has an old copy">build 5 Dec · wide-screen chassis</span></b>
   <div class="rig">
     <div class="legs" role="group" aria-label="Legs">
       <button data-legs="2" aria-pressed="false" title="Two legs, reverse knees">2</button>
@@ -1547,14 +1549,19 @@ function blockGeo(spec, len, part, look) {
   else g = rounded ? new RoundedBoxGeometry(spec.w, L, spec.d, 2, Math.min(0.03, Math.min(spec.w, spec.d) / 2.2)) : new THREE.BoxGeometry(spec.w, L, spec.d);
   return g.translate(0, len / 2, 0);
 }
+// a cut or rounded chassis is the mech's own shape in every look, the art look and battle included (owner, 2026-12-05:
+// "the mech does not use the cut chassis"): the shaped block replaces the drawn hull (or frame) and takes its paint
+function hullShaped() { return chShaped(BLK.body) || chShaped(BLK.turret); }
+function frameShaped() { return chShaped(BLK.frame); }
 function ensureBlock(holderObj, key, parent, spec, len, part, sel) {
   const look = S.look, k = `${JSON.stringify(spec)}|${len.toFixed(3)}|${look}`;
   let m = holderObj[key];
   if (!m) { m = mk(new THREE.BufferGeometry(), blockMat, parent); m.userData.block = true; holderObj[key] = m; }
   if (m.userData.k !== k) { m.geometry.dispose(); m.geometry = blockGeo(spec, len, part, look); m.userData.k = k; }
   m.userData.sel = sel;
-  m.material = look === 'parts' ? PART_MAT[part] : (blkSel && blkSel.kind === sel.kind && blkSel.part === sel.part && blkSel.leg === sel.leg) ? blockSelMat : blockMat;
-  m.visible = look !== 'art';
+  const artShaped = look === 'art' && (sel.kind === 'frame' ? frameShaped() : (sel.kind === 'body' || sel.kind === 'turret') && hullShaped());
+  m.material = artShaped ? (sel.kind === 'frame' ? M.dark : M.hull) : look === 'parts' ? PART_MAT[part] : (blkSel && blkSel.kind === sel.kind && blkSel.part === sel.part && blkSel.leg === sel.leg) ? blockSelMat : blockMat;
+  m.visible = look !== 'art' || artShaped;
   return m;
 }
 /* ---------- C1–C4 Chassis tool (owner, 2026-12-04): "orthogonal view of the hull and turret I can draw cuts on to create
@@ -1861,8 +1868,9 @@ const extraMeshes = () => [...EXM.values()].flatMap(r => [r.a, r.b]).filter(Bool
 function applyLook() {
   const art = S.look === 'art';
   const cab = S.hullLook === 'cab';
-  HULL_ART.forEach(m => m.visible = art && !cab);
-  CAB_ART.forEach(m => m.visible = art && cab);
+  const hs = hullShaped();                                          // a shaped hull replaces the drawn one
+  HULL_ART.forEach(m => m.visible = art && !cab && !hs);
+  CAB_ART.forEach(m => m.visible = art && cab && !hs);
   mantletStd.forEach(m => m.visible = !cab);
   twins.forEach(tw => tw.std.forEach(m => m.visible = !cab));
   racks.forEach(R => R.std.forEach(m => m.visible = !cab));
@@ -1870,8 +1878,12 @@ function applyLook() {
   breech.visible = art && cab && FIT.cannon;                       // the cab look's breech belongs to the built-in cannon
   hipMeshes.forEach(m => m.visible = art);
   LEGS.forEach(L => { L.upper.visible = L.lower.visible = L.knee.visible = L.footG.visible = art; for (const k in L.bm) L.bm[k].visible = !art; });
-  if (bodyBlk) bodyBlk.visible = !art;
-  if (turretBlk) turretBlk.visible = !art;
+  try {                                                             // (not before the blocks and legs exist at start-up)
+    if (hs) placeHullBlocks();
+    if (bodyBlk) bodyBlk.visible = !art || hs;
+    if (turretBlk) turretBlk.visible = !art || hs;
+    placeFrameArt();
+  } catch {}
   extraMeshes().forEach(m => m.visible = !art);
 }
 function segVolume(spec, len) {
@@ -3590,6 +3602,7 @@ function placeFrameArt() {
   const w = auto ? x1 - x0 + 0.22 : f.w, l = auto ? Math.max(0.36, z1 - z0 + 0.3) : f.l, h = auto ? 0.16 : f.h;
   FRAME_SIZE.set(w, h, l); FRAME_CENTRE.set((x0 + x1) / 2, y, (z0 + z1) / 2);
   const ha = auto ? Math.max(h, 0.3) : h;                         // the lower chassis reads as a housing the hips mount into
+  frameBeam.visible = !frameShaped();                               // a shaped frame replaces the drawn housing
   frameBeam.scale.set(w, ha, l); frameBeam.position.copy(FRAME_CENTRE); frameBeam.material = S.hullLook === 'cab' ? M.hull : M.dark;
   // a post from the subframe up to the chassis mount, shown when the chassis sits clear of the subframe
   const top = CH.mount.y + CH.y - BLK.body.h / 2, gap = top - (y + h / 2);
@@ -3597,14 +3610,14 @@ function placeFrameArt() {
   if (framePost.visible) { framePost.scale.set(0.5, gap, 0.5);   // the waist: the body turns on it
     framePost.position.set(CH.mount.x, y + h / 2 + gap / 2, CH.mount.z); }
   frameArt.visible = S.look === 'art';
-  if (frameBlk || S.look !== 'art') placeFrameBlock();
+  if (frameBlk || S.look !== 'art' || frameShaped()) placeFrameBlock();
 }
 const FRAME_SIZE = V(1, 0.16, 1), FRAME_CENTRE = V();
 let frameBlk = null;
 function placeFrameBlock() {
   const f_ = BLK.frame || {}, holderObj = { f: frameBlk }, spec = { shape: f_.shape || 'box', w: FRAME_SIZE.x, h: FRAME_SIZE.y, l: FRAME_SIZE.z, cuts: f_.cuts, round: f_.round };
   frameBlk = ensureBlock(holderObj, 'f', frame, spec, 0, 'body', { kind: 'frame', part: 'frame', leg: null });
-  frameBlk.position.copy(FRAME_CENTRE); frameBlk.visible = S.look !== 'art';
+  frameBlk.position.copy(FRAME_CENTRE); frameBlk.visible = S.look !== 'art' || frameShaped();
   if (S.look === 'parts') frameBlk.material = PART_MAT.frame || PART_MAT.body;
 }
 function physics(dt, sc, wt, heightUnits) {
@@ -3898,7 +3911,7 @@ function pose(dt) {
   frame.rotation.set(pitch, 0, roll);
   chassisMount(dt, sc);
   placeFrameArt();
-  if (S.look !== 'art') placeHullBlocks();
+  if (S.look !== 'art' || hullShaped()) placeHullBlocks();
   sensorLevel = damp(sensorLevel, sensor, 10, dt);
   M.sensor.emissiveIntensity = 2.4 * sensorLevel;
 
@@ -4426,9 +4439,10 @@ function frameCamera() {
   // centre the rig between the controls at the top and the deck at the bottom
   // on a phone an open drawer is a bottom sheet, so the rig is framed in the space above it instead of above the deck
   const sheet = w <= 640 && [tuneEl, drawer, libEl, document.getElementById('wx'), document.getElementById('wfx'), document.getElementById('crowd')].find(d => d.classList.contains('open'));
-  const topUI = Math.max(viewsEl.getBoundingClientRect().bottom, document.body.classList.contains('chassis') ? document.getElementById('chs').getBoundingClientRect().bottom : 0, w <= 640 ? document.getElementById('rigLabel').getBoundingClientRect().bottom + 40 : 0) + 6;   // phones stack the rig line and the move chips under the views
+  const chsWide = document.body.classList.contains('chassis') && document.body.classList.contains('chassis-wide'), chsR = chsWide ? document.getElementById('chs').getBoundingClientRect().right : 0;
+  const topUI = Math.max(viewsEl.getBoundingClientRect().bottom, document.body.classList.contains('chassis') && !chsWide ? document.getElementById('chs').getBoundingClientRect().bottom : 0, w <= 640 ? document.getElementById('rigLabel').getBoundingClientRect().bottom + 40 : 0) + 6;   // phones stack the rig line and the move chips under the views
   const deckH = sheet ? h - sheet.getBoundingClientRect().top + 8 : deck.classList.contains('dim') && w <= 640 ? 0 : deck.getBoundingClientRect().height + 18;
-  const chs = document.body.classList.contains('chassis');          // the chassis workspace takes the top band: the walker is framed below it
+  const chs = document.body.classList.contains('chassis') && !chsWide;   // the chassis workspace takes the top band: the walker is framed below it (wide screens: beside it)
   const lift = chs ? deckH - topUI : Math.max(0, deckH - topUI);
   const fullH = h + lift;
   const base0 = half * Math.max(1, 0.3 + 0.75 * S.sc) * (1 + 0.25 * S.stance) + camAir * 0.55;   // the range pulls the view back to show the targets   // pull back while airborne; zoom out less than the walker grows
@@ -4436,11 +4450,11 @@ function frameCamera() {
   const base = Math.max(base0, base0 * (1 - RANGE.zoom) + fit);
   // a tall, narrow (phone) screen widens the view until the walker's footprint fits across it
   const avail = Math.max(120, h - topUI - deckH);                     // the band the rig is framed in
-  const top = Math.max(base * fullH / h, base * 0.8 * fullH / w, w <= 640 ? base * 0.75 * fullH / avail : 0, chs ? base * 0.5 * fullH / avail : 0);
+  const top = Math.max(base * fullH / h, base * 0.8 * fullH / w, w <= 640 ? base * 0.75 * fullH / avail : 0, chs ? base * 0.5 * fullH / avail : 0, chsWide ? base * 0.9 * fullH / Math.max(200, w - chsR) : 0);
   cam.near = CROWD.zoom > 0.01 ? -(CROWD.ext * 3 + 60) : 0.1;          // a wide crowd field reaches in front of the camera's near plane
   cam.left = -top * w / fullH; cam.right = top * w / fullH; cam.top = top; cam.bottom = -top;
   const jx = Math.sin(S.time * 47) * S.shake * 20, jy = Math.sin(S.time * 61 + 1.3) * S.shake * 20;   // a smooth shudder, not per-frame noise
-  cam.setViewOffset(w, fullH, jx, lift + jy, w, h);
+  cam.setViewOffset(w, fullH, jx - chsR / 2, lift + jy, w, h);   // wide chassis layout: the walker centred in the space right of the views
   cam.updateProjectionMatrix();
 }
 function resize() { renderer.setSize(innerWidth, innerHeight, false); }
@@ -7654,7 +7668,7 @@ function chPush() { CHS.undo.push(chSnapshot()); if (CHS.undo.length > 80) CHS.u
 function chRestore(js) { const o = JSON.parse(js); BLK.body = o.body; BLK.turret = o.turret; BLK.frame = o.frame; if (o.harn) HARN = o.harn; chApply(); chHarnSync(); }
 function chApply() {                                                // rebuild the blocks, re-seat hard points, redraw
   if (BLK.frame && BLK.frame.auto === false && !BLK.frame.w) Object.assign(BLK.frame, { w: FRAME_SIZE.x, h: FRAME_SIZE.y, l: FRAME_SIZE.z });
-  placeHullBlocks(); placeFrameArt(); chReseat(); chDrawAll(); chList();
+  placeHullBlocks(); placeFrameArt(); applyLook(); chReseat(); chDrawAll(); chList();
 }
 function chFrameSpec() {                                            // the frame's working size (it fits the hips until resized)
   const f = BLK.frame;
@@ -7665,14 +7679,20 @@ function chOpen() {
   if (CHS.on) return;
   if (typeof BT !== 'undefined' && BT.on) btClose();
   CHS.on = true; CHS.prevLook = S.look; chEl('chassisBtn').setAttribute('aria-pressed', 'true'); if (S.look === 'art') setLook('blocks');
-  chEl('chs').hidden = false; document.body.classList.add('chassis');
+  chEl('chs').hidden = false; document.body.classList.add('chassis'); chLayout();
   for (const k of Object.keys(CH_VIEWS)) chEl('chv-' + k).dataset.fit = '1';
   act('idle'); chHarnSync(); chSelect(CHS.sel); requestAnimationFrame(() => { chDrawAll(); frameCamera(); });
 }
+function chLayout() {                                              // wide, short screens put the views beside the walker instead of above it
+  const wide = CHS.on && innerWidth >= 1200 && innerWidth / innerHeight >= 1.75;
+  document.body.classList.toggle('chassis-wide', wide);
+  chEl('chs').style.bottom = wide ? Math.max(120, innerHeight - deck.getBoundingClientRect().top + 10) + 'px' : '';
+  for (const v of Object.keys(CH_VIEWS)) chEl('chv-' + v).dataset.fit = '1';
+}
 function chClose() {
   if (!CHS.on) return;
-  CHS.on = false; harn3.visible = false; chEl('chassisBtn').setAttribute('aria-pressed', 'false'); chEl('chs').hidden = true; blkSel = null; placeHullBlocks(); placeFrameArt(); document.body.classList.remove('chassis');
-  if (CHS.prevLook === 'art' && !chShaped(BLK.body) && !chShaped(BLK.turret) && !chShaped(BLK.frame)) setLook('art');   // a shaped chassis stays on show
+  CHS.on = false; harn3.visible = false; document.body.classList.remove('chassis-wide'); chEl('chs').style.bottom = ''; chEl('chassisBtn').setAttribute('aria-pressed', 'false'); chEl('chs').hidden = true; blkSel = null; placeHullBlocks(); placeFrameArt(); document.body.classList.remove('chassis');
+  if (CHS.prevLook === 'art') setLook('art');                       // the art look shows a shaped chassis too
   frameCamera();
 }
 function chSelect(k) {
@@ -7973,7 +7993,7 @@ chEl('chClear').addEventListener('click', () => { chPush(); BLK[CHS.sel].cuts = 
 chEl('chDone').addEventListener('click', chClose);
 chEl('chassisBtn').addEventListener('click', () => { revealNew('chassisBtn'); CHS.on ? chClose() : chOpen(); });
 chEl('chOpenRig')?.addEventListener('click', () => { if (tuneEl.classList.contains('open')) document.getElementById('tuneBtn').click(); chOpen(); });
-addEventListener('resize', () => { if (CHS.on) { for (const v of Object.keys(CH_VIEWS)) chEl('chv-' + v).dataset.fit = '1'; chDrawAll(); } });
+addEventListener('resize', () => { if (CHS.on) { chLayout(); chDrawAll(); } });
 if (/(^|[#&])chassis\b/.test(location.hash)) setTimeout(chOpen, 500);
 
 /* a link can open a state: #view=x&act=walk,laser */
