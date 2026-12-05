@@ -509,7 +509,7 @@
 </div>
 
 <div class="brand">
-  <b>Walker viewer <span class="build" title="Build stamp: if this is older than the one you were told about, your browser has an old copy">build 5 Dec · mirror cut fix</span></b>
+  <b>Walker viewer <span class="build" title="Build stamp: if this is older than the one you were told about, your browser has an old copy">build 5 Dec · weapons slide with cuts</span></b>
   <div class="rig">
     <div class="legs" role="group" aria-label="Legs">
       <button data-legs="2" aria-pressed="false" title="Two legs, reverse knees">2</button>
@@ -597,7 +597,7 @@
     <button class="reset" id="chAuto" hidden>Fit the frame to the hips again</button>
     <button class="reset" id="chCut" aria-pressed="false">Cut <kbd>C</kbd></button>
     <div id="chCuts" style="display:flex;flex-direction:column;gap:4px"></div>
-    <p class="note" style="margin:0"><span style="color:var(--weap)">Amber</span> pads are weapon mounts. Cuts and rounding stop at them so every weapon keeps a flat surface.</p>
+    <p class="note" style="margin:0"><span style="color:var(--weap)">Amber</span> pads are weapon mounts. A cut moves a weapon's pad to the surface left; it only stops a cut when there is no room left for the pad.</p>
     <label class="field"><div class="top">Rounding <output id="chRoundOut">Sharp</output></div><input type="range" id="chRound" min="0" max="1" step="0.05" value="0"></label>
     <label class="tog">Armour edges (front and top) <input type="checkbox" id="chArmour" checked></label>
     <details class="chharn" id="chHarn">
@@ -607,6 +607,7 @@
       <label class="field"><div class="top">Width <output id="chHWo">100%</output></div><input type="range" id="chHW" min="0.5" max="2" step="0.01" value="1"></label>
       <label class="field"><div class="top">Height <output id="chHHo">100%</output></div><input type="range" id="chHH" min="0.5" max="2" step="0.01" value="1"></label>
       <label class="field"><div class="top">Length <output id="chHLo">100%</output></div><input type="range" id="chHL" min="0.5" max="2" step="0.01" value="1"></label>
+      <label class="field"><div class="top">Mount pad size <output id="chHPo">100%</output></div><input type="range" id="chHP" min="0.25" max="2" step="0.05" value="1"></label>
       <button class="reset" id="chHReset">Reset the harness</button>
     </details>
     <div class="row2"><button class="reset" id="chClear">Back to a box</button><button class="reset" id="chDone" style="border-color:var(--body);color:var(--body)">Done</button></div>
@@ -1572,7 +1573,13 @@ var CH_BLOCKS = [['frame', 'Frame'], ['body', 'Turret hull'], ['turret', 'Turret
 var CH_EPS = 1e-6;
 
 // ---- the convex solid ----
-function chPlaneList(spec) {                                        // the box's six faces and the cuts, as {n, d}: n·p ≤ d
+var chPlCache = new Map();
+function chPlaneList(spec) {                                        // cached: the views call it often
+  const key = JSON.stringify([spec.w, spec.h, spec.l, spec.cuts, spec.pads]);
+  let P = chPlCache.get(key); if (P) return P;
+  P = chPlaneList0(spec); if (chPlCache.size > 80) chPlCache.clear(); chPlCache.set(key, P); return P;
+}
+function chPlaneList0(spec) {                                       // the box's six faces and the cuts, as {n, d}: n·p ≤ d
   const hx = spec.w / 2, hy = spec.h / 2, hz = spec.l / 2, P = [];
   P.push({ n: V(1, 0, 0), d: hx }, { n: V(-1, 0, 0), d: hx }, { n: V(0, 1, 0), d: hy }, { n: V(0, -1, 0), d: hy }, { n: V(0, 0, 1), d: hz }, { n: V(0, 0, -1), d: hz });
   const half = { x: hx, y: hy, z: hz };
@@ -1584,17 +1591,67 @@ function chPlaneList(spec) {                                        // the box's
       let d = nx * ax + ny * ay;
       if ((d < 0) !== !!c.flip) { nx = -nx; ny = -ny; d = -d; }     // by default the block's centre is kept: the smaller piece goes
       const n = V(); n[vw.u] = nx; n[vw.v] = ny;
-      pair.push({ n, d0: d, d: chKeepPads(n, d, spec.pads), ci: spec.cuts.indexOf(c), view: c.view, mx });
+      pair.push({ n, d, ci: spec.cuts.indexOf(c), view: c.view, mx });
     }
-    const hold = Math.max(0, ...pair.map(q => q.d - q.d0));          // a mirrored cut is held back the same on both sides (a pad on one side holds both)
-    for (const q of pair) { q.d = q.d0 + hold; q.held = hold > 1e-6; delete q.d0; P.push(q); }
+    P.push(...pair);
   }
+  // weapon pads (C9, revised 2026-12-05): a cut goes where it is drawn and a pad slides across its face to stay on what
+  // is left; the cut is held back only when the face left is too small for the pad anywhere
+  P.pads = [];
+  if (spec.pads?.length && P.length > 6) {
+    const faces = chClip(P);
+    P.pads = chFitPads(spec.pads, faces, P);
+    const groups = new Map();                                       // a mirrored cut's two planes share one hold, so it stays symmetric
+    for (const q of P.slice(6)) { const d0 = q.d; q.d = chKeepPads(q.n, q.d, P.pads.filter(f => f.stuck)); q.hold = q.d - d0; (groups.get(q.ci) || groups.set(q.ci, []).get(q.ci)).push(q); }
+    for (const g of groups.values()) { const hold = Math.max(0, ...g.map(q => q.hold)); for (const q of g) { q.d += hold - q.hold; q.held = hold > 1e-6; delete q.hold; } }
+  } else P.pads = (spec.pads || []).map(pd => ({ ...pd, shift: [0, 0, 0] }));
   return P;
 }
 /* C9 minimum mount surface (owner, 2026-12-04: "there should be a minimum surface for weapons placement"): every
    hard point that carries a module keeps a flat pad on the face it mounts to, sized by the module. A cut or a
    rounded edge stops at the pad (the plane is pushed out until the pad is whole), so a weapon always has a surface. */
-const CH_PAD = { cannon: 0.34, laser: 0.3, gun: 0.22, tesla: 0.28, flamer: 0.26, missiles: 0.38, grenades: 0.3, antenna: 0.12, arm: 0.3, cockpit: 0.4 };
+const CH_PAD = { cannon: 0.22, laser: 0.2, gun: 0.15, tesla: 0.18, flamer: 0.17, missiles: 0.26, grenades: 0.2, antenna: 0.08, arm: 0.2, cockpit: 0.3 };   // × Mount pad size (HARN.pad)
+function chFitPads(pads, faces, P) {                               // the pads on one face move as a group and never overlap
+  const I = { x: 0, y: 1, z: 2 }, out = [], groups = new Map();
+  for (const pd of pads) { const k = pd.ax + (Math.sign(pd.p[0][I[pd.ax]]) || 1); (groups.get(k) || groups.set(k, []).get(k)).push(pd); }
+  const cuts = P.slice(6), ok = q => cuts.every(pl => pl.n.x * q[0] + pl.n.y * q[1] + pl.n.z * q[2] <= pl.d + 1e-6);
+  for (const grp of groups.values()) {
+    const ia = I[grp[0].ax], sg = Math.sign(grp[0].p[0][ia]) || 1, tan = [0, 1, 2].filter(i => i !== ia);
+    const f = faces.find(f => f.n.getComponent(ia) * sg > 0.999), fm = f ? f.p.reduce((s, q) => s.add(q), V()).multiplyScalar(1 / f.p.length) : V();
+    const gc = [0, 1, 2].map(i => grp.reduce((s, pd) => s + pd.p[0][i], 0) / grp.length);
+    const ext = grp.map(pd => [0, 1, 2].map(i => Math.max(...pd.p.map(q => Math.abs(q[i] - pd.p[0][i])))));
+    const squeeze = k => grp.map(pd => [0, 1, 2].map(i => i === ia ? 0 : (gc[i] - pd.p[0][i]) * (1 - k)));   // pull the pads together by 1 − k
+    const place = k => {                                            // → the shortest slide that fits the group squeezed to k, or null
+      const sq = squeeze(k), pts = grp.flatMap((pd, j) => pd.p.map(q => q.map((v, i) => v + sq[j][i])));
+      const fits = sh => pts.every(q => ok(q.map((v, i) => v + sh[i])));
+      if (fits([0, 0, 0])) return { sq, sh: [0, 0, 0] };
+      const lo3 = tan.map(t => Math.min(...pts.map(q => q[t]))), hi3 = tan.map(t => Math.max(...pts.map(q => q[t]))), g = [0, 0, 0];
+      tan.forEach((t, j) => g[t] = (f ? fm.getComponent(t) : 0) - (lo3[j] + hi3[j]) / 2);
+      let best = null, bestLen = Infinity;
+      for (const ts of [[tan[0]], [tan[1]], tan]) {                  // slide along one axis, the other, then both
+        const end = [0, 0, 0]; for (const t of ts) end[t] = g[t]; if (!fits(end)) continue;
+        let lo = 0, hi = 1; for (let i = 0; i < 16; i++) { const mid = (lo + hi) / 2; fits(end.map(v => v * mid)) ? hi = mid : lo = mid; }
+        const sh = end.map(v => v * hi), L = Math.hypot(...sh); if (L < bestLen) { bestLen = L; best = { sq, sh }; }
+      }
+      return best;
+    };
+    let kmin = 1;                                                   // how far the pads can close up before two would touch
+    for (let a = 0; a < grp.length; a++) for (let b = a + 1; b < grp.length; b++) {
+      let need = 0;
+      for (const t of tan) { const dd = Math.abs(grp[a].p[0][t] - grp[b].p[0][t]); if (dd > 1e-6) need = Math.max(need, (ext[a][t] + ext[b][t]) / dd); }
+      kmin = Math.min(kmin, Math.max(...[need].filter(Number.isFinite), 0) || 1);
+    }
+    kmin = Math.min(1, Math.max(kmin, 0));
+    let res = place(1), stuck = false;
+    if (!res && kmin < 1 && place(kmin)) {                          // close the pads up only as much as the cut needs
+      let lo = kmin, hi = 1; for (let i = 0; i < 12; i++) { const mid = (lo + hi) / 2; place(mid) ? lo = mid : hi = mid; }
+      res = place(lo);
+    }
+    if (!res) { res = { sq: squeeze(kmin), sh: [0, 0, 0] }; stuck = true; }   // no room even closed up: the cuts are held back
+    grp.forEach((pd, j) => { const shift = [0, 1, 2].map(i => res.sq[j][i] + res.sh[i]); out.push({ ...pd, p: pd.p.map(q => q.map((v, i) => v + shift[i])), shift, stuck }); });
+  }
+  return out;
+}
 function chKeepPads(n, d, pads) {
   if (pads) for (const pd of pads) for (const q of pd.p) d = Math.max(d, n.x * q[0] + n.y * q[1] + n.z * q[2]);
   return d;
@@ -1615,7 +1672,7 @@ function chPads(k, spec) {                                          // → [{ id
     const ax = A === 'top' ? 'y' : A === 'front' || A === 'back' ? 'z' : 'x', sg = A === 'top' || A === 'front' ? 1 : A === 'back' ? -1 : Math.sign(q.x || h.slot.side || 1);
     const tan = ['x', 'y', 'z'].filter(a => a !== ax), c = {};
     c[ax] = sg * half[ax];
-    const pad = CH_PAD[h.type] / 2;
+    const pad = CH_PAD[h.type] * (HARN.pad ?? 1) / 2;
     for (const t of tan) { const e = Math.min(pad, half[t]); c[t] = clamp(q[t], -half[t] + e, half[t] - e); }
     const pts = [[0, 0], [-1, -1], [1, -1], [1, 1], [-1, 1]].map(([i, j]) => {
       const r = { ...c }; r[tan[0]] += i * Math.min(pad, half[tan[0]]); r[tan[1]] += j * Math.min(pad, half[tan[1]]);
@@ -1667,7 +1724,7 @@ function chOrder(f) {
 }
 function chVerts(faces) { const vs = []; for (const f of faces) for (const q of f.p) if (!vs.some(v => v.distanceToSquared(q) < 1e-10)) vs.push(q); return vs; }
 function chSolid(spec) {                                            // → { faces, planes (cuts and box), cutPlanes }
-  const base = chPlaneList(spec), faces0 = chClip(base);
+  const base = chPlaneList(spec), faces0 = chClip(base), pads = base.pads;
   const R = spec.round || {}, amt = clamp(+R.amount || 0, 0, 1);
   if (amt < 0.01) return { faces: faces0, planes: base };
   const minD = Math.min(spec.w, spec.h, spec.l), r0 = amt * 0.22 * minD, k = amt < 0.4 ? 1 : amt < 0.75 ? 2 : 3;
@@ -1682,7 +1739,7 @@ function chSolid(spec) {                                            // → { fac
     if (!vs.length) continue;
     for (let t = 1; t <= k; t++) {
       const m = A.n.clone().lerp(Bf.n, t / (k + 1)).normalize();
-      let d = -Infinity; for (const v of vs) d = Math.max(d, m.dot(v)); extra.push({ n: m, d: chKeepPads(m, d + r, spec.pads) });
+      let d = -Infinity; for (const v of vs) d = Math.max(d, m.dot(v)); extra.push({ n: m, d: chKeepPads(m, d + r, pads) });
     }
   }
   return { faces: chClip(base.concat(extra)), planes: base };
@@ -1715,7 +1772,10 @@ function chReseat() {
   for (const h of hps) {
     const nd = h.node; nd.userData.chBase ||= nd.position.clone();
     const p = nd.userData.chBase.clone();
-    if (h.type && h.type !== 'none' && CH_PAD[h.type]) { nd.position.copy(p); continue; }   // it has its pad: the cuts stop short of it
+    if (h.type && h.type !== 'none' && CH_PAD[h.type]) {           // a weapon slides with its pad onto what the cuts leave
+      const k = chPadOwner(h), sp = BLK[k], pd = chShaped(sp) ? chPlaneList(chWithPads(k, sp)).pads.find(q => q.id === h.slot.id) : null;
+      nd.position.copy(p); if (pd) nd.position.add(V(...pd.shift)); continue;
+    }
     for (const [spec, off] of [[BLK.body, V()], [BLK.turret, V().copy(turret.position).add(V(0, BLK.turret.h / 2 + 0.03, 0))]]) {
       if (!spec?.cuts?.length) continue;
       const q = p.clone().sub(off);                                 // in the block's own frame
@@ -7700,7 +7760,7 @@ function chDraw(k) {
   g.fillStyle = '#c8d2e1';
   for (const [u, v] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const [x, y] = chToScreen(W, u, v); g.fillRect(x - 4, y - 4, 8, 8); }
   // weapon pads: the flat each module keeps (C9); a cut that would eat into one stops at it
-  const pads = spec.pads || [], nrm = (q, ax) => q[{ x: 0, y: 1, z: 2 }[ax]] / half[ax];
+  const pads = chPlaneList(spec).pads, nrm = (q, ax) => q[{ x: 0, y: 1, z: 2 }[ax]] / half[ax];
   for (const pd of pads) {
     const P = pd.p.slice(1).map(q => chToScreen(W, (W.vw.us || 1) * nrm(q, W.vw.u), nrm(q, W.vw.v)));
     const xs = P.map(q => q[0]), ys = P.map(q => q[1]), x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
@@ -7865,7 +7925,8 @@ function harnDraw3D() {                                             // shown onl
 }
 function chHarnSync() {
   chEl('chHFit').checked = HARN.fit !== false;
-  for (const [id, k] of [['chHW', 'sw'], ['chHH', 'sh'], ['chHL', 'sl']]) { chEl(id).value = HARN[k]; chEl(id + 'o').textContent = Math.round(HARN[k] * 100) + '%'; }
+  HARN.pad ??= 1;
+  for (const [id, k] of [['chHW', 'sw'], ['chHH', 'sh'], ['chHL', 'sl'], ['chHP', 'pad']]) { chEl(id).value = HARN[k]; chEl(id + 'o').textContent = Math.round(HARN[k] * 100) + '%'; }
 }
 chEl('chHFit').addEventListener('change', e => {
   chPush(); hpPlace(); const keep = Object.values(HP).map(h => [h, h.node.userData.chBase.toArray()]);
@@ -7874,11 +7935,11 @@ chEl('chHFit').addEventListener('change', e => {
   const X = harnXf(); for (const [h, q] of keep) h.node.userData.hb = hullToHarn(q, X);   // switching keeps every point where it is
   chApply();
 });
-for (const [id, k] of [['chHW', 'sw'], ['chHH', 'sh'], ['chHL', 'sl']]) {
+for (const [id, k] of [['chHW', 'sw'], ['chHH', 'sh'], ['chHL', 'sl'], ['chHP', 'pad']]) {
   chEl(id).addEventListener('input', e => { if (!CHS.harnDrag) { chPush(); CHS.harnDrag = true; } HARN[k] = +e.target.value; chEl(id + 'o').textContent = Math.round(HARN[k] * 100) + '%'; chApply(); });
   chEl(id).addEventListener('change', () => { CHS.harnDrag = false; });
 }
-chEl('chHReset').addEventListener('click', () => { chPush(); Object.assign(HARN, { sw: 1, sh: 1, sl: 1 }); chApply(); chHarnSync(); });
+chEl('chHReset').addEventListener('click', () => { chPush(); Object.assign(HARN, { sw: 1, sh: 1, sl: 1, pad: 1 }); chApply(); chHarnSync(); });
 function chTool(t) { CHS.tool = t; chEl('chCut').setAttribute('aria-pressed', t === 'cut'); if (t !== 'cut' && CHS.drag?.kind === 'new') CHS.drag = null; chDrawAll(); }
 
 // ---- keys (only while the workspace is open) ----
