@@ -452,8 +452,8 @@
   #chs .seg button{font-size:12.5px;white-space:nowrap;padding:0 4px}
   #chs .chp{background:var(--panel-solid)}
   #chs .chcut .chc-name{white-space:nowrap}
-  #chs .chharn{border-top:1px solid var(--line-soft);padding-top:4px;display:flex;flex-direction:column;gap:8px}
-  #chs .chharn summary{padding:6px 0;font-size:13.5px}
+  #chs .chsec{display:flex;flex-direction:column;gap:10px}
+  #chs .chsec[hidden]{display:none}
   #chs .chheld{color:var(--weap);font-size:11.5px;margin:-2px 0 2px 6px}
   #chs .size{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
   #chs .size label{display:flex;flex-direction:column;gap:3px;color:var(--muted);font-size:12px}
@@ -511,7 +511,7 @@
 </div>
 
 <div class="brand">
-  <b>Walker viewer <span class="build" title="Build stamp: if this is older than the one you were told about, your browser has an old copy">build 5 Dec · wide-screen chassis</span></b>
+  <b>Walker viewer <span class="build" title="Build stamp: if this is older than the one you were told about, your browser has an old copy">build 5 Dec · hard points tab</span></b>
   <div class="rig">
     <div class="legs" role="group" aria-label="Legs">
       <button data-legs="2" aria-pressed="false" title="Two legs, reverse knees">2</button>
@@ -594,25 +594,27 @@
   <canvas id="chv-top" aria-label="Top view"></canvas>
   <div class="chp">
     <h2>Chassis</h2>
-    <div class="seg" id="chBlocks"><button data-k="frame">Frame</button><button data-k="body" aria-pressed="true">Turret hull</button><button data-k="turret">Turret top</button></div>
+    <div class="seg" id="chBlocks"><button data-k="frame">Frame</button><button data-k="body" aria-pressed="true">Turret hull</button><button data-k="turret">Turret top</button><button data-k="harness">Hard points</button></div>
     <div class="size"><label>Width (m)<input id="chW" type="number" step="0.05" min="0.05"></label><label>Height (m)<input id="chH" type="number" step="0.05" min="0.05"></label><label>Length (m)<input id="chL" type="number" step="0.05" min="0.05"></label></div>
+    <div id="chBlockCtl" class="chsec">
     <button class="reset" id="chAuto" hidden>Fit the frame to the hips again</button>
     <button class="reset" id="chCut" aria-pressed="false">Cut <kbd>C</kbd></button>
     <div id="chCuts" style="display:flex;flex-direction:column;gap:4px"></div>
     <p class="note" style="margin:0"><span style="color:var(--weap)">Amber</span> pads are weapon mounts. A cut moves a weapon's pad to the surface left; it only stops a cut when there is no room left for the pad.</p>
     <label class="field"><div class="top">Rounding <output id="chRoundOut">Sharp</output></div><input type="range" id="chRound" min="0" max="1" step="0.05" value="0"></label>
     <label class="tog">Armour edges (front and top) <input type="checkbox" id="chArmour" checked></label>
-    <details class="chharn" id="chHarn">
-      <summary>Weapon harness</summary>
-      <p class="note" style="margin:0">The weapons attach to an invisible harness, the amber box and dots. It never shows in the game.</p>
+    <button class="reset" id="chClear">Back to a box</button>
+    </div>
+    <div id="chHarnCtl" class="chsec" hidden>
+      <p class="note" style="margin:0">The weapons attach to an invisible harness: the amber box, with a dot for each hard point (filled when a weapon is on it). Drag a side handle to size it, or drag a dot to move a hard point (its pair on the other side follows). It never shows in the game.</p>
       <label class="tog">Follow the chassis size <input type="checkbox" id="chHFit" checked></label>
       <label class="field"><div class="top">Width <output id="chHWo">100%</output></div><input type="range" id="chHW" min="0.5" max="2" step="0.01" value="1"></label>
       <label class="field"><div class="top">Height <output id="chHHo">100%</output></div><input type="range" id="chHH" min="0.5" max="2" step="0.01" value="1"></label>
       <label class="field"><div class="top">Length <output id="chHLo">100%</output></div><input type="range" id="chHL" min="0.5" max="2" step="0.01" value="1"></label>
       <label class="field"><div class="top">Mount pad size <output id="chHPo">100%</output></div><input type="range" id="chHP" min="0.25" max="2" step="0.05" value="1"></label>
       <button class="reset" id="chHReset">Reset the harness</button>
-    </details>
-    <div class="row2"><button class="reset" id="chClear">Back to a box</button><button class="reset" id="chDone" style="border-color:var(--body);color:var(--body)">Done</button></div>
+    </div>
+    <button class="reset" id="chDone" style="border-color:var(--body);color:var(--body)">Done</button>
     <div class="chkeys"><kbd>C</kbd> then two clicks: cut · <kbd>X</kbd> flip · <kbd>M</kbd> mirror · <kbd>Shift</kbd> 15° · <kbd>Alt</kbd> off grid · drag a dot or line to move · <kbd>[</kbd> <kbd>]</kbd> rounding · wheel zoom, middle-drag pan, <kbd>F</kbd> fit · <kbd>Tab</kbd> next block · <kbd>Ctrl</kbd>+<kbd>Z</kbd> undo · <kbd>Esc</kbd> done</div>
   </div>
 </section>
@@ -1576,7 +1578,7 @@ var CH_VIEWS = {                                                  // screen x, s
   side:  { name: 'Side',  u: 'z', v: 'y', depth: 'x', us: 1, ds: -1 },    // from its right (−x): the front is on the right
   top:   { name: 'Top',   u: 'x', v: 'z', depth: 'y', us: -1, ds: 1 },    // from above, front up: the walker's right (−x) is on the right
 };
-var CH_BLOCKS = [['frame', 'Frame'], ['body', 'Turret hull'], ['turret', 'Turret top']];
+var CH_BLOCKS = [['frame', 'Frame'], ['body', 'Turret hull'], ['turret', 'Turret top'], ['harness', 'Hard points']];
 var CH_EPS = 1e-6;
 
 // ---- the convex solid ----
@@ -7663,9 +7665,9 @@ const CHS = { on: false, sel: 'body', tool: 'select', views: {}, pick: null, dra
 const chEl = id => document.getElementById(id);
 const chSpec = () => BLK[CHS.sel];
 const mpuNow = () => M_PER_UNIT * S.sc;
-function chSnapshot() { return JSON.stringify({ body: BLK.body, turret: BLK.turret, frame: BLK.frame, harn: HARN }); }
+function chSnapshot() { return JSON.stringify({ body: BLK.body, turret: BLK.turret, frame: BLK.frame, harn: HARN, hb: Object.fromEntries(Object.entries(HP).map(([k, h]) => [k, h.node.userData.hb])) }); }
 function chPush() { CHS.undo.push(chSnapshot()); if (CHS.undo.length > 80) CHS.undo.shift(); CHS.redo.length = 0; }
-function chRestore(js) { const o = JSON.parse(js); BLK.body = o.body; BLK.turret = o.turret; BLK.frame = o.frame; if (o.harn) HARN = o.harn; chApply(); chHarnSync(); }
+function chRestore(js) { const o = JSON.parse(js); BLK.body = o.body; BLK.turret = o.turret; BLK.frame = o.frame; if (o.harn) HARN = o.harn; if (o.hb) for (const k in o.hb) if (HP[k] && o.hb[k]) HP[k].node.userData.hb = o.hb[k]; chApply(); chHarnSync(); }
 function chApply() {                                                // rebuild the blocks, re-seat hard points, redraw
   if (BLK.frame && BLK.frame.auto === false && !BLK.frame.w) Object.assign(BLK.frame, { w: FRAME_SIZE.x, h: FRAME_SIZE.y, l: FRAME_SIZE.z });
   placeHullBlocks(); placeFrameArt(); applyLook(); chReseat(); chDrawAll(); chList();
@@ -7674,7 +7676,17 @@ function chFrameSpec() {                                            // the frame
   const f = BLK.frame;
   return f.auto !== false ? { ...f, w: FRAME_SIZE.x, h: FRAME_SIZE.y, l: FRAME_SIZE.z } : f;
 }
-const chBlockSpec = k => k === 'frame' ? chFrameSpec() : { ...BLK[k], pads: chPads(k, BLK[k]) };
+const chBlockSpec = k => k === 'frame' ? chFrameSpec() : k === 'harness' ? chHarnBox() : { ...BLK[k], pads: chPads(k, BLK[k]) };
+function chHarnBox() {                                              // the harness box, in hull coordinates
+  const X = harnXf(), r = HARN.ref, a = harnToHull([-r.w / 2, r.y0, -r.l / 2], X), b = harnToHull([r.w / 2, r.y1, r.l / 2], X);
+  return { w: Math.abs(b.x - a.x), h: Math.abs(b.y - a.y), l: Math.abs(b.z - a.z), c: a.clone().add(b).multiplyScalar(0.5), cuts: [], pads: [], harness: true };
+}
+const chIsHarn = () => CHS.sel === 'harness';
+function chHarnScale(axis, size) {                                  // set the harness to this size along an axis (block units)
+  const key = { x: 'sw', y: 'sh', z: 'sl' }[axis], cur = chHarnBox()[{ x: 'w', y: 'h', z: 'l' }[axis]];
+  if (cur > 1e-6) HARN[key] = clamp(HARN[key] * size / cur, 0.2, 4);
+}
+const chPairOf = id => HP[id.replace(/L$/, 'R')] && id.endsWith('L') ? id.replace(/L$/, 'R') : HP[id.replace(/R$/, 'L')] && id.endsWith('R') ? id.replace(/R$/, 'L') : null;
 function chOpen() {
   if (CHS.on) return;
   if (typeof BT !== 'undefined' && BT.on) btClose();
@@ -7698,24 +7710,29 @@ function chClose() {
 function chSelect(k) {
   CHS.sel = k; CHS.pick = null;
   document.querySelectorAll('#chBlocks button').forEach(b => b.setAttribute('aria-pressed', b.dataset.k === k));
-  blkSel = { kind: k === 'body' ? 'body' : k, part: k === 'frame' ? 'frame' : k, leg: null };
+  blkSel = k === 'harness' ? null : { kind: k === 'body' ? 'body' : k, part: k === 'frame' ? 'frame' : k, leg: null };
+  chEl('chBlockCtl').hidden = k === 'harness'; chEl('chHarnCtl').hidden = k !== 'harness'; if (k === 'harness') { chTool('select'); chHarnSync(); }
   placeHullBlocks(); placeFrameArt();
   for (const v of Object.keys(CH_VIEWS)) chEl('chv-' + v).dataset.fit = '1';
   chSync(); chDrawAll(); chList();
 }
 function chSync() {                                                 // the panel's fields from the selected block
-  const s = chBlockSpec(CHS.sel), m = mpuNow(), R = (BLK[CHS.sel].round ||= { amount: 0, armour: true });
+  const s = chBlockSpec(CHS.sel), m = mpuNow();
   chEl('chW').value = (s.w * m).toFixed(2); chEl('chH').value = (s.h * m).toFixed(2); chEl('chL').value = (s.l * m).toFixed(2);
+  if (chIsHarn()) return;
+  const R = (BLK[CHS.sel].round ||= { amount: 0, armour: true });
   chEl('chRound').value = R.amount; chEl('chRoundOut').textContent = chRoundWord(R.amount); chEl('chArmour').checked = R.armour !== false;
   chEl('chAuto').hidden = CHS.sel !== 'frame' || BLK.frame.auto === false;
 }
 const chRoundWord = a => a < 0.01 ? 'Sharp' : a < 0.4 ? 'Chamfer' : a < 0.75 ? 'Rounded' : 'Round';
 function chSetSize(axis, metres) {
+  if (chIsHarn()) { chHarnScale({ w: 'x', h: 'y', l: 'z' }[axis], Math.max(0.05, metres / mpuNow())); chApply(); chSync(); chHarnSync(); return; }
   const s = BLK[CHS.sel], v = Math.max(0.05, metres / mpuNow());
   if (CHS.sel === 'frame' && s.auto !== false) Object.assign(s, { auto: false, w: FRAME_SIZE.x, h: FRAME_SIZE.y, l: FRAME_SIZE.z });
   s[axis] = v; chApply(); chSync();
 }
 function chList() {                                                 // the list of cuts on the selected block
+  if (chIsHarn()) return;
   const host = chEl('chCuts'), cuts = BLK[CHS.sel].cuts || [];
   host.innerHTML = cuts.length ? '' : '<p class="note" style="margin:0">No cuts yet. Press C or Cut, then click two points in a view.</p>';
   cuts.forEach((c, i) => {
@@ -7739,15 +7756,69 @@ function chView(k) {                                                // canvas, s
   const V_ = CHS.views[k] ||= { zoom: 1, px: 0, py: 0 }, s = chBlockSpec(CHS.sel), vw = CH_VIEWS[k];
   const ext = { x: s.w, y: s.h, z: s.l }, eu = ext[vw.u], ev = ext[vw.v];
   if (cv.dataset.fit === '1') { V_.zoom = 1; V_.px = 0; V_.py = 0; cv.dataset.fit = ''; }
-  let fit = Math.min((r.width - 70) / eu, (r.height - 60) / ev);
-  const D = CHS.drag; if (D?.kind === 'size') fit = (D.fit[k] ??= fit);      // hold the scale while a side is dragged, or the drag runs away
+  let mu = 1, mv = 1;                                               // the Hard points view also takes in every hard point
+  if (s.harness) for (const h of Object.values(HP)) { const q = h.node.userData.chBase || h.node.position; mu = Math.max(mu, Math.abs(q[vw.u] - s.c[vw.u]) / (eu / 2) + 0.12); mv = Math.max(mv, Math.abs(q[vw.v] - s.c[vw.v]) / (ev / 2) + 0.12); }
+  let fit = Math.min((r.width - 70) / (eu * mu), (r.height - 60) / (ev * mv));
+  const D = CHS.drag; if (D?.kind === 'size' || D?.kind === 'hsize') fit = (D.fit[k] ??= fit);      // hold the scale while a side is dragged, or the drag runs away
   return { cv, r, dpr, s, vw, eu, ev, k: fit * V_.zoom, cx: r.width / 2 + V_.px, cy: r.height / 2 + 12 + V_.py, V_ };
 }
 const chToScreen = (W, u, v) => [W.cx + u * W.eu / 2 * W.k, W.cy - v * W.ev / 2 * W.k];          // normalised → px
 const chFromScreen = (W, x, y) => [(x - W.cx) / (W.k * W.eu / 2), -(y - W.cy) / (W.k * W.ev / 2)];  // px → normalised
 function chDrawAll() { harnDraw3D(); if (!CHS.on) return; for (const k of Object.keys(CH_VIEWS)) chDraw(k); }
+function chGrid(W, g) {                                            // the 5 cm grid, every 25 cm a little stronger
+  const step = 0.05 / mpuNow() * W.k;
+  if (step <= 3) return;
+  const x0 = W.cx % step, y0_ = W.cy % step;
+  for (let x = x0, i = Math.round((x0 - W.cx) / step); x < W.r.width; x += step, i++) { g.strokeStyle = i % 5 ? 'rgba(255,255,255,.05)' : 'rgba(255,255,255,.11)'; g.beginPath(); g.moveTo(x, 0); g.lineTo(x, W.r.height); g.stroke(); }
+  for (let y = y0_, i = Math.round((y0_ - W.cy) / step); y < W.r.height; y += step, i++) { g.strokeStyle = i % 5 ? 'rgba(255,255,255,.05)' : 'rgba(255,255,255,.11)'; g.beginPath(); g.moveTo(0, y); g.lineTo(W.r.width, y); g.stroke(); }
+}
+function chHarnUV(W, q) {                                           // hull point → this view's normalised harness coordinates
+  const s = W.s, half = { x: s.w / 2, y: s.h / 2, z: s.l / 2 };
+  return [(W.vw.us || 1) * (q[W.vw.u] - s.c[W.vw.u]) / half[W.vw.u], (q[W.vw.v] - s.c[W.vw.v]) / half[W.vw.v]];
+}
+function chUVToHull(W, uv, keep) {                                  // and back, keeping the depth of `keep`
+  const s = W.s, half = { x: s.w / 2, y: s.h / 2, z: s.l / 2 }, q = keep.clone();
+  q[W.vw.u] = s.c[W.vw.u] + (W.vw.us || 1) * uv[0] * half[W.vw.u]; q[W.vw.v] = s.c[W.vw.v] + uv[1] * half[W.vw.v];
+  return q;
+}
+function chDrawHarness(k, W, g) {
+  const quiet = '#8b97a6', amber = '#f2a541', m = mpuNow();
+  chGrid(W, g);
+  // the turret hull and turret top as they are now, for reference
+  for (const bk of ['body', 'turret']) {
+    const sp = { ...BLK[bk], pads: chPads(bk, BLK[bk]) }, off = chBlockOff(bk), pts = [];
+    for (const f of chSolid(sp).faces) for (const q of f.p) pts.push(chToScreen(W, ...chHarnUV(W, q.clone().add(off))));
+    const hull = chHull2(pts); if (hull.length < 3) continue;
+    g.beginPath(); hull.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.closePath();
+    g.fillStyle = bk === 'body' ? 'rgba(143,211,200,.10)' : 'rgba(143,211,200,.16)'; g.fill(); g.strokeStyle = 'rgba(143,211,200,.55)'; g.lineWidth = 1.25; g.stroke();
+  }
+  // the harness box and its side handles
+  const [bx0, by0] = chToScreen(W, -1, 1), [bx1, by1] = chToScreen(W, 1, -1);
+  g.setLineDash([5, 4]); g.strokeStyle = amber; g.lineWidth = 1.75; g.strokeRect(bx0, by0, bx1 - bx0, by1 - by0); g.setLineDash([]);
+  g.fillStyle = amber; for (const [u, v] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const [x, y] = chToScreen(W, u, v); g.fillRect(x - 4, y - 4, 8, 8); }
+  // the hard points
+  g.font = '11px "Barlow",sans-serif'; g.textAlign = 'left';
+  for (const [id, h] of Object.entries(HP)) {
+    const P = chToScreen(W, ...chHarnUV(W, h.node.userData.chBase || h.node.position)), on = h.type && h.type !== 'none', sel = CHS.hpPick === id;
+    g.beginPath(); g.arc(P[0], P[1], sel ? 7 : 5.5, 0, Math.PI * 2);
+    if (on) { g.fillStyle = amber; g.fill(); } else { g.fillStyle = '#121821'; g.fill(); g.strokeStyle = amber; g.lineWidth = 1.5; g.stroke(); }
+    if (sel) { g.strokeStyle = '#fff'; g.lineWidth = 1.5; g.stroke(); }
+    if (on || sel) { g.fillStyle = on ? amber : quiet; g.fillText(on ? HP_TYPES[h.type] : h.slot.label, P[0] + 9, P[1] + 4); }
+  }
+  g.fillStyle = quiet; g.textAlign = 'center';
+  g.fillText(`${({ x: W.s.w, y: W.s.h, z: W.s.l }[W.vw.u] * m).toFixed(2)} m`, (bx0 + bx1) / 2, by1 + 16);
+  g.save(); g.translate(bx0 - 12, (by0 + by1) / 2); g.rotate(-Math.PI / 2); g.fillText(`${({ x: W.s.w, y: W.s.h, z: W.s.l }[W.vw.v] * m).toFixed(2)} m`, 0, 0); g.restore();
+  g.textAlign = 'left'; g.fillStyle = '#e8edf3'; g.font = '600 14px "Barlow",sans-serif'; g.fillText(W.vw.name, 10, 20);
+  g.fillStyle = quiet; g.font = '12px "Barlow",sans-serif'; g.fillText(k === 'front' ? 'facing you' : k === 'side' ? 'front to the right' : 'front up', 10 + g.measureText(W.vw.name).width + 34, 20);
+}
+function chHarnHit(W, x, y) {                                       // a hard point dot, or a side handle of the harness box
+  for (const [id, h] of Object.entries(HP)) { const P = chToScreen(W, ...chHarnUV(W, h.node.userData.chBase || h.node.position)); if (Math.hypot(x - P[0], y - P[1]) < 9) return { kind: 'hp', id }; }
+  for (const [u, v, ax] of [[1, 0, 'u'], [-1, 0, 'u'], [0, 1, 'v'], [0, -1, 'v']]) { const [hx, hy] = chToScreen(W, u, v); if (Math.abs(x - hx) < 9 && Math.abs(y - hy) < 9) return { kind: 'hsize', ax }; }
+  return null;
+}
 function chDraw(k) {
   const W = chView(k), g = W.cv.getContext('2d'), cs = getComputedStyle(document.body);
+  if (chIsHarn()) { g.setTransform(W.dpr, 0, 0, W.dpr, 0, 0); g.clearRect(0, 0, W.r.width, W.r.height); chDrawHarness(k, W, g); return; }
   const ink = '#e8edf3', quiet = '#8b97a6', acc = '#8fd3c8', cutC = '#ff7a5c';
   g.setTransform(W.dpr, 0, 0, W.dpr, 0, 0); g.clearRect(0, 0, W.r.width, W.r.height);
   // the 5 cm grid, every 25 cm a little stronger
@@ -7881,6 +7952,15 @@ for (const k of Object.keys(CH_VIEWS)) {
     if (!CHS.on) return; const W = chView(k), [x, y] = pos(e); cv.setPointerCapture(e.pointerId);
     if (e.button === 1) { CHS.drag = { kind: 'pan', x, y, px: W.V_.px, py: W.V_.py, view: k }; e.preventDefault(); return; }
     if (e.button === 2) { const h = chHit(W, x, y); if (h && h.kind !== 'size') { CHS.pick = h.i; chList(); chDrawAll(); chMenu(e, h.i); } return; }
+    if (chIsHarn()) {                                               // Hard points: drag a dot to move it, a handle to size the harness
+      const h = chHarnHit(W, x, y);
+      if (!h) { CHS.hpPick = null; chDrawAll(); return; }
+      chPush();
+      if (h.kind === 'hp') { CHS.hpPick = h.id; CHS.drag = { kind: 'hp', view: k, id: h.id }; }
+      else CHS.drag = { kind: 'hsize', view: k, ax: h.ax, fit: {} };
+      for (const v of Object.keys(CH_VIEWS)) chView(v);
+      chDrawAll(); return;
+    }
     if (CHS.tool === 'cut') {
       const uv = chSnap(W, chFromScreen(W, x, y), e);
       if (CHS.drag?.kind === 'new' && CHS.drag.view === k) {
@@ -7902,6 +7982,18 @@ for (const k of Object.keys(CH_VIEWS)) {
   });
   cv.addEventListener('pointermove', e => {
     if (!CHS.on) return; const W = chView(k), [x, y] = pos(e), D = CHS.drag;
+    if (!D && chIsHarn()) { const h = chHarnHit(W, x, y); cv.style.cursor = !h ? 'default' : h.kind === 'hp' ? 'grab' : h.ax === 'u' ? 'ew-resize' : 'ns-resize'; return; }
+    if (D?.kind === 'hp' && D.view === k) {                         // a hard point follows the mouse in this view's plane; its pair mirrors it
+      const hh = HP[D.id], cur = hh.node.userData.chBase || hh.node.position, q = chUVToHull(W, chSnap(W, chFromScreen(W, x, y), e), cur);
+      setMount('hp_' + D.id, q.toArray(), 'hull');
+      const pr = chPairOf(D.id); if (pr) setMount('hp_' + pr, [-q.x, q.y, q.z], 'hull');
+      chApply(); return;
+    }
+    if (D?.kind === 'hsize' && D.view === k) {
+      const axis = D.ax === 'u' ? W.vw.u : W.vw.v, px = D.ax === 'u' ? Math.abs(x - W.cx) : Math.abs(y - W.cy), g = 0.05 / mpuNow();
+      let val = 2 * px / W.k; if (!e.altKey) val = Math.max(g, Math.round(val / g) * g);
+      chHarnScale(axis, val); chApply(); chHarnSync(); return;
+    }
     if (!D) { const h = CHS.tool === 'cut' ? null : chHit(W, x, y); cv.style.cursor = CHS.tool === 'cut' ? 'crosshair' : !h ? 'default' : h.kind === 'size' ? (h.ax === 'u' ? 'ew-resize' : 'ns-resize') : h.kind === 'end' ? 'grab' : 'move'; return; }
     if (D.view !== k) return;
     if (D.kind === 'pan') { W.V_.px = D.px + x - D.x; W.V_.py = D.py + y - D.y; chDraw(k); return; }
@@ -7918,7 +8010,7 @@ for (const k of Object.keys(CH_VIEWS)) {
     else { const du = uv[0] - D.from[0], dv = uv[1] - D.from[1]; c.a = [D.a0[0] + du, D.a0[1] + dv]; c.b = [D.b0[0] + du, D.b0[1] + dv]; }
     chApply();
   });
-  cv.addEventListener('pointerup', () => { if (CHS.drag && CHS.drag.kind !== 'new') { if (CHS.drag.kind === 'size') chEl('chv-front').dataset.fit = chEl('chv-side').dataset.fit = chEl('chv-top').dataset.fit = '1'; CHS.drag = null; chDrawAll(); } });
+  cv.addEventListener('pointerup', () => { if (CHS.drag && CHS.drag.kind !== 'new') { if (CHS.drag.kind === 'size' || CHS.drag.kind === 'hsize') chEl('chv-front').dataset.fit = chEl('chv-side').dataset.fit = chEl('chv-top').dataset.fit = '1'; CHS.drag = null; chDrawAll(); } });
   cv.addEventListener('wheel', e => { if (!CHS.on) return; e.preventDefault(); const W = chView(k), [x, y] = pos(e), f = Math.exp(-e.deltaY * 0.0015), z = clamp(W.V_.zoom * f, 0.3, 8), ff = z / W.V_.zoom; W.V_.px = x - (x - (W.cx)) * ff - W.r.width / 2; W.V_.py = y - (y - W.cy) * ff - W.r.height / 2 - 12; W.V_.zoom = z; chDraw(k); }, { passive: false });
   cv.addEventListener('contextmenu', e => e.preventDefault());
 }
@@ -7935,7 +8027,7 @@ const harnDotOn = new THREE.MeshBasicMaterial({ color: 0xf2a541, depthTest: fals
 const harnBox = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(1, 1, 1)), harnMat); harnBox.renderOrder = 20; harn3.add(harnBox);
 const harnDots = new Map();
 function harnDraw3D() {                                             // shown only while the Chassis workspace is open
-  harn3.visible = CHS.on; if (!CHS.on) return;
+  harn3.visible = CHS.on; if (!CHS.on) return; if (chIsHarn()) chSync();
   const X = harnXf(), r = HARN.ref, a = harnToHull([-r.w / 2, r.y0, -r.l / 2], X), b = harnToHull([r.w / 2, r.y1, r.l / 2], X);
   harnBox.position.copy(a).add(b).multiplyScalar(0.5); harnBox.scale.set(Math.abs(b.x - a.x), Math.abs(b.y - a.y), Math.abs(b.z - a.z));
   for (const h of Object.values(HP)) {
@@ -7965,17 +8057,17 @@ function chTool(t) { CHS.tool = t; chEl('chCut').setAttribute('aria-pressed', t 
 // ---- keys (only while the workspace is open) ----
 addEventListener('keydown', e => {
   if (!CHS.on || e.target.closest?.('input,textarea')) return;
-  const k = e.key.toLowerCase(), s = BLK[CHS.sel], c = CHS.pick != null ? s.cuts?.[CHS.pick] : null;
+  const k = e.key.toLowerCase(), hn = chIsHarn(), s = BLK[CHS.sel] || {}, c = !hn && CHS.pick != null ? s.cuts?.[CHS.pick] : null;
   let used = true;
   if ((e.ctrlKey || e.metaKey) && k === 'z') { const st = e.shiftKey ? CHS.redo : CHS.undo, other = e.shiftKey ? CHS.undo : CHS.redo; if (st.length) { other.push(chSnapshot()); chRestore(st.pop()); chSync(); } }
   else if ((e.ctrlKey || e.metaKey) && k === 'y') { if (CHS.redo.length) { CHS.undo.push(chSnapshot()); chRestore(CHS.redo.pop()); chSync(); } }
-  else if (k === 'c') chTool(CHS.tool === 'cut' ? 'select' : 'cut');
+  else if (k === 'c' && !hn) chTool(CHS.tool === 'cut' ? 'select' : 'cut');
   else if (k === 'escape') { if (!chEl('chMenu').hidden) chEl('chMenu').hidden = true; else if (CHS.tool === 'cut' || CHS.drag) chTool('select'); else chClose(); }
   else if (k === 'x') { if (CHS.drag?.kind === 'new') CHS.drag.flip = !CHS.drag.flip; else if (c) { chPush(); c.flip = !c.flip; chApply(); } }
   else if (k === 'm' && c && CH_VIEWS[c.view].u === 'x') { chPush(); c.mirror = !c.mirror; chApply(); }
   else if ((k === 'delete' || k === 'backspace') && c) { chPush(); s.cuts.splice(CHS.pick, 1); CHS.pick = null; chApply(); }
-  else if (k === 'tab') { const i = CH_BLOCKS.findIndex(b => b[0] === CHS.sel); chSelect(CH_BLOCKS.at((i + (e.shiftKey ? -1 : 1) + 3) % 3)[0]); }
-  else if (k === '[' || k === ']') { const R = (s.round ||= { amount: 0, armour: true }); chPush(); R.amount = clamp(+(R.amount + (k === ']' ? 0.1 : -0.1)).toFixed(2), 0, 1); chApply(); chSync(); }
+  else if (k === 'tab') { const i = CH_BLOCKS.findIndex(b => b[0] === CHS.sel); chSelect(CH_BLOCKS.at((i + (e.shiftKey ? -1 : 1) + CH_BLOCKS.length) % CH_BLOCKS.length)[0]); }
+  else if ((k === '[' || k === ']') && !hn) { const R = (s.round ||= { amount: 0, armour: true }); chPush(); R.amount = clamp(+(R.amount + (k === ']' ? 0.1 : -0.1)).toFixed(2), 0, 1); chApply(); chSync(); }
   else if (k === 'f') { for (const v of Object.keys(CH_VIEWS)) chEl('chv-' + v).dataset.fit = '1'; chDrawAll(); }
   else used = false;
   if (used) { e.preventDefault(); e.stopImmediatePropagation(); }
