@@ -512,7 +512,7 @@
 </div>
 
 <div class="brand">
-  <b>Walker viewer <span class="build" title="Build stamp: if this is older than the one you were told about, your browser has an old copy">build 5 Dec · remove a joint</span></b>
+  <b>Walker viewer <span class="build" title="Build stamp: if this is older than the one you were told about, your browser has an old copy">build 5 Dec · less sway</span></b>
   <div class="rig">
     <div class="legs" role="group" aria-label="Legs">
       <button data-legs="2" aria-pressed="false" title="Two legs, reverse knees">2</button>
@@ -918,6 +918,8 @@
       <label class="field"><div class="top">Height in metres <output id="heightOut"></output></div>
         <input type="number" id="heightNum" min="2" max="80" step="0.5" value="6" class="num-in" disabled></label>
       <label class="tog" data-new="rigid-2026-11-27" data-new-btn="adv" title="Two legs: the body shifts only as far as it must to stay over the stance foot, instead of swaying over each foot in turn">Rigid, no side-to-side sway <span class="newtag" hidden>New</span> <input type="checkbox" id="rigidOn"></label>
+      <label class="field" data-new="sway-2026-12-05" data-new-btn="adv" title="How much of the balance sim's side-to-side shift and roll the body shows. Lower looks heavier and more solid."><div class="top"><span>Side-to-side sway <span class="newtag" hidden>New</span></span><output id="swayOut">25%</output></div>
+        <input type="range" id="sway" min="0" max="1" step="0.05" value="0.25"></label>
       <div class="field" id="strField" data-new="strength-100-2026-11-27" data-new-btn="adv"><div class="top"><span>Leg strength <span class="newtag" hidden>New</span></span><output id="strOut">2.3× at 40 t</output></div>
         <input type="range" id="strength" min="0" max="1" step="0.001" aria-label="Leg strength, 1.2× to 100×">
         <div class="row2" style="margin-top:6px"><input type="number" id="strNum" min="1.2" max="100" step="0.1" value="2.3" class="num-in" aria-label="Exact leg strength"><button class="reset" id="strFit" title="Sets leg strength so this walker can walk at its size and weight">Strong enough to walk</button></div>
@@ -3206,7 +3208,7 @@ const S = {
   aim: 'center', yaw: 0, pitch: 0, cursorYaw: 0,
   strideScale: 1, walkStride: 1, runStride: 1, liftScale: 1, shake: 0,
   weight: 1, sizeFollows: true, sc: 1, scrollW: 0, scrollF: 0, fv: 0, thud: 0, braced: false, tuning: false, rate: 1, strength: 2.3, gw: 0, sim: true, overloaded: false, amble: false, oneAtATime: false, limb: 1, legSpeed: 0.35, jets: true, jetTW: 1.8, jetBurn: 1.2, jetForward: 6, jet: 0, stance: 0, stanceAuto: true, geomAvg: 1, look: 'art', converted: false,
-  kneeFwd: false, legStyle: 'spider', hullLook: 'std', rigid: false, upper: 0.3, twin: false, rods: false, heightM: 6, yawV: 0, recoil: 0.15,
+  kneeFwd: false, legStyle: 'spider', hullLook: 'std', rigid: false, sway: 0.25, upper: 0.3, twin: false, rods: false, heightM: 6, yawV: 0, recoil: 0.15,
 };
 
 const TONS = 40;
@@ -3907,7 +3909,10 @@ function pose(dt) {
 
   // body: kinematic pose (moves, reactions) plus the simulated sag, tilt and balance shift
   const P = physics(dt, sc, wt, height);
-  bx += P.bx; height += P.dy; roll += P.roll; pitch += P.pitch;
+  // side-to-side sway (owner, 2026-12-05: "the mech is also rocking side to side which makes it look very weak"): the
+  // balance sim still runs in full, but only S.sway of its sideways shift and roll reaches the body, so a heavy mech
+  // reads as held level by its hip actuators. 100% is the raw sim; the default is 25%.
+  bx += P.bx * S.sway; height += P.dy; roll += P.roll * S.sway; pitch += P.pitch;
   // body
   root.scale.setScalar(sc);
   person.visible = OV.person; person.position.set(-(1.75 * sc + 0.7), 0, 0.6);
@@ -4623,6 +4628,8 @@ function strengthNeeded() {
 }
 document.getElementById('strFit').addEventListener('click', () => { setStrength(Math.max(S.strength, strengthNeeded().walk)); });
 strEl.value = strToSlider(S.strength);
+function setSway(v) { S.sway = clamp(+v || 0, 0, 1); const el = document.getElementById('sway'); if (el) { el.value = S.sway; document.getElementById('swayOut').textContent = Math.round(S.sway * 100) + '%'; } }
+document.getElementById('sway').addEventListener('input', e => { setSway(e.target.value); TUNED[S.rig] = snapshot(); });
 function setRigid(on) { S.rigid = !!on; document.getElementById('rigidOn').checked = S.rigid; }
 document.getElementById('rigidOn').addEventListener('change', e => { setRigid(e.target.checked); TUNED[S.rig] = snapshot(); });
 document.getElementById('legSpeed').addEventListener('input', e => { S.legSpeed = +e.target.value; document.getElementById('legSpeedOut').textContent = `${S.legSpeed.toFixed(2)} m/s at 40 t`; });
@@ -5279,7 +5286,7 @@ function captureRig(withRefs = true) {
   return { schema: 'mm-model-forge/walker-rig@1', legs: S.rig, weight: S.weight, joints: snapshot(), madeParts: S.converted,
     body: { legLook: S.legStyle, bodyLook: S.hullLook, kneesForward: S.kneeFwd, upperShare: S.upper, cannon: S.twin ? 'twin' : 'single', kneeRams: S.rods,
             heightM: S.sizeFollows ? null : S.heightM, limbs: S.limb, stance: S.stance, stanceAuto: S.stanceAuto, tons: Math.round(S.weight * TONS),
-            jets: S.jets, strength: S.strength, legSpeed: S.legSpeed, recoil: S.recoil, rigid: !!S.rigid, walkStride: S.walkStride, runStride: S.runStride },
+            jets: S.jets, strength: S.strength, legSpeed: S.legSpeed, recoil: S.recoil, rigid: !!S.rigid, sway: S.sway, walkStride: S.walkStride, runStride: S.runStride },
     parts: S.converted ? partList().map(r => ({ name: r.name, part: r.part, massShare: +r.share.toFixed(4) })) : [],
     references: withRefs ? Object.fromEntries(Object.entries(REF).filter(([, R]) => R.mesh && R.src).map(([k, R]) => [k, refProps(R)])) : {} };
 }
@@ -5302,7 +5309,7 @@ async function applyRig(data, { refs = true } = {}) {
   if (bd.jets != null) { S.jets = bd.jets; document.getElementById('jetsOn').checked = bd.jets; }
   if (bd.strength) setStrength(bd.strength);
   setStrides(bd.walkStride ?? 1, bd.runStride ?? 1);
-  setRigid(!!bd.rigid);
+  setRigid(!!bd.rigid); setSway(bd.sway ?? 0.25);
   if (bd.legSpeed) { S.legSpeed = bd.legSpeed; document.getElementById('legSpeed').value = bd.legSpeed; }
   if (bd.recoil != null) { S.recoil = bd.recoil; document.getElementById('recoil').value = bd.recoil; }
   applySnap(data.joints);                                         // joints last, so nothing above moves them
