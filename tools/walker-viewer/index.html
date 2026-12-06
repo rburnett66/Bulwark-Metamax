@@ -471,6 +471,7 @@
   #chMenu button:hover{background:rgba(255,255,255,.07)}
   /* a wide, short screen (wider than 1.75:1): the views and panel sit in a 2 × 2 block on the left, the walker on the right */
   body.chassis-wide #chs{right:auto;width:min(60vw,1400px);height:auto;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr))}
+  .reset:disabled{opacity:.38;cursor:default}
   body.chassis .drawer.open{display:none}
   body.chassis .brand .rig,body.chassis #rigLabel{visibility:hidden}
   @media (max-width:900px){#chs{grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:1fr auto;height:auto;top:64px}#chs canvas{height:26vh}#chs .chp{grid-column:1/-1;max-height:30vh}}
@@ -511,7 +512,7 @@
 </div>
 
 <div class="brand">
-  <b>Walker viewer <span class="build" title="Build stamp: if this is older than the one you were told about, your browser has an old copy">build 5 Dec · hard points tab</span></b>
+  <b>Walker viewer <span class="build" title="Build stamp: if this is older than the one you were told about, your browser has an old copy">build 5 Dec · remove a joint</span></b>
   <div class="rig">
     <div class="legs" role="group" aria-label="Legs">
       <button data-legs="2" aria-pressed="false" title="Two legs, reverse knees">2</button>
@@ -630,6 +631,8 @@
     <div class="body-in">
       <div class="field" id="addJointField" data-new="add-joint-2026-11-27" data-new-btn="tuneBtn" data-new-step="joints"><div class="top"><span>Add a joint</span><span class="newtag" hidden>New</span></div>
         <div class="row3"><button class="reset" data-add="hip" title="A hip segment: the leg swings out from the subframe before it bends down, like an insect's">Hip</button><button class="reset" data-add="knee" title="Another bend in the lower leg, like the backward hock of a dog's or bird's leg">Knee</button><button class="reset" data-add="ankle" title="A raised ankle: the leg ends above the foot, which hangs below it">Ankle</button></div>
+        <div class="top" style="margin-top:8px"><span>Remove a joint</span></div>
+        <div class="row3" id="rmJointRow"><button class="reset" data-rm="hip" title="Take the hip segment off">Hip</button><button class="reset" data-rm="knee" title="Take off the lowest extra knee">Knee</button><button class="reset" data-rm="ankle" title="Take the raised ankle off: the leg ends on the foot again">Ankle</button></div>
         <div class="seg" id="jointScope" style="margin-top:6px">
           <button data-scope="all" aria-pressed="true">All legs</button>
           <button data-scope="leg" aria-pressed="false">Selected leg</button>
@@ -4791,7 +4794,7 @@ function placeMarkers() {
 const f2 = v => (v >= 0 ? ' ' : '') + v.toFixed(2);
 function showSel() {
   const mountSel = document.getElementById('mountSel');
-  syncAnkleZ(); syncPicker();
+  syncAnkleZ(); syncPicker(); try { syncRmJoints(); } catch {}
   const acts = document.getElementById('jointActs');
   acts.hidden = !(selected && ['coxa', 'xknee', 'ankle'].includes(selected.kind));
   document.getElementById('jointFlip').hidden = selected?.kind !== 'xknee';
@@ -4972,7 +4975,7 @@ const joyLabel = document.getElementById('joyLabel');
 /* ---------- add and remove joints: a hip segment, more knees, an ankle ---------- */
 var jointScope = 'all';                                         // var: showSel can run before this line
 document.querySelectorAll('#jointScope button').forEach(b => b.addEventListener('click', () => {
-  jointScope = b.dataset.scope; document.querySelectorAll('#jointScope button').forEach(x => x.setAttribute('aria-pressed', x === b)); syncAnkleZ();
+  jointScope = b.dataset.scope; document.querySelectorAll('#jointScope button').forEach(x => x.setAttribute('aria-pressed', x === b)); syncAnkleZ(); syncRmJoints();
 }));
 function scopeLegs() {                                           // all legs, or the selected joint's leg and its mirror
   if (jointScope === 'all' || !selected?.leg) return LEGS;
@@ -5002,7 +5005,7 @@ function addJoint(kind) {
   jointsChanged(n ? `Added ${what} to ${n === 1 ? '1 leg' : n + ' legs'}` : kind === 'knee' ? 'Legs take up to four knees' : `Those legs already have ${what}`);
 }
 function removeJoint() {
-  const m = selected; if (!m) return;
+  const m = selected; if (!m) return; setTimeout(() => { try { syncRmJoints(); } catch {} });
   undoStack.push(snapshot()); if (undoStack.length > 60) undoStack.shift();
   for (const L of scopeLegs()) {
     if (m.kind === 'coxa') L.coxa = 0;
@@ -5017,7 +5020,29 @@ function flipBend() {
   for (const L of scopeLegs()) if (L.xk[m.key]) L.xk[m.key].bend *= -1;
   TUNED[S.rig] = snapshot(); showSel();
 }
-document.querySelectorAll('[data-add]').forEach(b => b.addEventListener('click', () => addJoint(b.dataset.add)));
+/* Remove a joint (owner, 2026-12-05: "we have add joint, how do we remove"): the same three buttons as Add, on the same
+   legs (All legs, or the selected leg and its mirror), so nothing has to be selected first. A button is greyed out when
+   none of those legs has that joint. */
+function removeJointKind(kind) {
+  undoStack.push(snapshot()); if (undoStack.length > 60) undoStack.shift();
+  let n = 0;
+  for (const L of scopeLegs()) {
+    if (kind === 'hip') { if (!(L.coxa > 0)) continue; L.coxa = 0; }
+    else if (kind === 'ankle') { if (!(ankleOf(L) > 0)) continue; L.ankle = 0; if (L.mech) rebuildMechFoot(L); }
+    else { if (!L.xk.length) continue; L.xk.pop(); }              // the lowest extra knee
+    n++;
+  }
+  if (selected && ['coxa', 'xknee', 'ankle'].includes(selected.kind)) selected = null;
+  const what = { hip: 'the hip segment', knee: 'a knee', ankle: 'the ankle' }[kind];
+  jointsChanged(n ? `Removed ${what} from ${n === 1 ? '1 leg' : n + ' legs'}` : 'Nothing to remove');
+  syncRmJoints();
+}
+function syncRmJoints() {                                        // grey out what those legs do not have
+  const legs = scopeLegs(), has = { hip: legs.some(L => L.coxa > 0), knee: legs.some(L => L.xk.length), ankle: legs.some(L => ankleOf(L) > 0) };
+  document.querySelectorAll('[data-rm]').forEach(b => b.disabled = !has[b.dataset.rm]);
+}
+document.querySelectorAll('[data-rm]').forEach(b => b.addEventListener('click', () => removeJointKind(b.dataset.rm)));
+document.querySelectorAll('[data-add]').forEach(b => b.addEventListener('click', () => { addJoint(b.dataset.add); syncRmJoints(); }));
 document.getElementById('jointDel').addEventListener('click', removeJoint);
 document.getElementById('jointFlip').addEventListener('click', flipBend);
 // ankle fore and aft: moves the ankle along the foot (the foot stays where it is on the ground). Applies to the same legs
