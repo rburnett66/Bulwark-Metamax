@@ -512,7 +512,7 @@
 </div>
 
 <div class="brand">
-  <b>Walker viewer <span class="build" title="Build stamp: if this is older than the one you were told about, your browser has an old copy">build 5 Dec · less sway</span></b>
+  <b>Walker viewer <span class="build" title="Build stamp: if this is older than the one you were told about, your browser has an old copy">build 5 Dec · physics review</span></b>
   <div class="rig">
     <div class="legs" role="group" aria-label="Legs">
       <button data-legs="2" aria-pressed="false" title="Two legs, reverse knees">2</button>
@@ -641,6 +641,7 @@
       <label class="field" id="ankleZField" data-new="ankle-fore-aft-2026-11-27" data-new-btn="tuneBtn" data-new-step="joints"><div class="top"><span>Ankle back ↔ forward <span class="newtag" hidden>New</span></span><output id="ankleZOut">centred</output></div>
         <input type="range" id="ankleZ" min="-0.6" max="0.6" step="0.01" value="0"></label>
       <button class="reset" id="alignKnee" title="Sets the ankle's place on the foot so the foot's middle stands under the knee">Line up knee over foot</button>
+      <button class="reset" id="feetUnderCom" title="Moves every foot's resting spot fore or aft so the feet stand under the walker's centre of mass (the amber line). A tall walker with its feet far behind or ahead of it tips over.">Feet under the centre of mass</button>
       <div class="row2" id="jointActs" hidden><button class="reset" id="jointFlip">Flip bend</button><button class="reset" id="jointDel">Remove joint</button></div>
       <p class="note" style="margin:0">Select a joint, then move it with the joystick that appears, or drag it in the X, Y or Z view. Dragging a knee sets that leg's segment lengths and which way it bends. Add a hip segment, more knees or an ankle to any leg; drag an added knee along the leg, an ankle up or down, a hip segment in or out. The legs mount to the frame; the turret, with the pilot, weapons, arms and sensors, sits on it at the waist ring and turns there.</p>
       <div class="legend"><span><i style="background:#8fd3c8"></i>Hip</span><span><i style="background:#f2a541"></i>Knee</span><span><i style="background:#ffd36b"></i>Ankle</span><span><i style="background:#e6ebf1"></i>Foot</span><span><i style="background:#6fb7ff"></i>Waist</span><span><i style="background:#b89cff"></i>Cab</span></div>
@@ -3219,10 +3220,24 @@ const WEIGHT_PRESETS = { light: 0.5, medium: 1, heavy: 2, assault: 3.75 };
 // ride height (RIDE.k, per rig) raises or lowers that, straighter or more crouched legs
 const RIDE = { k: 1 };
 // stand at the idle height straight away (a paused or freshly loaded walker would otherwise start crouched)
-const standHeight = () => (LOOP.idle.height - 0.04 * clamp(S.weight - 1, -0.5, 3) + PILLAR_RAISE * S.stance) * legK() * RIDE.k;
+/* the tallest the body can stand with every foot on the ground (review, 2026-12-05: "it can't even stand correctly").
+   The ride height, pillar stance and leg length set a height from the default leg layout; a rig whose hips sit low,
+   or whose feet sit well fore or aft of the hips, could ask for more than its legs reach, so the feet hung in the air,
+   carried nothing and the body tipped. Each leg reaches REACH_BEND of its length (the knee keeps a little bend). */
+const REACH_BEND = 0.96;
+function reachHeight() {
+  if (!LEGS.length) return Infinity;
+  let h = Infinity;
+  for (const L of LEGS) {
+    const Lm = REACH_BEND * (L.up + L.lo), hz = Math.max(0, Math.hypot(L.rest.x - L.hip.x, L.rest.z - L.hip.z) - (L.coxa || 0));
+    h = Math.min(h, -L.hip.y + ankleOf(L) + Math.sqrt(Math.max(0, Lm * Lm - Math.min(hz, Lm) ** 2)));
+  }
+  return h;
+}
+const standHeight = () => Math.min(reachHeight(), (LOOP.idle.height - 0.04 * clamp(S.weight - 1, -0.5, 3) + PILLAR_RAISE * S.stance) * legK() * RIDE.k);
 const settleStand = () => { if (S.p && (!S.body || S.loop === 'idle')) S.p.height = standHeight(); };
 const legK = () => LEGS.length ? LEGS.reduce((a, L) => a + L.up + L.lo + ankleOf(L), 0) / LEGS.length / (UPPER + LOWER) : 1;
-const standUnits = () => (LOOP.idle.height + PILLAR_RAISE * S.stance) * legK() * RIDE.k + turret.position.y + Math.max(0.55, (BLK?.turret?.h ?? 0.4) + 0.03);
+const standUnits = () => Math.min(reachHeight(), (LOOP.idle.height + PILLAR_RAISE * S.stance) * legK() * RIDE.k) + turret.position.y + Math.max(0.55, (BLK?.turret?.h ?? 0.4) + 0.03);
 const sizeFor = w => S.sizeFollows ? Math.pow(w, 0.38) : S.heightM / (standUnits() * M_PER_UNIT);   // or the height set in metres
 const heightM = () => standUnits() * sizeFor(S.weight) * M_PER_UNIT;   // 1000 t stands about 20 m, a five-storey building   // size follows weight, a little more than a solid would, so heavies read big
 const weightName = w => w * TONS < 30 ? 'Light' : w * TONS < 60 ? 'Medium' : w * TONS < 110 ? 'Heavy' : w * TONS < 400 ? 'Assault' : 'Colossal';
@@ -3231,7 +3246,7 @@ const heavyOf = w => clamp((w - 1) / 2.75, 0, 1);              // 0 at 40 t, 1 f
 // than that (plus 10%) the walker must move one leg at a time. S.gw eases between the two over half a second.
 function designGeom() {                                          // leg leverage at normal standing height: a property of the design
   if (!LEGS.length) return 1;
-  const Hs = (LOOP.idle.height + PILLAR_RAISE * S.stance) * legK() * RIDE.k;
+  const Hs = Math.min(reachHeight(), (LOOP.idle.height + PILLAR_RAISE * S.stance) * legK() * RIDE.k);
   let sum = 0;
   for (const L of LEGS) {
     const Lm = (L.up + L.lo) / 2, dx = L.rest.x - L.hip.x, dz = L.rest.z - L.hip.z, dy = Hs + L.hip.y - ankleOf(L);
@@ -3555,9 +3570,9 @@ function recoilKick(muz) {
 // where the upper body's mass sits, in hull coordinates: on the turret pivot, half its height up, a little forward
 // (the guns), turning with the turret, so a torso twist carries its centre of mass round with it
 const UPPER_FWD = 0.2;
-let Z_FOLLOW = 0.8;                 // how far a biped moves its hull fore and aft toward the feet that stay down
+let Z_FOLLOW = 1;                   // how far a biped moves its hull fore and aft toward the feet that stay down (review 2026-12-05: was 0.8, which left the centre of mass a fifth of the feet's offset short of them)
 let HULL_TRAVEL = 1.15;            // how far past the support the hull may shift, as a share of the feet's reach
-let TILT_FB = 0;                    // share of the tip (H·tilt) the balance controller corrects for
+let TILT_FB = 1;                    // share of the tip (H·tilt) the balance controller corrects for (review 2026-12-05: was 0, so a body that had started to tip was never moved back under it)
 let CATCH_TILT = 0.12;           // radians of tilt past which a walker takes a catch step
 function upperPoint(out) {
   const uh = S.look === 'art' ? 0.42 : BLK.turret.h, y = S.yaw;
@@ -3655,6 +3670,7 @@ function physics(dt, sc, wt, heightUnits) {
     const ph = (S.phase + legOff(L, S.gw)) % 1;
     if (L.planted && ph + look < S.p.duty) { tx += L.footPos.x; tz += L.footPos.z; n++; }
   }
+  if (S.standing) { tx = tz = n = 0; for (const L of planted) { tx += L.footPos.x; tz += L.footPos.z; n++; } }   // standing: over all the feet
   if (!n) for (const L of planted) { tx += L.footPos.x; tz += L.footPos.z; n++; }
   tx = n ? tx / n * mpu : 0; tz = n ? (tz / n - 0) * mpu : 0;
   // a rigid walker (owner, 2026-11-27: "should not bobble side to side"): a biped's feet are wide, so the body only shifts
@@ -3909,6 +3925,12 @@ function pose(dt) {
 
   // body: kinematic pose (moves, reactions) plus the simulated sag, tilt and balance shift
   const P = physics(dt, sc, wt, height);
+  // fallen over (review, 2026-12-05): at the tilt the sim allows (17° pitch, 20° roll) the walker used to hang at that angle for
+  // ever, feet in the air. Half a second there without getting back under 11°, it falls (Die); any move stands it up.
+  if (S.sim && !isDown() && !(typeof BT !== 'undefined' && BT.on) && (Math.abs(PH.pitch) > 0.295 || Math.abs(PH.roll) > 0.345)) {
+    S.fallT = (S.fallT || 0) + dt;
+    if (S.fallT > 0.5) { S.fallT = 0; logEvent('fell over · cannot balance'); act('die'); tuneSel && (tuneSel.innerHTML = '<b>It fell over.</b> Its centre of mass got too far past its feet. Try Feet under the centre of mass in Build rig → Joints.'); }
+  } else if (Math.abs(PH.pitch) < 0.2 && Math.abs(PH.roll) < 0.25) S.fallT = 0;   // only a real recovery resets the count
   // side-to-side sway (owner, 2026-12-05: "the mech is also rocking side to side which makes it look very weak"): the
   // balance sim still runs in full, but only S.sway of its sideways shift and roll reaches the body, so a heavy mech
   // reads as held level by its hip actuators. 100% is the raw sim; the default is 25%.
@@ -4298,7 +4320,7 @@ function step(dt) {
     stride: tgt.stride * (1 - 0.2 * hw) * (S.amble ? 1.15 : 1) * (running && !S.amble ? S.runStride * (1 - 0.2 * S.runFly) : tgt.stride ? S.walkStride : 1),
     lift: tgt.lift * Math.pow(w, -0.35),                      // heavies barely clear the ground
     duty: (running && !S.amble ? Math.min(RUN_DUTY_HEAVY - (RUN_DUTY_HEAVY - RUN_DUTY_LIGHT) * S.runFly, RUN_DUTY_HEAVY - 0.2 * S.hop) : clamp(tgt.duty + 0.06 * (w - 1), 0.4, 0.78)) * (1 - S.gw) + heavyDuty * S.gw,   // one leg at a time keeps the rest down
-    height: (tgt.height - 0.04 * clamp(w - 1, -0.5, 3) + PILLAR_RAISE * S.stance) * legK() * RIDE.k,
+    height: Math.min(reachHeight() * (tgt.height / LOOP.idle.height), (tgt.height - 0.04 * clamp(w - 1, -0.5, 3) + PILLAR_RAISE * S.stance) * legK() * RIDE.k),   // never taller than the legs reach (a run's extra height scaled with it)
   };
   for (const k in g) S.p[k] = damp(S.p[k], g[k], 3 / Math.sqrt(w), dt);   // momentum: heavies take longer to get going and to stop
   // a controller does not start the next step until the body is back up and level (the relift)
@@ -4315,7 +4337,14 @@ function step(dt) {
   const tipping = S.sim && (Math.abs(PH.pitch) > CATCH_TILT || Math.abs(PH.roll) > CATCH_TILT);   // falling: step now, do not wait
   // a walker that can stand never stops between steps (owner: the stop-start read as "a weird delay"): an unsettled
   // body only slows the next lift-off, to RELIFT_MIN of the pace at worst
-  const rateT = S.overloaded && !swinging ? 0 : swinging || (tipping && canStand) ? 1 : !canStand ? 0 : RELIFT_MIN + (1 - RELIFT_MIN) * clamp(1.6 - off, 0, 1);
+  // standing still (review, 2026-12-05: "it can't even stand correctly"): Idle kept the gait clock running, so each
+  // foot in turn went into its swing phase in place (no lift, no stride) and handed the whole weight to the other leg,
+  // and the balance target hopped from foot to foot: the body rocked about ±2° and ±0.2 m with both feet on the ground.
+  // Once the move asks for no stride and every foot is back at its rest spot, the clock stops and the feet stay down.
+  const turningInPlace = typeof BT !== 'undefined' && BT.on && BT.turning;
+  S.standing = tgt.stride === 0 && !swinging && !tipping && !turningInPlace && Math.abs(S.p.stride) < 0.03 &&
+    LEGS.every(L => L.planted && Math.hypot(L.footPos.x - L.rest.x, L.footPos.z - L.rest.z) < 0.06);
+  const rateT = S.standing ? 0 : S.overloaded && !swinging ? 0 : swinging || (tipping && canStand) ? 1 : !canStand ? 0 : RELIFT_MIN + (1 - RELIFT_MIN) * clamp(1.6 - off, 0, 1);
   // eased, not switched: the target pace jumps between steps (a foot in the air or not) and a jump in pace is a jerk in
   // every leg and in the ground's scroll (owner: "the walker jitters"); stopping (0) still applies at once
   S.rate = rateT === 0 ? 0 : damp(S.rate, rateT, 10, dt);
@@ -5071,6 +5100,17 @@ ankleZEl.addEventListener('input', () => {
   ankleZOut.textContent = ankleZText(z); showSel();
 });
 ankleZEl.addEventListener('change', () => { ankleZUndo = false; TUNED[S.rig] = snapshot(); });
+/* Feet under the centre of mass (review, 2026-12-05): the owner's rig rested its feet 0.57 rig units (3.5 m) behind its
+   centre of mass, with 1.7 m feet under a 16 m-high centre of mass, so it could not hold itself up; with the feet moved
+   under it, it stood, walked, ran and backed up. This puts every foot's rest spot at the centre of mass fore and aft. */
+document.getElementById('feetUnderCom').addEventListener('click', () => {
+  if (!LEGS.length) return;
+  undoStack.push(snapshot()); if (undoStack.length > 60) undoStack.shift();
+  const was = LEGS[0].rest.z, z = comL.z;
+  for (const L of LEGS) L.rest.z = z + (L.rest.z - was);           // keeps a four- or six-legger's spacing, centred under it
+  if (LEGS.length > 2) { const mid = LEGS.reduce((a, L) => a + L.rest.z, 0) / LEGS.length; for (const L of LEGS) L.rest.z += z - mid; }
+  jointsChanged(`Feet moved ${Math.abs((z - was) * M_PER_UNIT * S.sc).toFixed(1)} m ${z > was ? 'forward' : 'back'}, under the centre of mass`);
+});
 document.getElementById('alignKnee').addEventListener('click', () => { undoStack.push(snapshot()); S.alignKnees = true; S.alignN = 0; });
 
 function tuneUndo() { const sn = undoStack.pop(); if (sn) { applySnap(sn); TUNED[S.rig] = snapshot(); if (S.tuning) buildMarkers(); showSel(); showBlockSel(); } }
@@ -7492,9 +7532,10 @@ function btTick(dt, rdt) {
   const kx = (BT.keys.r ? 1 : 0) - (BT.keys.l ? 1 : 0), ky = (BT.keys.u ? 1 : 0) - (BT.keys.d ? 1 : 0);
   // tank steering (owner, 2026-12-01): up walks forward (further runs), right turns right, left turns left, down backs up slowly
   const jx = clamp(BT.joy.x + kx, -1, 1), jy = clamp(-BT.joy.y + ky, -1, 1);
-  let want = 'idle';
+  let want = 'idle'; BT.turning = false;
   if (!isDown() && !BT.over) {
     const rate = 1.25 / Math.sqrt(Math.max(0.6, S.weight));
+    if (Math.abs(jx) > 0.12) BT.turning = true;
     if (Math.abs(jx) > 0.12) BT.H -= Math.sign(jx) * Math.min(1, (Math.abs(jx) - 0.12) / 0.6) * rate * dt;   // heading grows to the left (+x)
     if (jy > 0.15) want = jy > 0.75 ? 'run' : 'walk'; else if (jy < -0.25) want = 'back';   // down steps back slowly
     const ahead = (want === 'back' ? -1 : 1) * (0.6 * BT.wr + 1.2 * S.sc);   // a wall just ahead (or behind): stop, turning still works
